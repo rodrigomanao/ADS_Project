@@ -2,7 +2,7 @@
 
 **Versão:** 0.1 (rascunho para revisão pela equipa)  
 **Data:** 29 de setembro de 2026  
-**Fonte:** `...\ADS_Project\files\Automated_Software_Development_Project_Complete.v1.0.pdf`, versão 1.0, 29 de setembro de 2026.  
+**Fonte:** `...\ADS_Project\documentation\Automated_Software_Development_Project_Complete.v1.0.pdf`, versão 1.0, 29 de setembro de 2026.  
 **Âmbito:** análise inicial para o marco de requisitos de 27 de outubro. Apenas o enunciado acima foi analisado; não foram fornecidos outros depoimentos de stakeholders.
 
 ## 1. Objetivo e intervenientes
