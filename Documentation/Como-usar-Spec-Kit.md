@@ -1,0 +1,24 @@
+# Using Spec Kit in This Project
+
+This repository uses the GitHub Spec Kit 1.0.12 structure with Codex integration and PowerShell scripts, as in `MoreiraBranch`. Shared specifications live in [`specs/`](../specs/). The local Spec Kit configuration is in `.specify/`, and the Codex skills are in `.agents/skills/`; both directories are ignored by Git.
+
+In a checkout without this configuration, install `specify-cli` version 1.0.12 and initialize the project with Codex integration. From the repository root in PowerShell:
+
+```powershell
+uv tool install specify-cli==1.0.12
+specify init --here --force --non-interactive --integration codex --script ps --ignore-agent-tools
+Copy-Item Documentation/Constituicao.md .specify/memory/constitution.md
+```
+
+Before planning a feature, check that `.specify/memory/constitution.md` contains the same proposed principles as [`Constituicao.md`](Constituicao.md). The constitution still requires team review and ratification. For a new feature, begin with `$speckit-specify` and review the generated `spec.md`.
+
+## RF-02 Feature
+
+The four PL6 artifacts have preliminary versions: [`spec.md`](../specs/001-consulta-paragens-ordenadas/spec.md), [`plan.md`](../specs/001-consulta-paragens-ordenadas/plan.md), [`tasks.md`](../specs/001-consulta-paragens-ordenadas/tasks.md), and [`review.md`](../specs/001-consulta-paragens-ordenadas/review.md). The [project prompt log](Registo-de-Prompts.md) records the normalized PL6 prompts by date and effect. The [requirements checklist](../specs/001-consulta-paragens-ordenadas/checklists/requirements.md) only supports specification review; it is not an additional exercise deliverable.
+
+1. The team reviews the four artifacts and confirms D-01 and A-01 or records necessary changes.
+2. If questions arise that change feature behavior, use `$speckit-clarify` and update `spec.md`.
+3. After changes, revisit `plan.md` and `tasks.md` with `$speckit-plan` and `$speckit-tasks` where applicable.
+4. Use `$speckit-analyze` for another consistency check before PL7 implementation; incorporate only team-verified findings into `review.md`.
+
+Names beginning with `$` invoke skills in the Codex chat; they are not PowerShell commands. Implementation belongs to PL7. PL6 ends with the specification, preliminary plan, tasks, and review.
