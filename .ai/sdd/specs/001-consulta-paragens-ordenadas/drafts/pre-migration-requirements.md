@@ -1,5 +1,6 @@
 # RF-02 — Consult ordered stops of a line
 
+### **NOTE:** This is the requirements.md used before migrating to SpecKit
 **Status:** Draft — initial feature specification (PL6, Part 2), pending team review.
 
 ## Feature description
@@ -9,7 +10,7 @@ A passenger selects a bus line and sees its stops in the order in which the line
 ## Source and traceability
 
 - Project statement: *Technical Description — MetroIsJustABus*, p. 7: a line defines an ordered sequence of stops.
-- Initial requirement: [`RF-02` in `Documentation/Structure.md`](../../../Documentation/Structure.md) — each line must present the ordered sequence of its stops. Its initial verification criterion is that the displayed order matches the configured order.
+- Initial requirement: [`RF-02` in `Documentation/Structure.md`](../../../../../Documentation/Structure.md) — each line must present the ordered sequence of its stops. Its initial verification criterion is that the displayed order matches the configured order.
 
 ## Boundaries
 

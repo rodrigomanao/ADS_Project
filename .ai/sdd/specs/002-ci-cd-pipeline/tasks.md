@@ -8,7 +8,7 @@ Format: `- [ ] T### [US#] Action in path — completion condition`.
 
 - [x] T001 [US4] Create `.github/workflows/ci.yml` with `pull_request`/`push` triggers only, read-only token, SHA-pinned actions — YAML parses; workflow guard accepts it. [FR-001, FR-010]
 - [x] T002 [US4] Create `.github/scripts/check-workflows.sh` — rejects a deliberately unsafe workflow (4/4 violations reported). [FR-010]
-- [x] T003 [US4] Create `.github/CODEOWNERS` with two owners per path, including workflows and itself — checked by reading. [FR-009]
+- [x] T003 [US4] Create `.github/CODEOWNERS` with at least two owners per path, including workflows and itself — checked by reading. `@hramos08` added as third owner of the pipeline paths on 2026-11-10. [FR-009]
 - [x] T004 [US4] Create `.github/rulesets/main-protection.json` — valid JSON. [FR-009]
 - [ ] T005 [US4] Import the ruleset and set Actions permissions on GitHub (`Pipeline.md` §5) — ruleset active on `main`. Needs the first green `CI gate`. [FR-009]
 - [ ] T006 [US4] Run permission tests T1–T10 and record results in `Pipeline.md` §6 — all give the expected result. Depends on T005. [SC-004]
@@ -17,12 +17,12 @@ Format: `- [ ] T### [US#] Action in path — completion condition`.
 
 - [x] T007 [US1] Create `web` in `Frontend/apps/web` (one page, Vitest test, ESLint) — `npm ci --ignore-scripts`, lint, typecheck, test and build pass; lint fails on a deliberate violation. [FR-002, FR-003]
 - [x] T008 [US1] Create `core` in `Backend/services/core` (`/health`, `@WebMvcTest`, Checkstyle in `validate`) — `./mvnw verify` passes. **Checked** on the student's Mac with `scripts/verify-local.sh` (2026-11-10 15:47, package `metro.core`): 0 Checkstyle violations, `metro.core.HealthControllerTest` 1 test passed, BUILD SUCCESS. [FR-002, FR-003]
-- [ ] T009 [US1] Confirm the first CI run on GitHub is green for all jobs — `CI gate` succeeds on `main`. [SC-001]
+- [x] T009 [US1] Confirm the first CI run on GitHub is green for all jobs — `CI gate` succeeds on `main`. **Checked** (screenshot from the student, 2026-11-10 ~16:09): run #8 "feat: add initial setup for Metro web application" succeeded; all jobs green: Workflow guard, Secret scan, Backend (core, ticketing, notification), Frontend (web), Image (4), Publish (4), CI gate. The run shows 1 warning and 1 notice in Annotations (not yet read). [SC-001]
 
 ## Phase 3 — US2: Traceable, deployable version
 
 - [x] T010 [US2] Create multi-stage, non-root Dockerfiles for `core` and `web` — both build and the `core` container answers `/health` with `{"status":"UP"}`. **Checked** in the same run: both `docker build` finished, `/health` returned `{"status":"UP"}`, `PASS`. [FR-005]
-- [~] T011 [US2] Publish images to GHCR tagged with the commit SHA from `main` (`build-image.sh`, `publish-images` job) — package visible in GHCR with tag = merge SHA. **Not checked**: needs T009. [FR-006; SC-002]
+- [~] T011 [US2] Publish images to GHCR tagged with the commit SHA from `main` (`build-image.sh`, `publish-images` job) — package visible in GHCR with tag = merge SHA. **Partly checked**: the four Publish jobs ran green on `main`, but the package and its tag were not yet seen in GitHub (Packages). Note: Publish (ticketing/notification) are green only because they skip components without a Dockerfile. [FR-006; SC-002]
 
 ## Phase 4 — US3: Deploy to development (blocked by Q-07)
 

@@ -1,6 +1,6 @@
 # CI Pipeline and Repository Security (PL8)
 
-**Status:** initial version, pending team review. Spec Kit feature: [002-ci-cd-pipeline](../specs/002-ci-cd-pipeline/spec.md). Related requirements: RNF-11 (security), RNF-12 (automated validation), RNF-13 (automated deployment), RNF-17 (traceability).
+**Status:** initial version, pending team review. Spec Kit feature: [002-ci-cd-pipeline](../.ai/sdd/specs/002-ci-cd-pipeline/spec.md). Related requirements: RNF-11 (security), RNF-12 (automated validation), RNF-13 (automated deployment), RNF-17 (traceability).
 
 This document explains what the first CI pipeline does, how it was made safe against *pwn requests*, and how code review is enforced with code owners. Nothing here has been executed on GitHub yet; section 6 lists what must still be configured and tested there.
 
@@ -68,10 +68,10 @@ The assignment of people to roles below is inferred from the commit history and 
 |---|---|---|
 | Backend | @hramos08, @Paulo71092 | `/Backend/` |
 | Frontend | @Paulo71092, @hramos08 | `/Frontend/` |
-| Requirements and documentation | @Gmoreira346, @rodrigomanao | `/Documentation/`, `/specs/`, `/.ai/`, `/.specify/`, default `*` |
-| DevOps and security | @rodrigomanao, @Gmoreira346 | `/.github/` (workflows, scripts, CODEOWNERS), `/.gitignore` |
+| Requirements and documentation | @Gmoreira346, @rodrigomanao | `/Documentation/`, `/.ai/` (steering files and feature specs), `/.specify/`, default `*` |
+| DevOps and security | @rodrigomanao, @Gmoreira346, @hramos08 | `/.github/` (workflows, scripts, CODEOWNERS), `/.gitignore` |
 
-Every path has **two** owners. GitHub does not let a pull request author approve their own PR, so with a single owner that person's changes would be unmergeable (or would require an administrator bypass). The workflow files and CODEOWNERS are owned by a different person than the one who normally edits them where possible, giving the independent review the exercise asks for.
+Every path has **at least two** owners (three for the pipeline and security paths, since 2026-11-10). GitHub does not let a pull request author approve their own PR, so with a single owner that person's changes would be unmergeable (or would require an administrator bypass). The workflow files and CODEOWNERS are owned by a different person than the one who normally edits them where possible, giving the independent review the exercise asks for.
 
 ### Process
 
@@ -102,7 +102,7 @@ Run with an account that is **not** a code owner of the touched path, or with th
 | T1 | Push a commit directly to `main`. | Rejected: changes must be made through a pull request. | _not run_ |
 | T2 | Open a PR that edits `.github/workflows/ci.yml`; author approves own PR. | Merge blocked: code-owner review required, author's approval does not count. | _not run_ |
 | T3 | Same PR approved by a user who is not a code owner of `/.github/`. | Merge still blocked. | _not run_ |
-| T4 | Same PR approved by `@rodrigomanao` or `@Gmoreira346` (not the author), CI gate green. | Merge allowed. | _not run_ |
+| T4 | Same PR approved by `@rodrigomanao`, `@Gmoreira346` or `@hramos08` (not the author), CI gate green. | Merge allowed. | _not run_ |
 | T5 | PR that edits `.github/CODEOWNERS` approved by a backend-only owner. | Merge blocked. | _not run_ |
 | T6 | PR that adds a workflow using `pull_request_target`. | *Workflow guard* fails, so *CI gate* fails and the merge is blocked. | _not run_ |
 | T7 | PR that adds `uses: actions/checkout@v4` (unpinned). | *Workflow guard* fails. | _not run_ |
@@ -120,18 +120,30 @@ The guard script (T6, T7) was checked locally against a deliberately bad workflo
 
 ## 8. Gap against the project statement (Milestone 2, 17 November)
 
+Status on 2026-11-10, after the first green run on GitHub (run #8).
+
 | Milestone 2 requirement | Status |
 |---|---|
-| Project built automatically from the repository | Done for `core` and `web`; `ticketing` and `notification` are skipped (no code). Not yet run on GitHub. |
-| Automated tests run in the pipeline | One test per component (JUnit 5 in `core`, Vitest in `web`). No integration or end-to-end tests yet. |
-| Basic code quality checks | Checkstyle (`core`), ESLint (`web`), secret scan, workflow guard, ShellCheck. |
-| Application containerized | Dockerfiles for `core` and `web`. Not built yet: Docker Hub was unreachable where the code was written (see section 9). |
-| Successful run produces a deployable, versioned artifact | Images published to GHCR from `main`, tagged with the commit SHA. Untested. |
-| Automatic deployment to the development environment | **Missing, blocked by Q-07.** Needs a development machine with Docker and a self-hosted runner, a `compose.yaml` (core, web and the single shared PostgreSQL database), and a `deploy-dev` job. |
+| Project built automatically from the repository | **Done** for `core` and `web` (run #8 on `main`). `ticketing` and `notification` have no code and are skipped. |
+| Automated tests run in the pipeline | **Done, minimal**: one test per component (JUnit 5 in `core`, Vitest in `web`). No integration or end-to-end tests. |
+| Basic code quality checks | **Done**: Checkstyle (`core`), ESLint (`web`), secret scan, workflow guard, ShellCheck. |
+| Application containerized | **Done** for `core` and `web` (images built locally and in CI). |
+| Successful run produces a deployable, versioned artifact | **Done, to be confirmed**: Publish jobs green; the packages and their SHA tag in GHCR have not been looked at yet. |
+| Automatic deployment to the development environment | **Missing, blocked by Q-07.** See the list below. |
+
+Still needed for Milestone 2 (all part of tasks T012–T016 of [spec 002](../.ai/sdd/specs/002-ci-cd-pipeline/tasks.md)):
+
+1. A decision on the development machine (Q-07) and on where the database password lives (Q-09).
+2. On that machine: Docker, and a self-hosted GitHub Actions runner registered to this repository only, with label `metro-dev`.
+3. In GitHub: an environment named `development` restricted to `main`, holding the database password as a secret.
+4. In the repository: `infra/dev/compose.yaml` (core, web, one PostgreSQL) and `.github/workflows/deploy-dev.yml` (deploy the commit's images, check health, roll back on failure).
+5. Evidence: one successful deployment and one failed deployment with rollback, recorded in section 9.
+
+Not required by Milestone 2 but still open from PL8: import the ruleset (T005) and run the permission tests (T006). Until the ruleset is imported, `main` is not protected and CODEOWNERS is not enforced.
 
 Security note for the missing deployment job: a self-hosted runner must never execute pull requests from forks. The deployment job must run only on `push` to `main`, in a protected `development` environment, and the runner must be dedicated to this repository.
 
-Other known gaps: `mvnw` is a small team-written wrapper (no `mvnw.cmd` for Windows yet); it can be replaced by the official one with `mvn wrapper:wrapper -Dtype=only-script` on a machine with Maven. Dependabot only updates GitHub Actions, not npm or Maven dependencies. Base images are pinned by tag, not by digest.
+Other known gaps: `mvnw` is a small team-written wrapper (no `mvnw.cmd` for Windows yet); it can be replaced by the official one with `mvn wrapper:wrapper -Dtype=only-script` on a machine with Maven. Dependabot only updates GitHub Actions, not npm or Maven dependencies. Base images are pinned by tag, not by digest. `.specify/` is ignored by `.gitignore` on purpose: each team member keeps a local Spec Kit configuration adapted to the agent they use; the shared constitution text is `Documentation/Constituicao.md`. `ticketing` and `notification` still have no code.
 
 ## 9. Verification status
 
@@ -154,6 +166,25 @@ Environment used on 2026-11-10: the student's computer (Node 22, npm registry re
 | Only the publish job has `packages: write` and only runs on `push` to `main` | Checked from the parsed YAML; not run on GitHub. |
 | Every path in `CODEOWNERS` has two owners | Checked by reading the file. Write access of the accounts is untested. |
 | Ruleset JSON is valid | Tested locally; import untested. |
-| Jobs on GitHub, image push, code-owner enforcement | Untested. **The first CI run on GitHub is the real test for `core` and the images.** |
+| Jobs on GitHub | **Ran on GitHub** (run #8 on `main`, 2026-11-10, from a screenshot by the student): all jobs green, including CI gate. 1 warning and 1 notice in Annotations, not yet read. |
+| Image push to GHCR | Publish jobs green; the published package and its SHA tag were **not yet seen**. |
+| Code-owner enforcement, ruleset | Untested (ruleset not imported yet). |
 
-To check `core` and both images before pushing, run `bash scripts/verify-local.sh` on a machine with Docker (tasks T008 and T010 of [spec 002](../specs/002-ci-cd-pipeline/tasks.md)).
+To check `core` and both images before pushing, run `bash scripts/verify-local.sh` on a machine with Docker (tasks T008 and T010 of [spec 002](../.ai/sdd/specs/002-ci-cd-pipeline/tasks.md)).
+
+## 10. Requirements covered by the pipeline work
+
+Checked on 2026-11-10 against [Structure.md](Structure.md). "Partial" means some of the acceptance criterion is met, not the requirement.
+
+**Functional requirements (RF-01 to RF-21): none.** The only application code is `GET /health` in `core` and one static page in `web`. No line, stop, timetable, ticket, account, disruption or notification behaviour exists.
+
+| ID | Status | What exists | What is missing |
+|---|---|---|---|
+| RNF-01 Distributed architecture | Partial | `core` and `web` are separate components, each with its own image. | `ticketing` and `notification` have no code; nothing is deployed. |
+| RNF-11 Security | Partial | Secret scan in CI; no secrets in the repository; least-privilege pipeline; code owners defined. | Ruleset not active; no access control by profile; no security tests of the application. |
+| RNF-12 Testability and quality | Partial | Unit tests and static analysis (Checkstyle, ESLint) run automatically. | Integration, system/end-to-end and failure tests. |
+| RNF-13 Deployability | Partial | Components containerized; images versioned by commit SHA. | Deployment by the pipeline. |
+| RNF-14 Reproducibility | Partial | Dockerfiles, workflow and build configuration are versioned. | Environment definitions (compose/infrastructure) for development and production. |
+| RNF-16 Maintainability | Partial | Separate folders, builds, images and code owners per component. | Documented interfaces between components. |
+| RNF-17 Traceability | Partial | Image tag = commit SHA; image label with the source revision; spec 002 links requirements, tasks and evidence. | Link to a deployed version; requirement-to-test links for features. |
+| RNF-02 to RNF-10, RNF-15, RNF-18 | Not started | | Interfaces and events, resilience, idempotency, consistency, history, observability, performance, availability, deployment recovery, usability. |

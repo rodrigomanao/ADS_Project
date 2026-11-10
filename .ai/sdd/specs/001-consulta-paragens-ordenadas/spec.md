@@ -9,7 +9,7 @@
 
 - **Goal**: allow a passenger to see a line's stops in route order.
 - **Source in the project statement**: *Technical Description — MetroIsJustABus*, p. 7: a line defines an ordered sequence of stops; passengers can consult lines and stops.
-- **Initial traceability**: [RF-02](../../Documentation/Structure.md) requires an ordered sequence matching the configured order. [RF-01](../../Documentation/Structure.md) supports consultation of lines and stops.
+- **Initial traceability**: [RF-02](../../../../Documentation/Structure.md) requires an ordered sequence matching the configured order. [RF-01](../../../../Documentation/Structure.md) supports consultation of lines and stops.
 - **Out of scope**: editing lines or stops, consulting timetables, and managing disruptions.
 
 ## User Scenarios & Testing

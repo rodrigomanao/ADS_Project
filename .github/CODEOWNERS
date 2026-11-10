@@ -3,24 +3,23 @@
 # Roles are a team proposal and must be confirmed (see Documentation/Pipeline.md).
 
 # Default: requirements/documentation owners review anything not listed below.
-*                       @Gmoreira346 @rodrigomanao
+*                       @Gmoreira346 @rodrigomanao @hramos08
 
 # Backend services (Spring Boot) - backend role
-/Backend/               @hramos08 @Paulo71092
+/Backend/               @hramos08 @Paulo71092 @rodrigomanao @Gmoreira346
 
 # Web application (Next.js) - frontend role
-/Frontend/              @Paulo71092 @hramos08
+/Frontend/              @Paulo71092 @hramos08 @rodrigomanao @Gmoreira346
 
-# Requirements, specs and AI steering files - requirements/documentation role
-/Documentation/         @Gmoreira346 @rodrigomanao
-/specs/                 @Gmoreira346 @rodrigomanao
-/.ai/                   @Gmoreira346 @rodrigomanao
-/.specify/              @Gmoreira346 @rodrigomanao
+# Requirements, AI steering files and feature specs (.ai/sdd/specs) - requirements/documentation role
+/Documentation/         @Gmoreira346 @rodrigomanao @hramos08
+/.ai/                   @Gmoreira346 @rodrigomanao @hramos08
+/.specify/              @Gmoreira346 @rodrigomanao @hramos08
 
-# CI/CD and security - DevOps/security role, with a second owner so the
-# author of a change is never the only person able to approve it.
-/.github/               @rodrigomanao @Gmoreira346
-/.github/workflows/     @rodrigomanao @Gmoreira346
-/.github/scripts/       @rodrigomanao @Gmoreira346
-/.github/CODEOWNERS     @rodrigomanao @Gmoreira346
-/.gitignore             @rodrigomanao @Gmoreira346
+# CI/CD and security - DevOps/security role. Three owners, so the author of a
+# change is never the only person able to approve it (any one of the others can).
+/.github/               @rodrigomanao @Gmoreira346 @hramos08
+/.github/workflows/     @rodrigomanao @Gmoreira346 @hramos08
+/.github/scripts/       @rodrigomanao @Gmoreira346 @hramos08
+/.github/CODEOWNERS     @rodrigomanao @Gmoreira346 @hramos08
+/.gitignore             @rodrigomanao @Gmoreira346 @hramos08

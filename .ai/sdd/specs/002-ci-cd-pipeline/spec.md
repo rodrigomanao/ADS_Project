@@ -10,7 +10,7 @@
 - **Goal**: every change to `main` is built, tested, quality-checked and packaged automatically, the resulting version is deployed to the development environment, and no one can change `main` or the pipeline without an independent review.
 - **Source in the project statement**: Milestone 2 (17 November): automatic build, automated tests, basic code quality checks, containerized application, deployable version from a successful run, deployment to the development environment. CI/CDE/CD section: versioned artifacts and traceability between source, artifact and deployed version. Deployment section: development environment with a self-hosted runner.
 - **Source in PL8**: no pwn requests; code owners for relevant paths, including workflows and `CODEOWNERS`; a forbidden action by someone without permission is refused.
-- **Traceability**: RNF-11, RNF-12, RNF-13, RNF-14, RNF-15, RNF-17 in [Structure.md](../../Documentation/Structure.md).
+- **Traceability**: RNF-11, RNF-12, RNF-13, RNF-14, RNF-15, RNF-17 in [Structure.md](../../../../Documentation/Structure.md).
 - **Out of scope**: production deployment and its gate, deployment strategy (blue-green, canary), integration and end-to-end tests, business features, and the `ticketing` and `notification` services.
 
 ## User Scenarios & Testing
