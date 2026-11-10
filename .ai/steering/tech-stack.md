@@ -67,6 +67,8 @@ PostgreSQL provides relational integrity and transactional guarantees for networ
 timetable, ticket, and subscription data.
 
 ### Why one shared database?
+Diagram: [`Documentation/Architecture-Diagram-v2.svg`](../../Documentation/Architecture-Diagram-v2.svg).
+
 **Team decision, 2026-11-10** (replaces the earlier database-per-service choice).
 All services use a single PostgreSQL database. This reduces the infrastructure the
 team must provision and operate in the development and production environments

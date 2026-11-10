@@ -1,8 +1,8 @@
 # Preliminary Technical Plan — Ordered Stops Consultation
 
 **Feature:** RF-02 · `001-consulta-paragens-ordenadas`  
-**Sources:** [spec.md](spec.md), [Structure.md](../../Documentation/Structure.md), and `.ai/steering/`  
-**Status:** proposal for team review in PL6; no implementation
+**Sources:** [spec.md](spec.md), [Structure.md](../../../../Documentation/Structure.md), and `.ai/steering/`  
+**Status:** preliminary design; PL7 test scaffold and query seam added; feature implementation pending
 
 ## Technical Context
 
@@ -25,6 +25,15 @@ Ticketing and notification services do not participate in this consultation. The
 - **StopOnLine:** association between a line and a stop with a **position** that determines order. The position belongs to the line's sequence, not to the stop globally or to an alphabetical sorting of names.
 
 The `core` service stores and returns this order. The interface displays the list without reordering it. Final fields, persistence constraints, and the data source will be specified before implementation.
+
+### PL7 T003 — Data source and position constraints
+
+- **Operational source/owner:** the project statement says operations staff maintain network information (RF-18 in `Documentation/Structure.md`); this plan assigns network data ownership to `core`. Thus the operational source is network data maintained by operators through the core capability. The origin/format of the initial demonstration dataset remains open under Q-08 in `Documentation/Structure.md`; choosing imported official data versus team-created demonstration data is not required to define the association schema.
+- **Sequence entry:** each association between a line and a stop carries its own integer ordinal `position`; order is ascending by that value. Position is attached to the line-stop association, not to the stop globally.
+- **Deterministic-order constraint:** repeated positions within the same line would leave the configured order ambiguous. For this RF-02 implementation, use uniqueness of `(line_id, position)` as the minimal invariant derived from RF-02's ordered-sequence requirement. This is a provisional implementation decision, not a constraint stated by the official statement. No rule requires positions to start at 0 or 1, or to be contiguous.
+- **Identity:** T004 persists stable line and stop identifiers with the association. The query projection carries `stopId`, `stopName`, and `position`; the line ID is the query input. Do not add uniqueness on `(line_id, stop_id)`: the statement does not say a line can never visit the same stop more than once.
+
+**T004 implementation:** `Backend/services/core/src/main/resources/db/migration/V1__create_network_line_stop_sequence.sql` creates minimal `network_line`, `network_stop`, and `stop_on_line` tables. The association uses `line_id`, `stop_id`, and integer `position`, foreign keys to the line and stop records, and a primary key on `(line_id, position)`. The migration permits one stop to be associated with multiple lines and does not prevent a line from visiting the same stop at different positions. The schema was exercised against isolated H2 test databases; production datasource configuration and execution against PostgreSQL remain for application setup. No import pipeline or initial data source was added.
 
 ## Preliminary Interaction
 
@@ -51,7 +60,8 @@ sequenceDiagram
 | D-01 | Propose that the passenger selects a line | Makes RF-02 observable; the team must still confirm the interaction. |
 | D-02 | `core` returns an already ordered list | It owns the network data; the interface need not reconstruct the order. |
 | D-03 | Synchronous consultation | The response is requested at consultation time; event-based communication is not justified. |
-| Q-01 | Source and format of network data | Blocks the concrete persistence design; controlled data can support initial validation. |
+| D-04 | Position is an integer ordinal unique within a line; start value and gaps remain unspecified | Minimal invariant to keep each line's configured sequence unambiguous; provisional implementation decision derived from RF-02, not an official statement rule. |
+| Q-01 | Exact origin and format of the initial line/stop dataset (operator-entered demonstration data or imported official data; see RF-18 and Q-08) | Blocks populating the initial/demo environment, but not the association schema or controlled RF-02 test fixtures. |
 | Q-02 | API route, payload, and errors | Blocks `web`–`core` integration; define them before implementation. |
 
 ## Verification

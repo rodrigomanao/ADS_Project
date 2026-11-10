@@ -8,7 +8,7 @@
 - Use the existing `RF-xx`, `RNF-xx`, and `Q-xx` identifiers from `Structure.md`. Never reuse an identifier for a different meaning; record changes and their source.
 - For each feature, link requirements to acceptance criteria, design decisions, tasks, tests, and verification evidence. Refer to the identifiers in the relevant artifacts and tests.
 - Distinguish a **requirement from the assignment**, an **interpretation**, an **assumption**, and an **approved decision**. Close a `Q-xx` item only with an answer, source, date, and impact on affected requirements. Do not turn examples or hypotheses in `Structure.md` into mandatory requirements.
-- Put rules that apply across the project in this file; keep feature-specific behavior, exceptions, and acceptance criteria under `specs/<feature>/` in the Spec Kit workflow. If a convention conflicts with an approved specification, update the artifacts explicitly before implementation.
+- Put rules that apply across the project in this file; keep feature-specific behavior, exceptions, and acceptance criteria under `.ai/sdd/specs/<feature>/` in the Spec Kit workflow. If a convention conflicts with an approved specification, update the artifacts explicitly before implementation.
 
 ## Code and boundaries
 

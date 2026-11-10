@@ -2,7 +2,7 @@
 
 **Feature**: `002-ci-cd-pipeline` · [spec.md](spec.md)  
 **Status**: US1, US2 and US4 implemented (verification partial, see [tasks.md](tasks.md)); US3 designed, blocked by Q-07.  
-**Detailed operation**: [Documentation/Pipeline.md](../../Documentation/Pipeline.md) is the reference for jobs, security rules and permission tests; this plan records the design decisions.
+**Detailed operation**: [Documentation/Pipeline.md](../../../../Documentation/Pipeline.md) is the reference for jobs, security rules and permission tests; this plan records the design decisions.
 
 ## Summary
 
@@ -63,4 +63,9 @@ flowchart LR
 | D-04 | Deployment in a separate workflow | The self-hosted runner is never referenced by the workflow that pull requests run. |
 | D-05 | Rollback by redeploying the previous SHA tag | Simple, works with immutable SHA-tagged images (FR-008). |
 | Q-07 | Development machine | Blocks T012–T016. |
-| Q-09 | Where the database password lives | Proposal: `development` environment secret. Needs team confirmation. |
+| Q-09 | Where the database password lives | Decided by the student (2026-11-10): `DEV_DB_PASSWORD` secret in the `development` environment. Team to confirm. |
+
+### Proposal for Q-07 and Q-09 (AI recommendation, 2026-11-10; not a team decision)
+
+- **Q-07, development machine:** a Linux virtual machine that stays on (a DEI/university VM if the course provides one; otherwise a small cloud VM), with Docker and the self-hosted runner. Reason: deployments must work whenever someone merges, and a runner executes pipeline code on the machine, so it should not be a personal laptop with personal data. **Fallback for the 17 November milestone:** one member's laptop, with the runner started only for the demonstration.
+- **Q-09, database password:** a secret named `DEV_DB_PASSWORD` in the GitHub environment `development`, passed to `docker compose` by the deployment job as an environment variable. The repository only holds `infra/dev/.env.example` with a placeholder. Reason: the value is never in Git, only deployments from `main` can read it, and it can be rotated in one place.

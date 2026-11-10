@@ -41,7 +41,7 @@ The expected result comes from each line's configuration. If lines have variants
 
 ## Brief Record of AI Use
 
-The normalized PL6 prompts, their effects, and human interventions are in the [project prompt log](../../Documentation/Registo-de-Prompts.md). They are identified as retrospective reconstructions, not a verbatim transcript.
+The normalized PL6 prompts, their effects, and human interventions are in the [project prompt log](../../../../Documentation/Registo-de-Prompts.md). They are identified as retrospective reconstructions, not a verbatim transcript.
 
 - **Tool:** Codex assistant with the local GitHub Spec Kit 1.0.12 structure.
 - **Representative instruction:** use RF-02 and the one-sequence-per-line assumption to produce the PL6 specification, preliminary plan, tasks, and review without implementation.

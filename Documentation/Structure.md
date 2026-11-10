@@ -37,26 +37,26 @@ The system supports an urban bus network. **Passengers** consult the network and
 
 ## 3. Non-Functional Requirements and Architectural Constraints
 
-| ID | Requisito | Critério de aceitação |
+| ID | Requirement | Acceptance criterion |
 |---|---|---|
-| RNF-01 | **Arquitetura distribuída**: o sistema deve ser constituído por componentes independentes e implantáveis separadamente. | Inclui uma aplicação web, um backend principal, serviços de suporte e um componente independente de notificações. |
-| RNF-02 | **Interoperabilidade**: os componentes devem comunicar através de interfaces explicitamente definidas. | São utilizadas APIs síncronas e comunicação assíncrona baseada em mensagens ou eventos, com formatos documentados. |
-| RNF-03 | **Tolerância a falhas parciais**: a falha de um componente não deve indisponibilizar funcionalidades não relacionadas. | A indisponibilidade das notificações não impede a consulta de linhas, paragens, horários ou bilhetes. |
-| RNF-04 | **Resiliência na comunicação**: o sistema deve tratar timeouts, indisponibilidade temporária e falhas de comunicação. | Existem timeouts, retries controlados, tratamento explícito de erros e mecanismos de recuperação. |
-| RNF-05 | **Idempotência e prevenção de duplicados**: as operações não devem produzir efeitos duplicados após retries. | Uma falha de comunicação não origina dois bilhetes, duas validações ou notificações duplicadas. |
-| RNF-06 | **Consistência dos dados**: operações que envolvam vários componentes devem preservar a consistência do sistema. | Existem mecanismos de sincronização, confirmação, compensação ou processamento de eventos. |
-| RNF-07 | **Integridade e histórico**: as alterações relevantes devem ser preservadas para consulta posterior. | São mantidos históricos de validações, alterações, perturbações, subscrições e notificações. |
-| RNF-08 | **Observabilidade**: o sistema deve permitir monitorizar o funcionamento e diagnosticar falhas. | Existem logs, métricas e mecanismos de monitorização adequados. |
-| RNF-09 | **Desempenho**: as operações principais devem responder dentro de tempos aceitáveis. | A equipa deve definir metas quantitativas, por exemplo, consultas em menos de 2 segundos e validações em menos de 1 segundo sob carga normal. |
-| RNF-10 | **Disponibilidade**: as funcionalidades críticas devem permanecer disponíveis perante falhas temporárias. | Deve ser definido um objetivo de disponibilidade, por exemplo 99,5%, e demonstrada a recuperação após falhas. |
-| RNF-11 | **Segurança**: os dados, credenciais e configurações sensíveis devem ser protegidos. | Os secrets não são armazenados no código-fonte, o acesso é controlado por perfis e são realizados testes de segurança. |
-| RNF-12 | **Testabilidade e qualidade**: o sistema deve ser validado automaticamente. | Existem testes unitários, de integração, de sistema/end-to-end, testes de falhas e análise estática. |
-| RNF-13 | **Deployability**: os componentes devem ser empacotados e implantados automaticamente. | Os componentes são containerizados, os artefactos são versionados e o deployment é executado pelo pipeline CI/CDE/CD. |
-| RNF-14 | **Reprodutibilidade**: os ambientes devem poder ser recriados de forma consistente. | A infraestrutura e a configuração são versionadas e existem ambientes distintos de desenvolvimento e produção. |
-| RNF-15 | **Recuperação de deployments**: deployments falhados devem ser detetados e recuperáveis. | Existem validações pós-deployment e mecanismos de rollback ou recuperação equivalente. |
-| RNF-16 | **Manutenibilidade e evolutividade**: alterações num componente devem minimizar o impacto nos restantes. | As responsabilidades estão delimitadas, as interfaces documentadas e os componentes podem evoluir independentemente. |
-| RNF-17 | **Rastreabilidade**: deve ser possível relacionar requisitos, código, testes, artefactos e versões implantadas. | Cada versão implantada pode ser associada ao código, aos artefactos gerados e aos resultados dos testes. |
-| RNF-18 | **Usabilidade**: a aplicação web deve permitir aos passageiros utilizar as funcionalidades principais de forma clara. | Os fluxos de consulta, aquisição de bilhetes e gestão de subscrições são compreensíveis e apresentam mensagens de erro adequadas. |
+| RNF-01 | **Distributed architecture**: the system must consist of independent, separately deployable components. | It includes a web application, a main backend, supporting services, and an independent notification component. |
+| RNF-02 | **Interoperability**: components must communicate through explicitly defined interfaces. | Synchronous APIs and asynchronous message- or event-based communication are used, with documented formats. |
+| RNF-03 | **Partial failure tolerance**: the failure of one component must not make unrelated features unavailable. | Notification unavailability does not prevent consulting lines, stops, timetables, or tickets. |
+| RNF-04 | **Communication resilience**: the system must handle timeouts, temporary unavailability, and communication failures. | Timeouts, controlled retries, explicit error handling, and recovery mechanisms exist. |
+| RNF-05 | **Idempotency and duplicate prevention**: operations must not produce duplicate effects after retries. | A communication failure does not produce two tickets, two validations, or duplicate notifications. |
+| RNF-06 | **Data consistency**: operations involving several components must preserve system consistency. | Synchronization, confirmation, compensation, or event-processing mechanisms exist. |
+| RNF-07 | **Integrity and history**: relevant changes must be preserved for later consultation. | Histories of validations, changes, disruptions, subscriptions, and notifications are kept. |
+| RNF-08 | **Observability**: the system must allow its operation to be monitored and failures diagnosed. | Appropriate logs, metrics, and monitoring mechanisms exist. |
+| RNF-09 | **Performance**: the main operations must respond within acceptable times. | The team must define quantitative targets, for example consultations in under 2 seconds and validations in under 1 second under normal load. |
+| RNF-10 | **Availability**: critical features must remain available during temporary failures. | An availability target must be defined, for example 99.5%, and recovery after failures demonstrated. |
+| RNF-11 | **Security**: data, credentials, and sensitive configuration must be protected. | Secrets are not stored in source code, access is controlled by profile, and security tests are performed. |
+| RNF-12 | **Testability and quality**: the system must be validated automatically. | Unit, integration, system/end-to-end, and failure tests exist, together with static analysis. |
+| RNF-13 | **Deployability**: components must be packaged and deployed automatically. | Components are containerized, artifacts are versioned, and deployment is performed by the CI/CDE/CD pipeline. |
+| RNF-14 | **Reproducibility**: environments must be recreatable in a consistent way. | Infrastructure and configuration are versioned, and separate development and production environments exist. |
+| RNF-15 | **Deployment recovery**: failed deployments must be detected and recoverable. | Post-deployment validations and rollback or equivalent recovery mechanisms exist. |
+| RNF-16 | **Maintainability and evolvability**: changes to one component must minimize the impact on the others. | Responsibilities are delimited, interfaces are documented, and components can evolve independently. |
+| RNF-17 | **Traceability**: it must be possible to relate requirements, code, tests, artifacts, and deployed versions. | Each deployed version can be linked to the code, the generated artifacts, and the test results. |
+| RNF-18 | **Usability**: the web application must let passengers use the main features clearly. | The consultation, ticket purchase, and subscription management flows are understandable and show appropriate error messages. |
 
 ## 4. Ambiguities, Gaps, and Decisions Needed
 
