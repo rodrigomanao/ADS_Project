@@ -1,0 +1,44 @@
+# Tasks — Milestone 2 CI/CD Pipeline Baseline
+
+**Input**: [spec.md](spec.md) and [plan.md](plan.md)  
+**Status**: `[x]` = done **and** its completion condition was checked; `[~]` = done but the completion condition was not checked yet (reason given); `[ ]` = not done.  
+Format: `- [ ] T### [US#] Action in path — completion condition`.
+
+## Phase 1 — US4: Protect `main` and the pipeline (PL8)
+
+- [x] T001 [US4] Create `.github/workflows/ci.yml` with `pull_request`/`push` triggers only, read-only token, SHA-pinned actions — YAML parses; workflow guard accepts it. [FR-001, FR-010]
+- [x] T002 [US4] Create `.github/scripts/check-workflows.sh` — rejects a deliberately unsafe workflow (4/4 violations reported). [FR-010]
+- [x] T003 [US4] Create `.github/CODEOWNERS` with two owners per path, including workflows and itself — checked by reading. [FR-009]
+- [x] T004 [US4] Create `.github/rulesets/main-protection.json` — valid JSON. [FR-009]
+- [ ] T005 [US4] Import the ruleset and set Actions permissions on GitHub (`Pipeline.md` §5) — ruleset active on `main`. Needs the first green `CI gate`. [FR-009]
+- [ ] T006 [US4] Run permission tests T1–T10 and record results in `Pipeline.md` §6 — all give the expected result. Depends on T005. [SC-004]
+
+## Phase 2 — US1: Verify every change
+
+- [x] T007 [US1] Create `web` in `Frontend/apps/web` (one page, Vitest test, ESLint) — `npm ci --ignore-scripts`, lint, typecheck, test and build pass; lint fails on a deliberate violation. [FR-002, FR-003]
+- [x] T008 [US1] Create `core` in `Backend/services/core` (`/health`, `@WebMvcTest`, Checkstyle in `validate`) — `./mvnw verify` passes. **Checked** on the student's Mac with `scripts/verify-local.sh` (2026-11-10 15:47, package `metro.core`): 0 Checkstyle violations, `metro.core.HealthControllerTest` 1 test passed, BUILD SUCCESS. [FR-002, FR-003]
+- [ ] T009 [US1] Confirm the first CI run on GitHub is green for all jobs — `CI gate` succeeds on `main`. [SC-001]
+
+## Phase 3 — US2: Traceable, deployable version
+
+- [x] T010 [US2] Create multi-stage, non-root Dockerfiles for `core` and `web` — both build and the `core` container answers `/health` with `{"status":"UP"}`. **Checked** in the same run: both `docker build` finished, `/health` returned `{"status":"UP"}`, `PASS`. [FR-005]
+- [~] T011 [US2] Publish images to GHCR tagged with the commit SHA from `main` (`build-image.sh`, `publish-images` job) — package visible in GHCR with tag = merge SHA. **Not checked**: needs T009. [FR-006; SC-002]
+
+## Phase 4 — US3: Deploy to development (blocked by Q-07)
+
+- [ ] T012 [US3] Decide the development machine (Q-07) and the database-password location (Q-09); record both in `plan.md`. [FR-007]
+- [ ] T013 [US3] Install Docker and register a self-hosted runner with label `metro-dev`, scoped to this repository — runner shows "Idle" in Settings → Actions → Runners. Depends on T012. [FR-007, FR-010]
+- [ ] T014 [US3] Create `infra/dev/compose.yaml` (db, core, web; `IMAGE_TAG`; named volume; password from environment) — `docker compose config` is valid. [FR-007]
+- [ ] T015 [US3] Create `.github/workflows/deploy-dev.yml` (push to `main` only, `environment: development`, health checks, rollback to previous tag) — workflow guard accepts it; a merge deploys that SHA. Depends on T011, T013, T014. [FR-007, FR-008; SC-003]
+- [ ] T016 [US3] Test a failed deployment (break `/health` on a branch, merge, observe rollback) and record the evidence in `Pipeline.md` §9. Depends on T015. [FR-008]
+
+## Phase 5 — Polish
+
+- [ ] T017 Replace the team-written `mvnw` with the official Maven Wrapper (`mvn wrapper:wrapper -Dtype=only-script`) and add `mvnw.cmd`. [FR-002]
+- [ ] T018 Add npm and Maven ecosystems to `.github/dependabot.yml` (grouped, monthly). [RNF-11]
+
+- [x] T019 Add a root `Makefile` (`verify`, `build`, `up`, `down`, `health`, `logs`, `clean`) for running the system locally — `make help` lists the targets; `make -n up` shows the expected commands. [developer convenience]
+
+## Dependencies
+
+`T001–T004 → T009 → T005 → T006`; `T007, T008 → T009 → T011`; `T010 → T011`; `T012 → T013 → T015`; `T014 → T015 → T016`. T007/T008 and T014 can proceed in parallel.

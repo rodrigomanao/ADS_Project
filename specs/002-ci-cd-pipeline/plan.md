@@ -1,0 +1,66 @@
+# Implementation Plan: Milestone 2 CI/CD Pipeline Baseline
+
+**Feature**: `002-ci-cd-pipeline` · [spec.md](spec.md)  
+**Status**: US1, US2 and US4 implemented (verification partial, see [tasks.md](tasks.md)); US3 designed, blocked by Q-07.  
+**Detailed operation**: [Documentation/Pipeline.md](../../Documentation/Pipeline.md) is the reference for jobs, security rules and permission tests; this plan records the design decisions.
+
+## Summary
+
+One GitHub Actions workflow (`.github/workflows/ci.yml`) verifies every pull request and push to `main`, builds a container image per component, publishes images tagged with the commit SHA from `main`, and (US3) deploys them to the development environment through a self-hosted runner. `main` is protected by a branch ruleset that requires the workflow's single `CI gate` status and code-owner review.
+
+## Technical Context
+
+| Aspect | Choice | Source |
+|---|---|---|
+| CI/CD service | GitHub Actions | Repository is on GitHub; PL8 |
+| `core` | Spring Boot 4.1.1, Java 21, Maven (`mvnw`), Checkstyle 13.4.2 | `.ai/steering/tech-stack.md` |
+| `web` | Next.js 16, TypeScript, ESLint, Vitest | `.ai/steering/tech-stack.md` |
+| Images | Docker multi-stage, non-root, health check; GitHub Container Registry | Milestone 2; RNF-13, RNF-17 |
+| Development environment | Docker Compose on a self-hosted runner machine | Project statement (self-hosted runner); **machine undecided (Q-07)** |
+| Database | One PostgreSQL container shared by all services | A-02 |
+
+## Constitution Check
+
+| Principle | Status |
+|---|---|
+| I. Traceability and evidence | Requirements traced to Milestone 2, PL8 and RNF-xx; every verification is labelled run / not run in `Pipeline.md` §9. Image tag = commit SHA. |
+| II. Explicit boundaries | One build job and one image per component. **Tension**: the shared database (A-02) weakens data boundaries; mitigated by one owning service per table (`conventions.md`). |
+| III. Verification before acceptance | One test per component only; enough for the pipeline, not for features. `core` and both images verified locally with `scripts/verify-local.sh`; not yet on GitHub. |
+| IV. Security | PL8 rules enforced by the workflow guard; least-privilege token; no secrets except `GITHUB_TOKEN`. |
+| V. Reproducible delivery | Containerized, versioned definitions. **Gap**: production gate and production environment are out of scope for this feature. |
+
+## Design
+
+### Jobs and gates (US1, US2, US4 — implemented)
+
+```mermaid
+flowchart LR
+  PR[pull_request / push] --> G[Workflow guard]
+  PR --> S[Secret scan]
+  PR --> B[Backend matrix]
+  PR --> F[Frontend]
+  PR --> I[Image build]
+  G & S & B & F & I --> CG[CI gate: required status]
+  G & S & B & F & I -->|push to main only| P[Publish images :sha]
+  P -.->|US3, blocked by Q-07| D[deploy-dev on self-hosted runner]
+```
+
+### Deployment to development (US3 — design, not implemented)
+
+- **New workflow file** `.github/workflows/deploy-dev.yml`, triggered by `push` to `main` only (never `pull_request`), with `needs` on the publish step's success. A separate file keeps the self-hosted runner out of the CI workflow that pull requests run.
+- **Job** `deploy-dev`: `runs-on: [self-hosted, metro-dev]`, `environment: development` (protected: deployment only from `main`), `permissions: contents: read, packages: read`.
+- **Definition** `infra/dev/compose.yaml`: services `db` (PostgreSQL, named volume), `core`, `web`; images referenced as `ghcr.io/<repo>/<component>:${IMAGE_TAG}`; database password from an environment secret, not from the repository.
+- **Steps**: log in to GHCR with `GITHUB_TOKEN` → `IMAGE_TAG=<sha> docker compose pull && up -d` → poll `core` `/health` and the web page → on failure, redeploy the previous tag (stored in a file on the runner) and fail the job.
+- **Runner hardening**: dedicated machine or VM; runner registered to this repository only, label `metro-dev`; Actions setting "require approval for fork pull requests" kept on.
+
+## Decisions and Open Questions
+
+| ID | Decision or question | Rationale |
+|---|---|---|
+| D-01 | One required status (`CI gate`) | Adding jobs does not require changing the ruleset. |
+| D-02 | Components without code are skipped | Pipeline could exist before the code (FR-004). |
+| D-03 | Publish only on `push` to `main` | Pull requests never get `packages: write` (FR-010). |
+| D-04 | Deployment in a separate workflow | The self-hosted runner is never referenced by the workflow that pull requests run. |
+| D-05 | Rollback by redeploying the previous SHA tag | Simple, works with immutable SHA-tagged images (FR-008). |
+| Q-07 | Development machine | Blocks T012–T016. |
+| Q-09 | Where the database password lives | Proposal: `development` environment secret. Needs team confirmation. |

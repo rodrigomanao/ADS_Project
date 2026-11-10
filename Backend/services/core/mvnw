@@ -1,0 +1,39 @@
+#!/bin/sh
+# Minimal Maven wrapper (POSIX sh).
+# Downloads the Maven version set in .mvn/wrapper/maven-wrapper.properties into
+# ~/.m2/wrapper/dists on first use, then runs it with the given arguments.
+# It can be replaced by the official Apache Maven Wrapper with:
+#   mvn wrapper:wrapper -Dtype=only-script
+set -eu
+
+base_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+props="$base_dir/.mvn/wrapper/maven-wrapper.properties"
+[ -f "$props" ] || { echo "mvnw: missing $props" >&2; exit 1; }
+
+url=$(sed -n 's/^distributionUrl=//p' "$props" | tr -d '\r')
+[ -n "$url" ] || { echo "mvnw: distributionUrl not set in $props" >&2; exit 1; }
+
+archive=$(basename "$url")
+name=${archive%-bin.tar.gz}
+home="${MAVEN_USER_HOME:-$HOME/.m2}/wrapper/dists/$name"
+
+if [ ! -x "$home/bin/mvn" ]; then
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  echo "mvnw: downloading $url" >&2
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL -o "$tmp/$archive" "$url"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -O "$tmp/$archive" "$url"
+  else
+    echo "mvnw: curl or wget is required" >&2
+    exit 1
+  fi
+  mkdir -p "$tmp/extract"
+  tar -xzf "$tmp/$archive" -C "$tmp/extract"
+  mkdir -p "$(dirname "$home")"
+  rm -rf "$home"
+  mv "$tmp/extract/$name" "$home"
+fi
+
+exec "$home/bin/mvn" "$@"

@@ -1,6 +1,6 @@
 # CI Pipeline and Repository Security (PL8)
 
-**Status:** initial version, pending team review. Related requirements: RNF-11 (security), RNF-12 (automated validation), RNF-13 (automated deployment), RNF-17 (traceability).
+**Status:** initial version, pending team review. Spec Kit feature: [002-ci-cd-pipeline](../specs/002-ci-cd-pipeline/spec.md). Related requirements: RNF-11 (security), RNF-12 (automated validation), RNF-13 (automated deployment), RNF-17 (traceability).
 
 This document explains what the first CI pipeline does, how it was made safe against *pwn requests*, and how code review is enforced with code owners. Nothing here has been executed on GitHub yet; section 6 lists what must still be configured and tested there.
 
@@ -18,7 +18,14 @@ The workflow is [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). It ru
 | **Publish (per component)** | On `push` to `main` only, after all other jobs passed, pushes the image to GitHub Container Registry tagged with the full commit SHA. | The only job with `packages: write`. Never runs for pull requests. Untested. |
 | **CI gate** | Succeeds only if all jobs above succeeded. | This is the single status check the branch ruleset requires. |
 
-`build-component.sh` picks the build tool from the files present (Gradle wrapper, Maven wrapper, `pom.xml`, `build.gradle(.kts)` or `package.json`). **Today the services and the web app only contain a README, so those jobs print a notice and pass.** As soon as a service gets a manifest, the same job builds and tests it with no workflow change. This is deliberate: the pipeline and its protections exist before the code does.
+`build-component.sh` picks the build tool from the files present (Gradle wrapper, Maven wrapper, `pom.xml`, `build.gradle(.kts)` or `package.json`). Components without a manifest print a notice and pass, so the pipeline existed before the code did.
+
+Since 2026-11-10 two components have minimal code (PR-2026-11-10-04):
+
+- **`Backend/services/core`**: Spring Boot 4.1.1 on Java 21 with `GET /health` returning `{"status":"UP"}`, one `@WebMvcTest` test, and Checkstyle 13.4.2 bound to the `validate` phase (rules in `checkstyle.xml`; any violation fails `./mvnw verify`). The CI job runs `./mvnw -B -ntp verify`.
+- **`Frontend/apps/web`**: Next.js 16.4.6 + TypeScript with one page, one Vitest test, and ESLint (`eslint-config-next`, `--max-warnings=0`). The CI job runs `npm ci --ignore-scripts`, `npm run lint`, `npm test`, `npm run build`.
+
+Both have a multi-stage `Dockerfile` with a non-root user and a health check, so the `Image` and `Publish` jobs now build real images. `ticketing` and `notification` still contain only a README and are skipped.
 
 Not included yet: deployment to the development environment (RNF-13/15, blocked by Q-07), static analysis for the Java services (Checkstyle, SpotBugs, Sonar), coverage and mutation tests, CodeQL, and end-to-end tests. They should be added as extra jobs listed in `needs` of the CI gate.
 
@@ -60,7 +67,7 @@ The assignment of people to roles below is inferred from the commit history and 
 | Role | Members | Owns |
 |---|---|---|
 | Backend | @hramos08, @Paulo71092 | `/Backend/` |
-| Frontend | @Paulo71092, @Gmoreira346 | `/Frontend/` |
+| Frontend | @Paulo71092, @hramos08 | `/Frontend/` |
 | Requirements and documentation | @Gmoreira346, @rodrigomanao | `/Documentation/`, `/specs/`, `/.ai/`, `/.specify/`, default `*` |
 | DevOps and security | @rodrigomanao, @Gmoreira346 | `/.github/` (workflows, scripts, CODEOWNERS), `/.gitignore` |
 
@@ -113,28 +120,40 @@ The guard script (T6, T7) was checked locally against a deliberately bad workflo
 
 ## 8. Gap against the project statement (Milestone 2, 17 November)
 
-The statement requires a basic CI/CDE/CD pipeline by Milestone 2. Status of each requirement:
-
 | Milestone 2 requirement | Status |
 |---|---|
-| Project built automatically from the repository | Prepared. Components without a build manifest are skipped, so nothing is really built yet. Untested on GitHub. |
-| Automated tests run in the pipeline | Prepared (`build-component.sh` runs them). There are no tests yet. |
-| Basic code quality checks | Partial: secret scan, workflow guard and ShellCheck. Checkstyle/SpotBugs for Java and lint for the web app are missing; `npm run lint` runs only if the web app defines it. |
-| Application containerized | Pipeline step prepared. **Missing:** the Dockerfiles, which depend on the code and build tool each service will use. |
-| Successful run produces a deployable, versioned artifact | Prepared: images tagged with the commit SHA and published from `main`. Untested; needs Dockerfiles. |
-| Automatic deployment to the development environment | **Missing, blocked by Q-07.** The team has not decided where the dev environment and the self-hosted runner will live. No deployment job was written because it would require inventing that infrastructure. |
+| Project built automatically from the repository | Done for `core` and `web`; `ticketing` and `notification` are skipped (no code). Not yet run on GitHub. |
+| Automated tests run in the pipeline | One test per component (JUnit 5 in `core`, Vitest in `web`). No integration or end-to-end tests yet. |
+| Basic code quality checks | Checkstyle (`core`), ESLint (`web`), secret scan, workflow guard, ShellCheck. |
+| Application containerized | Dockerfiles for `core` and `web`. Not built yet: Docker Hub was unreachable where the code was written (see section 9). |
+| Successful run produces a deployable, versioned artifact | Images published to GHCR from `main`, tagged with the commit SHA. Untested. |
+| Automatic deployment to the development environment | **Missing, blocked by Q-07.** Needs a development machine with Docker and a self-hosted runner, a `compose.yaml` (core, web and the single shared PostgreSQL database), and a `deploy-dev` job. |
 
 Security note for the missing deployment job: a self-hosted runner must never execute pull requests from forks. The deployment job must run only on `push` to `main`, in a protected `development` environment, and the runner must be dedicated to this repository.
 
+Other known gaps: `mvnw` is a small team-written wrapper (no `mvnw.cmd` for Windows yet); it can be replaced by the official one with `mvn wrapper:wrapper -Dtype=only-script` on a machine with Maven. Dependabot only updates GitHub Actions, not npm or Maven dependencies. Base images are pinned by tag, not by digest.
+
 ## 9. Verification status
+
+Environment used on 2026-11-10: the student's computer (Node 22, npm registry reachable, Java 11 only, no Docker) and a cloud workspace (Java 21, Maven 3.9.11, Docker). In both, Maven Central and Docker Hub were **blocked by the network policy**, so nothing that downloads Maven artifacts or base images could run.
 
 | Claim | Status |
 |---|---|
 | `ci.yml` and `dependabot.yml` parse as YAML | Tested locally. |
-| Guard rejects a deliberately unsafe workflow (privileged trigger, no permissions, unpinned action, untrusted text) | Tested locally: all four reported. |
-| Guard accepts the real workflow | Tested locally. |
-| `build-component.sh` and `build-image.sh` skip components without manifest or Dockerfile | Tested locally. |
-| Only the publish job has `packages: write` and only runs on `push` to `main` | Checked by reading the parsed YAML; not run on GitHub. |
-| Every path in `CODEOWNERS` has two owners | Checked by reading the file. Whether the GitHub accounts have write access is untested. |
-| Ruleset JSON is valid JSON | Tested locally. Import into GitHub untested. |
-| Jobs, ShellCheck, image build/push, code-owner enforcement | Untested; nothing has run on GitHub yet. |
+| Guard rejects a deliberately unsafe workflow / accepts the real one | Tested locally. |
+| Build scripts skip components without manifest or Dockerfile | Tested locally. |
+| web: `npm ci --ignore-scripts` | Ran on a clean copy: passed. |
+| web: `npm run lint` | Ran: 0 problems. Also checked it fails (exit 1) when an unused variable is added. |
+| web: `npm run typecheck` | Ran: passed. |
+| web: `npm test` | Ran: 1 test passed. |
+| web: `npm run build` | Ran: passed; the standalone server served the page with the `MetroIsJustABus` heading. |
+| core: `./mvnw verify` (tests and Checkstyle) | Not run in the AI's shells (Maven Central blocked). **Ran on the student's Mac** with `scripts/verify-local.sh` (2026-11-10 15:44): Maven 3.9.11 downloaded by `mvnw`, 0 Checkstyle violations, 1 test passed, BUILD SUCCESS. Repeated at 15:47 after the change to `metro.core`: same result (`metro.core.HealthControllerTest`, 1 test passed). |
+| core: `mvnw` script | Tested with a fake archive, then for real on the student's Mac (inside `eclipse-temurin:21-jdk`): downloaded Maven from Maven Central and ran the build. |
+| `docker build` for core and web | Not run in the AI's shells (Docker Hub blocked). **Ran on the student's Mac** (Docker Desktop, arm64): both images built. |
+| core container answers `/health` with `{"status":"UP"}` | **Ran on the student's Mac** (15:44 and again at 15:47 with `metro.core`): response `{"status":"UP"}`, script printed `PASS`. |
+| Only the publish job has `packages: write` and only runs on `push` to `main` | Checked from the parsed YAML; not run on GitHub. |
+| Every path in `CODEOWNERS` has two owners | Checked by reading the file. Write access of the accounts is untested. |
+| Ruleset JSON is valid | Tested locally; import untested. |
+| Jobs on GitHub, image push, code-owner enforcement | Untested. **The first CI run on GitHub is the real test for `core` and the images.** |
+
+To check `core` and both images before pushing, run `bash scripts/verify-local.sh` on a machine with Docker (tasks T008 and T010 of [spec 002](../specs/002-ci-cd-pipeline/tasks.md)).
