@@ -15,7 +15,7 @@
 - Organize code by responsibility and separate input/output handling, business rules, and persistence. Ticket validation, timetables, disruptions, and occupancy rules must be testable without starting a user interface or external service.
 - Use names drawn from the domain vocabulary, with the same meaning across contracts, code, and documentation. Avoid ambiguous abbreviations; follow the chosen language's idiomatic naming conventions for files, types, and functions.
 - Validate incoming data at every application boundary. Do not rely only on validation in the passenger interface; check identity and authorization in the service that performs the operation.
-- Do not share direct database access across independently deployed components. Each component exposes required operations and events through documented contracts, with data ownership identified in the design.
+- All services share one PostgreSQL database (team decision, 2026-11-10; see `tech-stack.md`). Each table has a single owning service identified in the design; only the owner writes to it, and other components use the owner's documented API or events instead of reading or writing its tables directly.
 - Keep environment-specific configuration outside the code. Do not commit credentials, tokens, or personal data in examples, error messages, or diagnostic logs.
 
 ## APIs and events

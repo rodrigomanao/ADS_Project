@@ -15,7 +15,7 @@ the backend contracts.
 ### services/core (Backend)
 - **Framework:** Spring Boot (Java 21 or Kotlin)
 - **Build:** Gradle or Maven
-- **Database:** PostgreSQL, dedicated to the service
+- **Database:** shared PostgreSQL database (see "Why one shared database?")
 - **Migrations:** Flyway
 - **Responsibilities:** Network, lines, stops, schedules, trips, and disruptions
 - **Published events:** `DisruptionCreated`, `ScheduleChanged`
@@ -23,7 +23,7 @@ the backend contracts.
 ### services/ticketing (Backend)
 - **Framework:** Spring Boot (Java 21 or Kotlin)
 - **Build:** Gradle or Maven
-- **Database:** PostgreSQL, dedicated to the service
+- **Database:** shared PostgreSQL database (see "Why one shared database?")
 - **Migrations:** Flyway
 - **Responsibilities:** Tickets, validation, and occupancy
 - **Published events:** `TicketPurchased`, `TicketValidated`, `OccupancyChanged`
@@ -33,7 +33,7 @@ the backend contracts.
 ### services/notification (Backend)
 - **Framework:** Spring Boot (Java 21 or Kotlin)
 - **Build:** Gradle or Maven
-- **Database:** PostgreSQL, dedicated to the service
+- **Database:** shared PostgreSQL database (see "Why one shared database?")
 - **Migrations:** Flyway
 - **Responsibilities:** Subscriptions and notification preferences
 - **Consumers:** RabbitMQ events, processed idempotently
@@ -63,14 +63,29 @@ with strong support for REST APIs, operational tooling, validation, testing, and
 the Java/Kotlin ecosystem.
 
 ### Why PostgreSQL?
-Each service owns its own PostgreSQL database. This provides relational integrity,
-transactional guarantees, and clear data ownership without shared tables between
-services.
+PostgreSQL provides relational integrity and transactional guarantees for network,
+timetable, ticket, and subscription data.
 
-### Why one database per service?
-Database-per-service keeps service boundaries explicit and allows each service to
-evolve and scale its persistence independently. Cross-service communication uses
-REST or events instead of direct database access.
+### Why one shared database?
+**Team decision, 2026-11-10** (replaces the earlier database-per-service choice).
+All services use a single PostgreSQL database. This reduces the infrastructure the
+team must provision and operate in the development and production environments
+(one database container, one backup, one set of credentials to manage) and allows
+transactions across tables owned by different services.
+
+Trade-offs accepted by the team:
+- Services are coupled through the shared schema: a migration in one service can
+  break another, so every migration is reviewed by the owners of the affected tables.
+- A database failure affects all services at once (relevant to RNF-03 and RNF-10).
+- Services can no longer scale or evolve their persistence independently (RNF-16).
+
+To keep service boundaries visible, each table has one owning service, recorded in
+the feature design. Only the owner writes to its tables; other services use the
+owner's REST API or events, as before.
+
+**Pending:** the team still has to record whether tables are separated by schema
+(for example `core`, `ticketing`, `notification`) or kept in one schema, and
+whether each service uses its own database credentials.
 
 ### Why RabbitMQ?
 RabbitMQ provides asynchronous AMQP messaging for domain events such as schedule

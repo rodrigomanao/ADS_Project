@@ -12,7 +12,7 @@ The passenger selects a line and consults its stop sequence. The web application
 |---|---|---|
 | Interface | `Frontend/apps/web`, Next.js and TypeScript | `.ai/steering/tech-stack.md` |
 | Data and consultation | `Backend/services/core`, Spring Boot | `Documentation/Structure.md`, section 5; `.ai/steering/tech-stack.md` |
-| Storage | PostgreSQL owned by `core` | `.ai/steering/tech-stack.md`; a technical choice, not a project-statement requirement |
+| Storage | Tables owned by `core` in the shared PostgreSQL database | `.ai/steering/tech-stack.md`; a technical choice, not a project-statement requirement |
 | Communication | Synchronous REST/JSON request from the web application to `core` | `.ai/steering/tech-stack.md` |
 | Verification | Ordering, contract, and consultation-journey tests | RF-02 and RNF-08 in `Documentation/Structure.md` |
 

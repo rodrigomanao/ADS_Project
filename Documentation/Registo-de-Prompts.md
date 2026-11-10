@@ -108,6 +108,21 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student wrote this version after reading the prompt-pattern slide. The roles and people it refers to still need team confirmation, and the Q-07 decision (development environment and self-hosted runner) is still needed.
 
+### PR-2026-11-10-03 — Switch to a single shared database
+
+- **Date recorded:** 2026-11-10
+- **Text status:** verbatim (original Portuguese, as submitted)
+- **Tool:** Claude (Opus 5.5) in the Claude desktop app
+- **Context:** `.ai/steering/tech-stack.md`, `.ai/steering/conventions.md`, RF-02 plan
+
+**Prompt:**
+
+> atualiza isso so uma DB para tudo
+
+**Effect:** Replaced database-per-service with one shared PostgreSQL database in [tech-stack.md](../.ai/steering/tech-stack.md) (new section "Why one shared database?" with the accepted trade-offs) and [conventions.md](../.ai/steering/conventions.md) (single owning service per table). Updated the storage row in the RF-02 [plan.md](../specs/001-consulta-paragens-ordenadas/plan.md).
+
+**Human review and intervention:** The decision was made by the team; the rationale written in tech-stack.md (less infrastructure, cross-table transactions) was proposed by the AI and must be confirmed. Schema separation and per-service credentials are still undecided.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

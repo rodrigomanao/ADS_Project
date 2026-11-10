@@ -1,9 +1,14 @@
 # Keeps the pinned action SHAs up to date through reviewed pull requests.
+# Updates are grouped into ONE pull request per month to avoid notification noise.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      github-actions:
+        patterns: ["*"]
     commit-message:
       prefix: "ci"
