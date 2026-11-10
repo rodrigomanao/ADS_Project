@@ -1,0 +1,157 @@
+# Initial CI pipeline for MetroIsJustABus.
+# Documented in Documentation/Pipeline.md. Security rules (PL8):
+#  - trigger is the unprivileged PR event, never the privileged variants;
+#  - read-only GITHUB_TOKEN by default, widened per job only when needed;
+#  - third-party actions pinned to a full commit SHA (tag kept as a comment);
+#  - no secrets besides the automatic GITHUB_TOKEN; no PR text is used in shell code.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  workflow-guard:
+    name: Workflow guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check workflow security rules
+        run: bash .github/scripts/check-workflows.sh
+      - name: Lint helper scripts (ShellCheck)
+        run: shellcheck .github/scripts/*.sh
+
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  backend:
+    name: Backend (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [core, ticketing, notification]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Build and test
+        env:
+          COMPONENT_DIR: Backend/services/${{ matrix.service }}
+        run: bash .github/scripts/build-component.sh "$COMPONENT_DIR"
+
+  frontend:
+    name: Frontend (web)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Build and test
+        run: bash .github/scripts/build-component.sh Frontend/apps/web
+
+  images:
+    name: Image (${{ matrix.component }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { component: core, dir: Backend/services/core }
+          - { component: ticketing, dir: Backend/services/ticketing }
+          - { component: notification, dir: Backend/services/notification }
+          - { component: web, dir: Frontend/apps/web }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build image (no push)
+        env:
+          COMPONENT_DIR: ${{ matrix.dir }}
+          COMPONENT_NAME: ${{ matrix.component }}
+        run: bash .github/scripts/build-image.sh "$COMPONENT_DIR" "$COMPONENT_NAME" build
+
+  # Publishes versioned images (tag = commit SHA) only for merged code on main.
+  # Never runs for pull requests, so forks cannot reach the registry token.
+  publish-images:
+    name: Publish (${{ matrix.component }})
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [workflow-guard, secret-scan, backend, frontend, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { component: core, dir: Backend/services/core }
+          - { component: ticketing, dir: Backend/services/ticketing }
+          - { component: notification, dir: Backend/services/notification }
+          - { component: web, dir: Frontend/apps/web }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build and push image
+        env:
+          COMPONENT_DIR: ${{ matrix.dir }}
+          COMPONENT_NAME: ${{ matrix.component }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/build-image.sh "$COMPONENT_DIR" "$COMPONENT_NAME" push
+
+  # Single status for the branch ruleset to require. It fails if any job
+  # failed or was cancelled, so adding jobs only requires editing `needs`.
+  ci-gate:
+    name: CI gate
+    if: always()
+    needs: [workflow-guard, secret-scan, backend, frontend, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail if a required job did not succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = "success" ] || { echo "::error::A required job finished as '$r'"; exit 1; }
+          done

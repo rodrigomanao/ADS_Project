@@ -1,0 +1,26 @@
+# Code owners for MetroIsJustABus (PL8).
+# The LAST matching pattern wins, so general rules come first.
+# Roles are a team proposal and must be confirmed (see Documentation/Pipeline.md).
+
+# Default: requirements/documentation owners review anything not listed below.
+*                       @Gmoreira346 @rodrigomanao
+
+# Backend services (Spring Boot) - backend role
+/Backend/               @hramos08 @Paulo71092
+
+# Web application (Next.js) - frontend role
+/Frontend/              @Paulo71092 @Gmoreira346
+
+# Requirements, specs and AI steering files - requirements/documentation role
+/Documentation/         @Gmoreira346 @rodrigomanao
+/specs/                 @Gmoreira346 @rodrigomanao
+/.ai/                   @Gmoreira346 @rodrigomanao
+/.specify/              @Gmoreira346 @rodrigomanao
+
+# CI/CD and security - DevOps/security role, with a second owner so the
+# author of a change is never the only person able to approve it.
+/.github/               @rodrigomanao @Gmoreira346
+/.github/workflows/     @rodrigomanao @Gmoreira346
+/.github/scripts/       @rodrigomanao @Gmoreira346
+/.github/CODEOWNERS     @rodrigomanao @Gmoreira346
+/.gitignore             @rodrigomanao @Gmoreira346
