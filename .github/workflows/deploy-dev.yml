@@ -1,0 +1,82 @@
+# Deploy to the development environment (Milestone 2, issue #5).
+#
+# Security notes (PL8):
+# - Trigger is plain `push` to main only: never pull_request_target/workflow_run,
+#   and no untrusted input reaches this workflow.
+# - Runs on the self-hosted runner labelled `metro-dev` (the dev machine, Q-07).
+#   That runner only ever executes code already merged into the protected main.
+# - `environment: development` gates access to DEV_DB_PASSWORD and records the
+#   deployment history (RNF-17 traceability).
+# - Least privilege: contents read (checkout) + packages read (pull from GHCR).
+# - Actions pinned by commit SHA; credentials not persisted.
+
+name: Deploy dev
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to dev
+    runs-on: [self-hosted, metro-dev]
+    environment: development
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Check out the compose file
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Log in to GHCR
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Start the development stack
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+          DEV_DB_PASSWORD: ${{ secrets.DEV_DB_PASSWORD }}
+        run: |
+          docker compose -f infra/dev/compose.yaml pull
+          docker compose -f infra/dev/compose.yaml up -d --remove-orphans
+
+      - name: Verify core /health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/health | grep -q '"UP"'; then
+              echo "core is UP (version ${GITHUB_SHA})"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "core did not become healthy in time" >&2
+          docker compose -f infra/dev/compose.yaml logs core >&2
+          exit 1
+
+      - name: Verify web responds
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://localhost:3000; then
+              echo "web is responding (version ${GITHUB_SHA})"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "web did not respond in time" >&2
+          docker compose -f infra/dev/compose.yaml logs web >&2
+          exit 1
+
+      - name: Record deployed version
+        run: echo "Deployed ${GITHUB_SHA} to the development environment" >> "$GITHUB_STEP_SUMMARY"

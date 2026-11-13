@@ -1,0 +1,57 @@
+# Development environment for MetroIsJustABus (Milestone 2).
+# Runs on the dev machine (Q-07: team member's Mac with Docker Desktop,
+# decided 2026-11-13) via the self-hosted runner labelled `metro-dev`.
+#
+# The deploy workflow (.github/workflows/deploy-dev.yml) sets:
+#   IMAGE_TAG        - commit SHA of the images to run (from GHCR)
+#   DEV_DB_PASSWORD  - secret from the GitHub `development` environment
+#
+# Local use without the pipeline:
+#   IMAGE_TAG=<sha> DEV_DB_PASSWORD=<pwd> docker compose -f infra/dev/compose.yaml up -d
+#
+# Only the components that exist today are listed (core, web). Add
+# ticketing and notification here when they have code and a Dockerfile.
+
+name: metro-dev
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: metro
+      POSTGRES_USER: metro
+      POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:?set DEV_DB_PASSWORD}
+    volumes:
+      - metro-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U metro -d metro"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  core:
+    image: ghcr.io/rodrigomanao/ads_project/core:${IMAGE_TAG:?set IMAGE_TAG}
+    environment:
+      PORT: "8080"
+      # The service does not read the database yet (Flyway is disabled);
+      # these variables are already in place for when it does.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/metro
+      SPRING_DATASOURCE_USERNAME: metro
+      SPRING_DATASOURCE_PASSWORD: ${DEV_DB_PASSWORD:?set DEV_DB_PASSWORD}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: ghcr.io/rodrigomanao/ads_project/web:${IMAGE_TAG:?set IMAGE_TAG}
+    environment:
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - core
+
+volumes:
+  metro-db-data:
