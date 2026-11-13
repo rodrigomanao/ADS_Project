@@ -128,18 +128,18 @@ Status on 2026-11-10, after the first green run on GitHub (run #8).
 | Automated tests run in the pipeline | **Done, minimal**: one test per component (JUnit 5 in `core`, Vitest in `web`). No integration or end-to-end tests. |
 | Basic code quality checks | **Done**: Checkstyle (`core`), ESLint (`web`), secret scan, workflow guard, ShellCheck. |
 | Application containerized | **Done** for `core` and `web` (images built locally and in CI). |
-| Successful run produces a deployable, versioned artifact | **Done, to be confirmed**: Publish jobs green; the packages and their SHA tag in GHCR have not been looked at yet. |
-| Automatic deployment to the development environment | **Missing, blocked by Q-07.** See the list below. |
+| Successful run produces a deployable, versioned artifact | **Done**: `ads_project/core` and `ads_project/web` are in GHCR, tagged with the commit SHA (confirmed 2026-11-13: the deploy pulled `core:514f2c84…` by tag). |
+| Automatic deployment to the development environment | **Done** (2026-11-13): `deploy-dev.yml` runs on push to `main` on the self-hosted runner `metro-dev` and verifies `/health`. See the status list below. |
 
-Still needed for Milestone 2 (all part of tasks T012–T016 of [spec 002](../.ai/sdd/specs/002-ci-cd-pipeline/tasks.md)):
+Status of the deployment work (tasks T012-T016 of [spec 002](../.ai/sdd/specs/002-ci-cd-pipeline/tasks.md)), updated 2026-11-13:
 
-1. A decision on the development machine (Q-07) and on where the database password lives (Q-09).
-2. On that machine: Docker, and a self-hosted GitHub Actions runner registered to this repository only, with label `metro-dev`.
-3. In GitHub: an environment named `development` restricted to `main`, holding the database password as a secret.
-4. In the repository: `infra/dev/compose.yaml` (core, web, one PostgreSQL) and `.github/workflows/deploy-dev.yml` (deploy the commit's images, check health, roll back on failure).
-5. Evidence: one successful deployment and one failed deployment with rollback, recorded in section 9.
+1. **Decided (Q-07, Q-09):** the development machine is a team member's MacBook (Apple M4), with the self-hosted runner started only when the environment is needed (for the Milestone 2 demonstration in particular); the database password is the `DEV_DB_PASSWORD` secret in the GitHub `development` environment. A machine that stays on (a DEI or cloud VM) remains the target for later milestones.
+2. **Done:** runner registered to this repository only, label `metro-dev`, run in the foreground with `./run.sh`.
+3. **Done:** `development` environment restricted to `main`, holding `DEV_DB_PASSWORD`.
+4. **Done:** `infra/dev/compose.yaml` (db, core, web; images pulled as `linux/amd64` and run under emulation on Apple Silicon) and `.github/workflows/deploy-dev.yml` (push to `main` only, `environment: development`, waits for the commit's images in GHCR, health checks on core and web). **Recovery (RNF-15):** a failed health check fails the job and the run shows which step broke. Recovery is by re-running the last green "Deploy dev" run (Actions → that run → Re-run all jobs), which redeploys that commit's SHA-tagged images — rollback by redeployment (decision D-05). Automatic rollback inside the job is planned for Milestone 3.
+5. **Evidence:** first successful deployment on 2026-11-13 (run "Deploy dev" #2, 39s, "Deployed 514f2c84… to the development environment"). Two earlier failed runs are themselves evidence of the checks working: an arm64/amd64 manifest mismatch and a race with the CI publish job, both fixed the same day. A deliberate failed-deployment test (T016) has not been run.
 
-Not required by Milestone 2 but still open from PL8: import the ruleset (T005) and run the permission tests (T006). Until the ruleset is imported, `main` is not protected and CODEOWNERS is not enforced.
+From PL8: the ruleset was imported on 2026-11-10 (T005 done). `main` is protected and CODEOWNERS is enforced; PRs #12-#14 were merged only after code-owner review, and pushes to the PR branch dismissed existing approvals as configured. The formal permission tests (T006: direct push to `main`, PR without review, CODEOWNERS change) are still to be run and recorded.
 
 Security note for the missing deployment job: a self-hosted runner must never execute pull requests from forks. The deployment job must run only on `push` to `main`, in a protected `development` environment, and the runner must be dedicated to this repository.
 
@@ -167,7 +167,8 @@ Environment used on 2026-11-10: the student's computer (Node 22, npm registry re
 | Every path in `CODEOWNERS` has two owners | Checked by reading the file. Write access of the accounts is untested. |
 | Ruleset JSON is valid | Tested locally; import untested. |
 | Jobs on GitHub | **Ran on GitHub** (run #8 on `main`, 2026-11-10, from a screenshot by the student): all jobs green, including CI gate. 1 warning and 1 notice in Annotations, not yet read. |
-| Image push to GHCR | Publish jobs green; the published package and its SHA tag were **not yet seen**. |
+| Image push to GHCR | **Confirmed** (2026-11-13): packages `ads_project/core` and `ads_project/web` visible, and the deploy pulled `core` by its SHA tag. `ticketing`/`notification` are skipped (no Dockerfile yet). |
+| Deploy to development | **Ran on GitHub + the dev machine** (2026-11-13): "Deploy dev" #2 green in 39s on runner `metro-dev`; summary records the deployed SHA; `/health` answered `{"status":"UP"}`. Two prior failures (arm64 manifest, image-publish race) diagnosed and fixed. |
 | Code-owner enforcement, ruleset | Untested (ruleset not imported yet). |
 
 To check `core` and both images before pushing, run `bash scripts/verify-local.sh` on a machine with Docker (tasks T008 and T010 of [spec 002](../.ai/sdd/specs/002-ci-cd-pipeline/tasks.md)).

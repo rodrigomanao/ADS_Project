@@ -1,7 +1,7 @@
 # Implementation Plan: Milestone 2 CI/CD Pipeline Baseline
 
 **Feature**: `002-ci-cd-pipeline` · [spec.md](spec.md)  
-**Status**: US1, US2 and US4 implemented (verification partial, see [tasks.md](tasks.md)); US3 designed, blocked by Q-07.  
+**Status**: US1-US4 implemented (first successful deploy to development on 2026-11-13; verification partial, see [tasks.md](tasks.md)).  
 **Detailed operation**: [Documentation/Pipeline.md](../../../../Documentation/Pipeline.md) is the reference for jobs, security rules and permission tests; this plan records the design decisions.
 
 ## Summary
@@ -16,7 +16,7 @@ One GitHub Actions workflow (`.github/workflows/ci.yml`) verifies every pull req
 | `core` | Spring Boot 4.1.1, Java 21, Maven (`mvnw`), Checkstyle 13.4.2 | `.ai/steering/tech-stack.md` |
 | `web` | Next.js 16, TypeScript, ESLint, Vitest | `.ai/steering/tech-stack.md` |
 | Images | Docker multi-stage, non-root, health check; GitHub Container Registry | Milestone 2; RNF-13, RNF-17 |
-| Development environment | Docker Compose on a self-hosted runner machine | Project statement (self-hosted runner); **machine undecided (Q-07)** |
+| Development environment | Docker Compose on a self-hosted runner machine | Project statement (self-hosted runner); machine decided 2026-11-13 (Q-07: member's MacBook, runner on demand) |
 | Database | One PostgreSQL container shared by all services | A-02 |
 
 ## Constitution Check
@@ -42,7 +42,7 @@ flowchart LR
   PR --> I[Image build]
   G & S & B & F & I --> CG[CI gate: required status]
   G & S & B & F & I -->|push to main only| P[Publish images :sha]
-  P -.->|US3, blocked by Q-07| D[deploy-dev on self-hosted runner]
+  P -->|US3| D[deploy-dev on self-hosted runner]
 ```
 
 ### Deployment to development (US3 — design, not implemented)
@@ -61,11 +61,11 @@ flowchart LR
 | D-02 | Components without code are skipped | Pipeline could exist before the code (FR-004). |
 | D-03 | Publish only on `push` to `main` | Pull requests never get `packages: write` (FR-010). |
 | D-04 | Deployment in a separate workflow | The self-hosted runner is never referenced by the workflow that pull requests run. |
-| D-05 | Rollback by redeploying the previous SHA tag | Simple, works with immutable SHA-tagged images (FR-008). |
-| Q-07 | Development machine | Blocks T012–T016. |
+| D-05 | Recovery by redeploying a previous SHA tag: re-run the last successful deploy run (manual, documented in `Pipeline.md` §8); automatic rollback inside the job is deferred to Milestone 3 | Satisfies RNF-15's "rollback or equivalent recovery"; immutable SHA tags make any past version redeployable. Accepted 2026-11-13. |
+| Q-07 | Development machine | **Resolved 2026-11-13**: a team member's MacBook (Apple M4), runner started on demand; a VM that stays on remains the target for later milestones. |
 | Q-09 | Where the database password lives | Decided by the student (2026-11-10): `DEV_DB_PASSWORD` secret in the `development` environment. Team to confirm. |
 
-### Proposal for Q-07 and Q-09 (AI recommendation, 2026-11-10; not a team decision)
+### Q-07 and Q-09 (proposed by the AI on 2026-11-10; accepted by the student on 2026-11-13)
 
 - **Q-07, development machine:** a Linux virtual machine that stays on (a DEI/university VM if the course provides one; otherwise a small cloud VM), with Docker and the self-hosted runner. Reason: deployments must work whenever someone merges, and a runner executes pipeline code on the machine, so it should not be a personal laptop with personal data. **Fallback for the 17 November milestone:** one member's laptop, with the runner started only for the demonstration.
 - **Q-09, database password:** a secret named `DEV_DB_PASSWORD` in the GitHub environment `development`, passed to `docker compose` by the deployment job as an environment variable. The repository only holds `infra/dev/.env.example` with a placeholder. Reason: the value is never in Git, only deployments from `main` can read it, and it can be rotated in one place.
