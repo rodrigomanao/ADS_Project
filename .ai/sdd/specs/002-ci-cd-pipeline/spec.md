@@ -55,7 +55,7 @@ As the team, we want the version produced by `main` to be deployed automatically
 **Acceptance scenarios**:
 
 1. **Given** a successful run on `main`, **when** deployment runs, **then** the development environment runs the images of that commit, together with the single shared database. [FR-007]
-2. **Given** a deployment whose health check fails, **when** the check runs, **then** the deployment is reported as failed and the previously running version is restored. [FR-008]
+2. **Given** a deployment whose health check fails, **when** the check runs, **then** the deployment is reported as failed and the previously running version can be restored by redeploying its SHA tag (automatically, or by re-running the last successful deployment — D-05 in `plan.md`). [FR-008]
 3. **Given** a pull request from a fork, **when** the pipeline runs, **then** no job runs on the development environment's runner. [FR-010]
 
 ### User Story 4 — The pipeline and `main` cannot be changed without review (P1)

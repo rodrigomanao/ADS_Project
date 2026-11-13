@@ -24,13 +24,13 @@ Format: `- [ ] T### [US#] Action in path — completion condition`.
 - [x] T010 [US2] Create multi-stage, non-root Dockerfiles for `core` and `web` — both build and the `core` container answers `/health` with `{"status":"UP"}`. **Checked** in the same run: both `docker build` finished, `/health` returned `{"status":"UP"}`, `PASS`. [FR-005]
 - [~] T011 [US2] Publish images to GHCR tagged with the commit SHA from `main` (`build-image.sh`, `publish-images` job) — package visible in GHCR with tag = merge SHA. **Partly checked**: the four Publish jobs ran green on `main`, but the package and its tag were not yet seen in GitHub (Packages). Note: Publish (ticketing/notification) are green only because they skip components without a Dockerfile. [FR-006; SC-002]
 
-## Phase 4 — US3: Deploy to development (blocked by Q-07)
+## Phase 4 — US3: Deploy to development
 
-- [ ] T012 [US3] Decide the development machine (Q-07) and the database-password location (Q-09); record both in `plan.md`. [FR-007]
-- [ ] T013 [US3] Install Docker and register a self-hosted runner with label `metro-dev`, scoped to this repository — runner shows "Idle" in Settings → Actions → Runners. Depends on T012. [FR-007, FR-010]
-- [ ] T014 [US3] Create `infra/dev/compose.yaml` (db, core, web; `IMAGE_TAG`; named volume; password from environment) — `docker compose config` is valid. [FR-007]
-- [ ] T015 [US3] Create `.github/workflows/deploy-dev.yml` (push to `main` only, `environment: development`, health checks, rollback to previous tag) — workflow guard accepts it; a merge deploys that SHA. Depends on T011, T013, T014. [FR-007, FR-008; SC-003]
-- [ ] T016 [US3] Test a failed deployment (break `/health` on a branch, merge, observe rollback) and record the evidence in `Pipeline.md` §9. Depends on T015. [FR-008]
+- [x] T012 [US3] (2026-11-13) Decided: a team member's MacBook with the runner started on demand; `DEV_DB_PASSWORD` secret in the `development` environment. Recorded in `plan.md`. Original task: Decide the development machine (Q-07) and the database-password location (Q-09); record both in `plan.md`. [FR-007]
+- [x] T013 [US3] (2026-11-13) Done; runner `metro-dev` registered to this repository, run with `./run.sh`. Original task: Install Docker and register a self-hosted runner with label `metro-dev`, scoped to this repository — runner shows "Idle" in Settings → Actions → Runners. Depends on T012. [FR-007, FR-010]
+- [x] T014 [US3] (2026-11-13) Done; `platform: linux/amd64` for core/web on Apple Silicon. Original task: Create `infra/dev/compose.yaml` (db, core, web; `IMAGE_TAG`; named volume; password from environment) — `docker compose config` is valid. [FR-007]
+- [x] T015 [US3] (2026-11-13) Done; first green deploy run #2. Waits for the commit's images in GHCR; health checks on core and web; recovery is by re-running the last green deploy (D-05), automatic rollback deferred to Milestone 3. Original task: Create `.github/workflows/deploy-dev.yml` (push to `main` only, `environment: development`, health checks, recovery per D-05) — workflow guard accepts it; a merge deploys that SHA. Depends on T011, T013, T014. [FR-007, FR-008; SC-003]
+- [ ] T016 [US3] Demonstrate detection and recovery: break `/health` on a branch, merge, watch the deploy fail, then recover by re-running the last green deploy run; record the evidence in `Pipeline.md` §9. Depends on T015. [FR-008]
 
 ## Phase 5 — Polish
 

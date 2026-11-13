@@ -223,6 +223,18 @@ This file records the prompts used in AI-assisted work across the project, in th
 **Human review and intervention:** D-01 is still open in spec 001, so the prompt makes the agent stop and ask before the web page.
 
 
+### PR-2026-11-13-01 — Decide the dev machine and implement the deploy (US3)
+
+- **Date used:** 2026-11-13
+- **Text status:** normalized summary of a working session (several short prompts), not a verbatim transcript
+- **Tool:** Claude (claude.ai), with access to the working tree on the student's Mac
+- **Context:** spec 002 (plan, tasks), `Documentation/Pipeline.md`, the GHCR packages, screenshots of GitHub Actions runs, terminal output of the runner installation
+- **Prompt (summary):** decide Q-07; the student accepted the proposal (own Mac as dev machine, runner on demand; `DEV_DB_PASSWORD` in the `development` environment) and asked for the deploy to be implemented and for help debugging the failing runs.
+
+**Effect:** Created `infra/dev/compose.yaml` (db, core, web) and `.github/workflows/deploy-dev.yml` (push to `main`, runner `metro-dev`, `environment: development`, least privilege, SHA-pinned actions, health checks), delivered via PR #13. Debugged two deploy failures from the logs: pull of amd64-only images on Apple Silicon (fixed with `platform: linux/amd64`, PR #14) and a race with the CI publish job (fixed with a wait-for-images step). First successful deployment: run "Deploy dev" #2, SHA `514f2c84…`. Updated `Pipeline.md` (sections 8 and 9) and spec 002 (`plan.md` Q-07/Q-09 resolved; `tasks.md` T012–T015 done, T016 pending). Decided with the student that RNF-15 is met by recovery-by-redeployment (re-run the last green deploy; D-05), with automatic rollback deferred to Milestone 3; aligned `spec.md`, `plan.md`, `tasks.md` and `Pipeline.md`. An apparent typo in RNF-13 (`CI/CDE/CD`) was briefly "fixed" and then restored after the student explained it is the course's notation for integration/delivery/deployment; a clarifying parenthesis was added instead.
+
+**Human review and intervention:** The student made the Q-07 decision, created the GitHub environment and secret, imported the ruleset (2026-11-10), installed and started the runner, ran all git/PR steps, and supplied the failure logs. The AI wrote a wrong action SHA in a draft of the workflow and corrected it after checking the tags on GitHub. Deploys were merged through reviewed PRs (#13, #14).
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

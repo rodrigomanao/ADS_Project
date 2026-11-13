@@ -51,7 +51,7 @@ The system supports an urban bus network. **Passengers** consult the network and
 | RNF-10 | **Availability**: critical features must remain available during temporary failures. | An availability target must be defined, for example 99.5%, and recovery after failures demonstrated. |
 | RNF-11 | **Security**: data, credentials, and sensitive configuration must be protected. | Secrets are not stored in source code, access is controlled by profile, and security tests are performed. |
 | RNF-12 | **Testability and quality**: the system must be validated automatically. | Unit, integration, system/end-to-end, and failure tests exist, together with static analysis. |
-| RNF-13 | **Deployability**: components must be packaged and deployed automatically. | Components are containerized, artifacts are versioned, and deployment is performed by the CI/CDE/CD pipeline. |
+| RNF-13 | **Deployability**: components must be packaged and deployed automatically. | Components are containerized, artifacts are versioned, and deployment is performed by the CI/CDE/CD pipeline (continuous integration, delivery, and deployment). |
 | RNF-14 | **Reproducibility**: environments must be recreatable in a consistent way. | Infrastructure and configuration are versioned, and separate development and production environments exist. |
 | RNF-15 | **Deployment recovery**: failed deployments must be detected and recoverable. | Post-deployment validations and rollback or equivalent recovery mechanisms exist. |
 | RNF-16 | **Maintainability and evolvability**: changes to one component must minimize the impact on the others. | Responsibilities are delimited, interfaces are documented, and components can evolve independently. |

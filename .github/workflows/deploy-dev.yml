@@ -44,6 +44,23 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Wait for this commit's images in GHCR
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          # The CI workflow publishes the images in a parallel run of the same
+          # push; wait until this commit's images exist before pulling them.
+          for i in $(seq 1 60); do
+            if docker manifest inspect "ghcr.io/rodrigomanao/ads_project/core:${IMAGE_TAG}" >/dev/null 2>&1 \
+               && docker manifest inspect "ghcr.io/rodrigomanao/ads_project/web:${IMAGE_TAG}" >/dev/null 2>&1; then
+              echo "Images for ${IMAGE_TAG} are available"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Images for ${IMAGE_TAG} did not appear in GHCR within 10 minutes" >&2
+          exit 1
+
       - name: Start the development stack
         env:
           IMAGE_TAG: ${{ github.sha }}
