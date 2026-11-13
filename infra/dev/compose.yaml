@@ -31,6 +31,8 @@ services:
 
   core:
     image: ghcr.io/rodrigomanao/ads_project/core:${IMAGE_TAG:?set IMAGE_TAG}
+    # The CI builds amd64-only images; on Apple Silicon Docker runs them emulated.
+    platform: linux/amd64
     environment:
       PORT: "8080"
       # The service does not read the database yet (Flyway is disabled);
@@ -46,6 +48,8 @@ services:
 
   web:
     image: ghcr.io/rodrigomanao/ads_project/web:${IMAGE_TAG:?set IMAGE_TAG}
+    # The CI builds amd64-only images; on Apple Silicon Docker runs them emulated.
+    platform: linux/amd64
     environment:
       PORT: "3000"
     ports:
