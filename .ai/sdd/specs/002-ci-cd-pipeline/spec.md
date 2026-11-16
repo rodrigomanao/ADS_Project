@@ -48,7 +48,7 @@ As the team, we want every successful run on `main` to produce container images 
 
 As the team, we want the version produced by `main` to be deployed automatically to the development environment and checked after deployment, so that we can demonstrate and test the running system.
 
-**Why this priority**: last Milestone 2 item; it depends on US2 and on decision Q-07.
+**Why this priority**: last Milestone 2 item; it depends on US2 and on decision Q-07 (resolved: DEI VM `manao-vm01`).
 
 **Independent test**: merge a change, wait for the pipeline, and check that the development environment runs the images tagged with that commit and that its health endpoints answer.
 
@@ -110,4 +110,4 @@ As a reviewer, I want changes to `main`, to the workflows and to `CODEOWNERS` to
 
 - **A-01 — Two components first**: only `core` and `web` get code for Milestone 2; the others follow. Team decision recorded in PR-2026-11-10-04.
 - **A-02 — One shared database**: the development environment runs one PostgreSQL instance for all services. Team decision, 2026-11-10 (`.ai/steering/tech-stack.md`).
-- **Q-07 — Development machine (blocks US3)**: which machine hosts the development environment and the self-hosted runner. It must have Docker, be reachable when the pipeline runs, and be dedicated to this repository.
+- **Q-07 — Development machine (resolved 2026-11-16: DEI VM `manao-vm01`)**: which machine hosts the development environment and the self-hosted runner. It must have Docker, be reachable when the pipeline runs, and be dedicated to this repository.

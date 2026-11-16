@@ -248,6 +248,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student fixed the milestone name, the assignment of the issues and the language through the clarification questions. The issue text was derived from `Structure.md`; the requirements were not re-interpreted beyond that document.
 
+### PR-2026-11-16-02 — Move the development environment to the DEI VM
+
+- **Date used:** 2026-11-16
+- **Text status:** normalized summary of a working session, not a verbatim transcript
+- **Tool:** Claude (claude.ai), with access to the working tree on the student's Mac
+- **Context:** spec 002, `Documentation/Pipeline.md`, `infra/dev/compose.yaml`, screenshots of the DEI cloud portal and of GitHub Actions, terminal output from the VM
+
+**Prompt (summary):** the student requested a VM from the department (Ubuntu Server 24.04, 4 vCPU, 8 GiB RAM, 50 GiB disk), asked for the steps to install Docker and the self-hosted runner on it, and then asked to update the documentation on an existing branch.
+
+**Effect:** Guided the installation of Docker and of the runner as a systemd service with the label `metro-dev` on `manao-vm01`, and the removal of the temporary Mac runner. The first deployment on the VM (commit `26de864`) was verified from the student's terminal output: three healthy containers and `/health` answering `UP`. Updated `Pipeline.md` (sections 1, 8 and 9), spec 002 (`spec.md`, `plan.md`, `tasks.md`: Q-07 now resolved by the VM, T012/T013) and `infra/dev/compose.yaml` (`restart: unless-stopped`; comments). Removed a reference to a non-existent `.env.example`. Work was done on the existing branch `fix/deploy-wait-and-docs`, fast-forwarded to `main`; nothing was committed or pushed by the AI.
+
+**Human review and intervention:** The student requested the VM, ran every command on the VM and in GitHub, and supplied the outputs. The restart policy has not been tested with an actual VM reboot. The VM password was changed by the student after first login (to be confirmed by the student).
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
