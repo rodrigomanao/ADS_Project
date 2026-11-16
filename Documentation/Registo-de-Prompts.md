@@ -235,6 +235,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student made the Q-07 decision, created the GitHub environment and secret, imported the ruleset (2026-11-10), installed and started the runner, ran all git/PR steps, and supplied the failure logs. The AI wrote a wrong action SHA in a draft of the workflow and corrected it after checking the tags on GitHub. Deploys were merged through reviewed PRs (#13, #14).
 
+### PR-2026-11-16-01 — One GitHub issue per functional requirement and the final milestone
+
+- **Date used:** 2026-11-16
+- **Text status:** normalized summary; the request was in Portuguese
+- **Tool:** OpenCode agent, DeepSeek V4.1 Flash Free, on the student's Mac
+- **Context:** `Documentation/Structure.md` (RF-01 to RF-21, Q-01 to Q-08), `.ai/sdd/specs/001-consulta-paragens-ordenadas/spec.md`, the existing issues #1–#6 and milestone 1, `AGENTS.md`
+
+**Prompt (normalized):** "Could you create GitHub issues for each functional requirement and also create a final milestone?" The agent asked three questions: the milestone name and due date, whether the 21 issues belong to it, and the language. The student answered "Milestone 3 - Final delivery", "assign all 21 to the final milestone", and English.
+
+**Effect:** Created milestone #2, "Milestone 3 - Final delivery" (no due date), with a checklist linking the 21 issues. Created issues #16–#36, one per RF-01 to RF-21, each with the requirement text, actor, source page, verification criterion, acceptance criteria, dependencies, open questions (Q-01 to Q-08, plus gaps not yet in the Q list) and a definition of done. All are labelled `enhancement` and assigned to the milestone. RF-02 and RF-01 link to spec 001; the RF-05/RF-19 duplication and the RF-21 candidate status are flagged. No file outside this record was changed; no test or pipeline was run.
+
+**Human review and intervention:** The student fixed the milestone name, the assignment of the issues and the language through the clarification questions. The issue text was derived from `Structure.md`; the requirements were not re-interpreted beyond that document.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
