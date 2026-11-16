@@ -27,7 +27,7 @@ Since 2026-11-10 two components have minimal code (PR-2026-11-10-04):
 
 Both have a multi-stage `Dockerfile` with a non-root user and a health check, so the `Image` and `Publish` jobs now build real images. `ticketing` and `notification` still contain only a README and are skipped.
 
-Not included yet: deployment to the development environment (RNF-13/15, blocked by Q-07), static analysis for the Java services (Checkstyle, SpotBugs, Sonar), coverage and mutation tests, CodeQL, and end-to-end tests. They should be added as extra jobs listed in `needs` of the CI gate.
+Not included yet: automatic rollback of a failed deployment (RNF-15; recovery is by redeployment, see section 8), static analysis for the Java services (Checkstyle, SpotBugs, Sonar), coverage and mutation tests, CodeQL, and end-to-end tests. They should be added as extra jobs listed in `needs` of the CI gate.
 
 `.github/dependabot.yml` opens weekly pull requests to update the pinned action versions; they go through the same review.
 
@@ -129,15 +129,15 @@ Status on 2026-11-10, after the first green run on GitHub (run #8).
 | Basic code quality checks | **Done**: Checkstyle (`core`), ESLint (`web`), secret scan, workflow guard, ShellCheck. |
 | Application containerized | **Done** for `core` and `web` (images built locally and in CI). |
 | Successful run produces a deployable, versioned artifact | **Done**: `ads_project/core` and `ads_project/web` are in GHCR, tagged with the commit SHA (confirmed 2026-11-13: the deploy pulled `core:514f2c84…` by tag). |
-| Automatic deployment to the development environment | **Done** (2026-11-13): `deploy-dev.yml` runs on push to `main` on the self-hosted runner `metro-dev` and verifies `/health`. See the status list below. |
+| Automatic deployment to the development environment | **Done** (2026-11-13; moved to the DEI VM on 2026-11-16): `deploy-dev.yml` runs on push to `main` on the self-hosted runner `metro-dev` and verifies `/health`. See the status list below. |
 
 Status of the deployment work (tasks T012-T016 of [spec 002](../.ai/sdd/specs/002-ci-cd-pipeline/tasks.md)), updated 2026-11-13:
 
-1. **Decided (Q-07, Q-09):** the development machine is a team member's MacBook (Apple M4), with the self-hosted runner started only when the environment is needed (for the Milestone 2 demonstration in particular); the database password is the `DEV_DB_PASSWORD` secret in the GitHub `development` environment. A machine that stays on (a DEI or cloud VM) remains the target for later milestones.
-2. **Done:** runner registered to this repository only, label `metro-dev`, run in the foreground with `./run.sh`.
+1. **Decided (Q-07, Q-09):** the development machine is the DEI cloud VM `manao-vm01` (Ubuntu Server 24.04, 4 vCPU, 8 GiB RAM, 50 GiB disk, private address `10.17.0.151`, reachable from the DEI network or VPN; the allocation expires on 2027-02-01 and must be renewed). It was requested and approved on 2026-11-16. Until then the first deployments ran on a team member's MacBook with a temporary runner, which has been removed. The database password is the `DEV_DB_PASSWORD` secret in the GitHub `development` environment.
+2. **Done:** Docker installed on the VM and a self-hosted runner registered to this repository only, label `metro-dev`, installed as a systemd service (`svc.sh install`), so it starts with the VM and needs no open terminal. The runner executes only workflows from the protected `main` (the deploy workflow does not run on pull requests).
 3. **Done:** `development` environment restricted to `main`, holding `DEV_DB_PASSWORD`.
-4. **Done:** `infra/dev/compose.yaml` (db, core, web; images pulled as `linux/amd64` and run under emulation on Apple Silicon) and `.github/workflows/deploy-dev.yml` (push to `main` only, `environment: development`, waits for the commit's images in GHCR, health checks on core and web). **Recovery (RNF-15):** a failed health check fails the job and the run shows which step broke. Recovery is by re-running the last green "Deploy dev" run (Actions → that run → Re-run all jobs), which redeploys that commit's SHA-tagged images — rollback by redeployment (decision D-05). Automatic rollback inside the job is planned for Milestone 3.
-5. **Evidence:** first successful deployment on 2026-11-13 (run "Deploy dev" #2, 39s, "Deployed 514f2c84… to the development environment"). Two earlier failed runs are themselves evidence of the checks working: an arm64/amd64 manifest mismatch and a race with the CI publish job, both fixed the same day. A deliberate failed-deployment test (T016) has not been run.
+4. **Done:** `infra/dev/compose.yaml` (db, core, web; `restart: unless-stopped`; `core` and `web` are pulled as `linux/amd64`, which is native on the VM) and `.github/workflows/deploy-dev.yml` (push to `main` only, `environment: development`, waits for the commit's images in GHCR, health checks on core and web). **Recovery (RNF-15):** a failed health check fails the job and the run shows which step broke. Recovery is by re-running the last green "Deploy dev" run (Actions → that run → Re-run all jobs), which redeploys that commit's SHA-tagged images — rollback by redeployment (decision D-05). Automatic rollback inside the job is planned for Milestone 3.
+5. **Evidence:** first successful deployment on 2026-11-13 on the temporary Mac runner (run "Deploy dev" #2, 39s, "Deployed 514f2c84… to the development environment"). On 2026-11-16 the same workflow was re-run on the VM runner for commit `26de864`: `docker ps` on the VM showed `db`, `core` and `web` all `healthy`, and `curl http://localhost:8080/health` returned `{"status":"UP"}`. Two earlier failed runs are themselves evidence of the checks working: an arm64/amd64 manifest mismatch and a race with the CI publish job, both fixed the same day. A deliberate failed-deployment test (T016) has not been run.
 
 From PL8: the ruleset was imported on 2026-11-10 (T005 done). `main` is protected and CODEOWNERS is enforced; PRs #12-#14 were merged only after code-owner review, and pushes to the PR branch dismissed existing approvals as configured. The formal permission tests (T006: direct push to `main`, PR without review, CODEOWNERS change) are still to be run and recorded.
 
@@ -168,7 +168,8 @@ Environment used on 2026-11-10: the student's computer (Node 22, npm registry re
 | Ruleset JSON is valid | Tested locally; import untested. |
 | Jobs on GitHub | **Ran on GitHub** (run #8 on `main`, 2026-11-10, from a screenshot by the student): all jobs green, including CI gate. 1 warning and 1 notice in Annotations, not yet read. |
 | Image push to GHCR | **Confirmed** (2026-11-13): packages `ads_project/core` and `ads_project/web` visible, and the deploy pulled `core` by its SHA tag. `ticketing`/`notification` are skipped (no Dockerfile yet). |
-| Deploy to development | **Ran on GitHub + the dev machine** (2026-11-13): "Deploy dev" #2 green in 39s on runner `metro-dev`; summary records the deployed SHA; `/health` answered `{"status":"UP"}`. Two prior failures (arm64 manifest, image-publish race) diagnosed and fixed. |
+| Deploy to development | **Ran on GitHub + the dev machine**: "Deploy dev" #2 green in 39s on 2026-11-13 (Mac runner), summary records the deployed SHA. On 2026-11-16 re-run on the DEI VM runner for `26de864`: three containers `healthy`, `/health` answered `{"status":"UP"}`. Two prior failures (arm64 manifest, image-publish race) diagnosed and fixed. |
+| Dev machine survives a reboot | Not tested. `restart: unless-stopped` was added to the compose file (2026-11-16) and takes effect on the next deployment. |
 | Code-owner enforcement, ruleset | Untested (ruleset not imported yet). |
 
 To check `core` and both images before pushing, run `bash scripts/verify-local.sh` on a machine with Docker (tasks T008 and T010 of [spec 002](../.ai/sdd/specs/002-ci-cd-pipeline/tasks.md)).

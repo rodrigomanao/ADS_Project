@@ -1,6 +1,7 @@
 # Development environment for MetroIsJustABus (Milestone 2).
-# Runs on the dev machine (Q-07: team member's Mac with Docker Desktop,
-# decided 2026-11-13) via the self-hosted runner labelled `metro-dev`.
+# Runs on the dev machine (Q-07: DEI cloud VM `manao-vm01`, Ubuntu Server 24.04,
+# since 2026-11-16; before that a team member's Mac) via the self-hosted runner
+# labelled `metro-dev`.
 #
 # The deploy workflow (.github/workflows/deploy-dev.yml) sets:
 #   IMAGE_TAG        - commit SHA of the images to run (from GHCR)
@@ -17,6 +18,7 @@ name: metro-dev
 services:
   db:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: metro
       POSTGRES_USER: metro
@@ -31,7 +33,9 @@ services:
 
   core:
     image: ghcr.io/rodrigomanao/ads_project/core:${IMAGE_TAG:?set IMAGE_TAG}
-    # The CI builds amd64-only images; on Apple Silicon Docker runs them emulated.
+    restart: unless-stopped
+    # The CI builds amd64-only images. The VM is x86, so this is a no-op there;
+    # it keeps the stack runnable (emulated) on Apple Silicon.
     platform: linux/amd64
     environment:
       PORT: "8080"
@@ -48,7 +52,7 @@ services:
 
   web:
     image: ghcr.io/rodrigomanao/ads_project/web:${IMAGE_TAG:?set IMAGE_TAG}
-    # The CI builds amd64-only images; on Apple Silicon Docker runs them emulated.
+    restart: unless-stopped
     platform: linux/amd64
     environment:
       PORT: "3000"
