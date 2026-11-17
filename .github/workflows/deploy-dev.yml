@@ -1,8 +1,12 @@
 # Deploy to the development environment (Milestone 2, issue #5).
 #
 # Security notes (PL8):
-# - Trigger is plain `push` to main only: never pull_request_target/workflow_run,
-#   and no untrusted input reaches this workflow.
+# - Trigger is `workflow_run` of the CI workflow, restricted to successful CI runs
+#   of a push to main (see the `if:` below). This is the one allowed use of
+#   workflow_run (check-workflows.sh enforces that): it never runs for pull
+#   requests or forks, never checks out PR code, and never reads PR text. It
+#   replaces the old "wait for images" polling: a successful CI run means the
+#   images were already published (publish-images is a job of the CI workflow).
 # - Runs on the self-hosted runner labelled `metro-dev` (the dev machine, Q-07).
 #   That runner only ever executes code already merged into the protected main.
 # - `environment: development` gates access to DEV_DB_PASSWORD and records the
@@ -13,7 +17,9 @@
 name: Deploy dev
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
 
 permissions: {}
@@ -28,6 +34,10 @@ jobs:
     runs-on: [self-hosted, metro-dev]
     environment: development
     timeout-minutes: 15
+    # Only after a green CI run that came from a push to main (never a PR).
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
     permissions:
       contents: read
       packages: read
@@ -35,6 +45,7 @@ jobs:
       - name: Check out the compose file
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
 
       - name: Log in to GHCR
@@ -44,36 +55,30 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Wait for this commit's images in GHCR
+      - name: Check this commit's images exist in GHCR
         env:
-          IMAGE_TAG: ${{ github.sha }}
+          IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
         run: |
-          # The CI workflow publishes the images in a parallel run of the same
-          # push; wait until this commit's images exist before pulling them.
-          for i in $(seq 1 60); do
-            if docker manifest inspect "ghcr.io/rodrigomanao/ads_project/core:${IMAGE_TAG}" >/dev/null 2>&1 \
-               && docker manifest inspect "ghcr.io/rodrigomanao/ads_project/web:${IMAGE_TAG}" >/dev/null 2>&1; then
-              echo "Images for ${IMAGE_TAG} are available"
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "Images for ${IMAGE_TAG} did not appear in GHCR within 10 minutes" >&2
-          exit 1
+          # CI already published them; this only fails fast with a clear message.
+          docker manifest inspect "ghcr.io/rodrigomanao/ads_project/core:${IMAGE_TAG}" >/dev/null
+          docker manifest inspect "ghcr.io/rodrigomanao/ads_project/web:${IMAGE_TAG}" >/dev/null
+          echo "Images for ${IMAGE_TAG} are available"
 
       - name: Start the development stack
         env:
-          IMAGE_TAG: ${{ github.sha }}
+          IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
           DEV_DB_PASSWORD: ${{ secrets.DEV_DB_PASSWORD }}
         run: |
           docker compose -f infra/dev/compose.yaml pull
           docker compose -f infra/dev/compose.yaml up -d --remove-orphans
 
       - name: Verify core /health
+        env:
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           for i in $(seq 1 30); do
             if curl -fsS http://localhost:8080/health | grep -q '"UP"'; then
-              echo "core is UP (version ${GITHUB_SHA})"
+              echo "core is UP (version ${DEPLOY_SHA})"
               exit 0
             fi
             sleep 2
@@ -83,10 +88,12 @@ jobs:
           exit 1
 
       - name: Verify web responds
+        env:
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           for i in $(seq 1 30); do
             if curl -fsS -o /dev/null http://localhost:3000; then
-              echo "web is responding (version ${GITHUB_SHA})"
+              echo "web is responding (version ${DEPLOY_SHA})"
               exit 0
             fi
             sleep 2
@@ -96,4 +103,6 @@ jobs:
           exit 1
 
       - name: Record deployed version
-        run: echo "Deployed ${GITHUB_SHA} to the development environment" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: echo "Deployed ${DEPLOY_SHA} to the development environment" >> "$GITHUB_STEP_SUMMARY"

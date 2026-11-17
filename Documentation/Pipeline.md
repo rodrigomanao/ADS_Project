@@ -39,8 +39,8 @@ Not included yet: automatic rollback of a failed deployment (RNF-15; recovery is
 
 | Risk | Mitigation in this repository |
 |---|---|
-| Privileged trigger on untrusted code | Only `pull_request` and `push` are used. For `pull_request`, GitHub gives fork PRs a read-only token and no secrets. |
-| Dangerous trigger added later | *Workflow guard* fails the build if `pull_request_target` or `workflow_run` appears. |
+| Privileged trigger on untrusted code | CI uses only `pull_request` and `push`. For `pull_request`, GitHub gives fork PRs a read-only token and no secrets. The single exception is `deploy-dev.yml`, which uses `workflow_run` to start after CI (see rule 1 below). |
+| Dangerous trigger added later | *Workflow guard* fails the build if `pull_request_target` appears anywhere, or if `workflow_run` appears outside `deploy-dev.yml` or without its safety conditions. |
 | Over-privileged token | Top-level `permissions: contents: read`; only *Secret scan* adds `pull-requests: read`. The guard requires a `permissions:` block in every workflow. |
 | Token left in git config for later steps | `actions/checkout` uses `persist-credentials: false`. |
 | Script injection | No `${{ github.event.* }}` text is used in shell code. The only expression in a `run` context is a matrix value, passed through `env:` and quoted. The guard rejects the usual untrusted fields (PR title/body/head ref, issue and comment text, commit message). |
@@ -53,7 +53,7 @@ Limitation: the guard is a text check, not a full parser. It is a safety net for
 
 ## 3. Rules enforced by the Workflow guard
 
-1. No `pull_request_target` or `workflow_run` triggers.
+1. No `pull_request_target` trigger. `workflow_run` is allowed only in `deploy-dev.yml`, and only if the file requires `conclusion == 'success'`, `workflow_run.event == 'push'` and `branches: [main]`. That makes it safe: it never runs for pull requests or forks, never checks out PR code (it checks out the `head_sha` already merged into `main`) and never reads PR text. It is used so that deployment starts only after CI has published the images, instead of polling for them (decision D-06).
 2. Every workflow declares top-level `permissions:`.
 3. Every external `uses:` is pinned to a 40-character commit SHA.
 4. No untrusted PR/issue text inside expressions.
@@ -136,7 +136,7 @@ Status of the deployment work (tasks T012-T016 of [spec 002](../.ai/sdd/specs/00
 1. **Decided (Q-07, Q-09):** the development machine is the DEI cloud VM `manao-vm01` (Ubuntu Server 24.04, 4 vCPU, 8 GiB RAM, 50 GiB disk, private address `10.17.0.151`, reachable from the DEI network or VPN; the allocation expires on 2027-02-01 and must be renewed). It was requested and approved on 2026-11-16. Until then the first deployments ran on a team member's MacBook with a temporary runner, which has been removed. The database password is the `DEV_DB_PASSWORD` secret in the GitHub `development` environment.
 2. **Done:** Docker installed on the VM and a self-hosted runner registered to this repository only, label `metro-dev`, installed as a systemd service (`svc.sh install`), so it starts with the VM and needs no open terminal. The runner executes only workflows from the protected `main` (the deploy workflow does not run on pull requests).
 3. **Done:** `development` environment restricted to `main`, holding `DEV_DB_PASSWORD`.
-4. **Done:** `infra/dev/compose.yaml` (db, core, web; `restart: unless-stopped`; `core` and `web` are pulled as `linux/amd64`, which is native on the VM) and `.github/workflows/deploy-dev.yml` (push to `main` only, `environment: development`, waits for the commit's images in GHCR, health checks on core and web). **Recovery (RNF-15):** a failed health check fails the job and the run shows which step broke. Recovery is by re-running the last green "Deploy dev" run (Actions → that run → Re-run all jobs), which redeploys that commit's SHA-tagged images — rollback by redeployment (decision D-05). Automatic rollback inside the job is planned for Milestone 3.
+4. **Done:** `infra/dev/compose.yaml` (db, core, web; `restart: unless-stopped`; `core` and `web` are pulled as `linux/amd64`, which is native on the VM) and `.github/workflows/deploy-dev.yml` (`workflow_run` after a successful CI run on `main`, `environment: development`, starts after a green CI run via `workflow_run` (decision D-06), checks that the commit's images exist, health checks on core and web). **Recovery (RNF-15):** a failed health check fails the job and the run shows which step broke. Recovery is by re-running the last green "Deploy dev" run (Actions → that run → Re-run all jobs), which redeploys that commit's SHA-tagged images — rollback by redeployment (decision D-05). Automatic rollback inside the job is planned for Milestone 3.
 5. **Evidence:** first successful deployment on 2026-11-13 on the temporary Mac runner (run "Deploy dev" #2, 39s, "Deployed 514f2c84… to the development environment"). On 2026-11-16 the same workflow was re-run on the VM runner for commit `26de864`: `docker ps` on the VM showed `db`, `core` and `web` all `healthy`, and `curl http://localhost:8080/health` returned `{"status":"UP"}`. Two earlier failed runs are themselves evidence of the checks working: an arm64/amd64 manifest mismatch and a race with the CI publish job, both fixed the same day. A deliberate failed-deployment test (T016) has not been run.
 
 From PL8: the ruleset was imported on 2026-11-10 (T005 done). `main` is protected and CODEOWNERS is enforced; PRs #12-#14 were merged only after code-owner review, and pushes to the PR branch dismissed existing approvals as configured. The formal permission tests (T006: direct push to `main`, PR without review, CODEOWNERS change) are still to be run and recorded.
