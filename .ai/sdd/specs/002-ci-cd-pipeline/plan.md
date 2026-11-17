@@ -62,6 +62,7 @@ flowchart LR
 | D-03 | Publish only on `push` to `main` | Pull requests never get `packages: write` (FR-010). |
 | D-04 | Deployment in a separate workflow | The self-hosted runner is never referenced by the workflow that pull requests run. |
 | D-05 | Recovery by redeploying a previous SHA tag: re-run the last successful deploy run (manual, documented in `Pipeline.md` §8); automatic rollback inside the job is deferred to Milestone 3 | Satisfies RNF-15's "rollback or equivalent recovery"; immutable SHA tags make any past version redeployable. Accepted 2026-11-13. |
+| D-06 | `deploy-dev.yml` is triggered by `workflow_run` of the CI workflow (only `conclusion == 'success'`, `event == 'push'`, `branches: [main]`) instead of `push` plus a 10-minute wait for the images | Suggested by the lecturer. Removes the race with the image publish job: a green CI run implies the images exist. Safe because the run never involves PR code or forks; the Workflow guard allows `workflow_run` only in this file and only with those conditions. Accepted 2026-11-17. |
 | Q-07 | Development machine | **Resolved**: first a team member's MacBook (2026-11-13, runner on demand), then the DEI cloud VM `manao-vm01` (2026-11-16, runner installed as a service; allocation expires 2027-02-01). |
 | Q-09 | Where the database password lives | Decided by the student (2026-11-10): `DEV_DB_PASSWORD` secret in the `development` environment. Team to confirm. |
 
