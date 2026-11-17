@@ -3,7 +3,7 @@
 # Roles are a team proposal and must be confirmed (see Documentation/Pipeline.md).
 
 # Default: requirements/documentation owners review anything not listed below.
-*                       @Gmoreira346 @rodrigomanao @hramos08 @MikeCelos
+*                       @Gmoreira346 @rodrigomanao @hramos08 @MikeCelos @Paulo71092
 
 # Backend services (Spring Boot) - backend role
 /Backend/               @hramos08 @Paulo71092 @rodrigomanao @Gmoreira346 @MikeCelos
@@ -12,14 +12,14 @@
 /Frontend/              @Paulo71092 @hramos08 @rodrigomanao @Gmoreira346 @MikeCelos
 
 # Requirements, AI steering files and feature specs (.ai/sdd/specs) - requirements/documentation role
-/Documentation/         @Gmoreira346 @rodrigomanao @hramos08 @MikeCelos
-/.ai/                   @Gmoreira346 @rodrigomanao @hramos08 @MikeCelos
-/.specify/              @Gmoreira346 @rodrigomanao @hramos08 @MikeCelos
+/Documentation/         @Gmoreira346 @rodrigomanao @hramos08 @MikeCelos @Paulo71092
+/.ai/                   @Gmoreira346 @rodrigomanao @hramos08 @MikeCelos @Paulo71092
+/.specify/              @Gmoreira346 @rodrigomanao @hramos08 @MikeCelos @Paulo71092
 
 # CI/CD and security - DevOps/security role. Three owners, so the author of a
 # change is never the only person able to approve it (any one of the others can).
-/.github/               @rodrigomanao @Gmoreira346 @hramos08 @MikeCelos
-/.github/workflows/     @rodrigomanao @Gmoreira346 @hramos08 @MikeCelos
-/.github/scripts/       @rodrigomanao @Gmoreira346 @hramos08 @MikeCelos
-/.github/CODEOWNERS     @rodrigomanao @Gmoreira346 @hramos08 @MikeCelos
-/.gitignore             @rodrigomanao @Gmoreira346 @hramos08 @MikeCelos
+/.github/               @rodrigomanao @Gmoreira346 @hramos08 @MikeCelos @Paulo71092
+/.github/workflows/     @rodrigomanao @Gmoreira346 @hramos08 @MikeCelos @Paulo71092
+/.github/scripts/       @rodrigomanao @Gmoreira346 @hramos08 @MikeCelos @Paulo71092
+/.github/CODEOWNERS     @rodrigomanao @Gmoreira346 @hramos08 @MikeCelos @Paulo71092
+/.gitignore             @rodrigomanao @Gmoreira346 @hramos08 @MikeCelos @Paulo71092
