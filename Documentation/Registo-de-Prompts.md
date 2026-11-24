@@ -364,6 +364,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** Pending. The task list must be reviewed with the plan; T001–T003 need other members.
 
+### PR-2026-11-24-09 — Consistency analysis of feature 005
+
+- **Date used:** 2026-11-24
+- **Text status:** the `/speckit-analyze` arguments are verbatim (written by the agent after the student's "Commit and analyze")
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit 1.0.12 skill `speckit-analyze` (read-only)
+- **Context:** all artifacts of spec 005, the constitution, `Structure.md` §4.1, the existing `core` tests
+
+**Prompt:** `/speckit-analyze` "Analyze feature 005 (.ai/sdd/specs/005-accounts-and-access): consistency across spec.md, plan.md, research.md, data-model.md, contracts/ and tasks.md, and against the constitution and Documentation/Structure.md section 4.1."
+
+**Effect:** Committed the tasks (`c94f532`) at the student's request, then produced a read-only report in the chat: no critical or constitution issues; 17 of 18 requirements and success criteria covered by tasks; findings on the missing web handling of an expired session, SC-001 and SC-004 not fully verifiable within 005, Testcontainers needing Docker on the developer machine, the Next.js 16 name of the route-guard file, the data-access choice wrongly tied to T001, the `.github` change in T028, and small count and naming drifts. No artifact was changed by the analysis; findings go to `review.md` only after the student verifies them.
+
+**Human review and intervention:** The student answered "Yes, apply" to the proposed fixes. The agent then checked Docker (`docker --version`: 28.4.0) and the Next.js 16 documentation (`middleware` renamed to `proxy`), updated `tasks.md` (T004, T005, T020, T021, T024, T028, T030), `plan.md` (P-11, scope line, `proxy.ts`), `research.md` (P-11) and `contracts/access-token.md` (terminology note), and recorded the verified findings in `review.md`. Not committed by the AI.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

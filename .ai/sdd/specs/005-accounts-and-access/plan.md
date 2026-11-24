@@ -18,7 +18,7 @@ Details and alternatives: [research.md](research.md).
 **Language/Version**: Java 21 (`core`); TypeScript 5.9 on Node 22 (`web`)
 **Primary Dependencies**: Spring Boot 4.1.1 with `spring-boot-starter-security` and
 `spring-boot-starter-oauth2-resource-server` (Nimbus JOSE for signing and verifying), `spring-boot-starter-jdbc`
-or Data JPA (implementer's choice, keep consistent with 001/003), Flyway; Next.js 16.4.6, React 19
+with `JdbcClient` (P-11), Flyway; Next.js 16.4.6, React 19
 **Storage**: shared PostgreSQL 17, table `core.account` (TD-02), migration `V2__create_account.sql`
 **Testing**: JUnit 5, `@WebMvcTest` with Spring Security test support, Testcontainers PostgreSQL for the
 migration and repository (tech-stack.md); Vitest and Testing Library for pages; Playwright when 010 adds it
@@ -28,7 +28,8 @@ migration and repository (tech-stack.md); Vitest and Testing Library for pages; 
 technical target beyond TD-05 (sign-in is not a consultation or validation)
 **Constraints**: no passwords or tokens in logs or responses (FR-012); private key only from a secret
 (P-03); verification must not call `core` (FR-008)
-**Scale/Scope**: demonstration scale (TD-05 normal load: 20 concurrent users); 4 endpoints, 4 pages
+**Scale/Scope**: demonstration scale (TD-05 normal load: 20 concurrent users); 5 operations on 4 paths
+(the contract calls the sign-in operation "login"), 3 pages (sign-in is shared by both profiles, A-04)
 
 ## Constitution Check
 
@@ -61,6 +62,7 @@ No violations; Complexity Tracking is empty.
 | P-08 | Only the name is editable | [research.md](research.md#p-08--editable-profile-data) |
 | P-09 | Unique lower-cased email; duplicate -> `409` | [research.md](research.md#p-09--duplicate-registrations) |
 | P-10 | `core.account` via `V2__create_account.sql` in schema `core` | [research.md](research.md#p-10--database-and-migrations) |
+| P-11 | Data access with Spring `JdbcClient`, no JPA | [research.md](research.md#p-11--data-access) |
 
 ## Open Questions
 
@@ -104,6 +106,7 @@ Frontend/apps/web/
 ├── app/login/page.tsx                       # passengers and staff (A-04)
 ├── app/account/page.tsx                     # profile (passenger)
 ├── app/api/session/                         # route handlers: sign in, sign out, current user
+├── proxy.ts                                 # route guard by profile, unless 010 provides it (Next.js 16 name of middleware.ts)
 └── tests (Vitest, next to the components)
 
 infra/dev/compose.yaml                       # + CORE_JWT_PRIVATE_KEY, STAFF_SEED_ACCOUNTS (from secrets)

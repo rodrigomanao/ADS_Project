@@ -95,3 +95,12 @@ plan; project-wide decisions keep their `Structure.md` ids (Q-05, TD-01, TD-02, 
   Flyway configured for schema `core` (TD-02).
 - **Rationale**: TD-02 (one schema per service). `core` already has `V1` for ordered stops but Flyway and
   the datasource are disabled today (`spring.flyway.enabled=false`); see O-01.
+
+## P-11 — Data access
+
+- **Decision**: Spring `JdbcClient` (from `spring-boot-starter-jdbc`) with plain SQL; no JPA. Added after
+  the `/speckit-analyze` run of 2026-11-24 (finding L1).
+- **Rationale**: one small table with a handful of queries; plain SQL keeps the lower-cased unique email and
+  the constraint-violation mapping (P-09) explicit, and adds no ORM to learn.
+- **Alternatives**: Spring Data JPA (more setup and hidden behaviour for one table); Spring Data JDBC
+  (fine, but `JdbcClient` is simpler for four queries).

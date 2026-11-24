@@ -3,6 +3,8 @@
 **Version**: 1 | **Producer**: `core` | **Consumers**: `core`, `ticketing`, `notification`, `web`
 **Requirements**: FR-003 to FR-008, FR-011, FR-012; RNF-11; TD-01; C-02
 
+Terminology: "sign in" in the spec and "login" in endpoint and class names mean the same operation.
+
 This is the contract every service follows to know who is calling and what they may do. Breaking changes
 need a new version and the approval of every consumer owner.
 
