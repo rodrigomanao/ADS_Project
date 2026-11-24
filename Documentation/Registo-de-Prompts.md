@@ -313,6 +313,18 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student asked for the change; the assignment of features to members is the agent's proposal and must be confirmed by the team in the pull request.
 
+### WORK-2026-11-24-01 — Create issues for the non-functional requirements
+
+- **Date used:** 2026-11-24
+- **Text status:** verbatim Portuguese prompt and clarification
+- **Tool:** GitHub Copilot CLI (Auto mode; concrete model selected dynamically)
+- **Context:** `Documentation/Structure.md` §3 (RNF-01 to RNF-18); existing functional requirement issues #16–#36, the `requirement` label, and the “Milestone 3 - Final delivery” milestone
+- **Prompt:** “cria um branch para fazer o issue 1”; followed by “poderias criar os issues dos requisitos não funcionais no git, não cries um branch para isto e não des commit a isto também”
+
+**Effect:** Created GitHub issues #47–#64 for RNF-01 through RNF-18, each using its requirement and acceptance criterion from `Structure.md`; applied the `requirement` label and assigned the existing final-delivery milestone. No commit was made and the current branch remained `main`. The earlier branch request for issue #1 was not completed.
+
+**Human review and intervention:** The user explicitly requested that no branch be created for this issue-creation work and that no commit be made. The generated issue text is based on the cited requirement rows; human review of the issue contents remains pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
