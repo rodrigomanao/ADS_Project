@@ -49,7 +49,7 @@ Owner in brackets. Each feature has four boxes: Spec, Plan, Built, Dev. Features
 exist; 003 onwards are new Spec Kit features.
 
 #### Existing
-- **001 consulta-paragens-ordenadas** [@hramos08 core, @Paulo71092 web **(call)**] | Start after: H3
+- **001 consulta-paragens-ordenadas** [@hramos08 core, @rodrigomanao web **(call)**] | Start after: H3
   - [ ] Spec (T001: A-01 and D-01 still to be ratified)  - [ ] Plan (T002 contract missing)  - [ ] Built (T004/T005 done; T006 to T010 open)  - [ ] Dev
 - **002 ci-cd-pipeline** [@rodrigomanao] | Start after: none
   - [x] Spec  - [x] Plan  - [ ] Built (T006 permission tests, T016 failed-deploy exercise, T017, T018 open)  - [x] Dev (DEI VM, commit `26de864`, 2026-11-16)
@@ -79,7 +79,7 @@ exist; 003 onwards are new Spec Kit features.
   - [ ] Spec  - [ ] Plan  - [ ] Built (disruption notifications)  - [ ] Other events wired (schedule changes, after 003 Built)  - [ ] Dev
 
 #### Web (`Frontend/apps/web`)
-- **010 web-passenger-and-staff** [@Paulo71092] | Start after: 001 Plan; each slice needs its API Plan
+- **010 web-passenger-and-staff** [@rodrigomanao] | Start after: 001 Plan; each slice needs its API Plan
   - [ ] Spec  - [ ] Plan
   - [ ] 010a network, lines, ordered stops, timetables and disruption notices Built (needs 001, 003, 004 Plan)
   - [ ] 010b account, ticket purchase and ticket list Built (needs 005, 006 Plan)
@@ -96,11 +96,12 @@ exist; 003 onwards are new Spec Kit features.
   - [ ] Component-down tests: notification down, core consultation still works Built (RNF-03)
   - [ ] Retry and duplicate tests: no double ticket, validation or notification Built (RNF-04, RNF-05, RNF-06)
   - [ ] Dev (run against the development deployment, results recorded)
-- **013 production-and-observability** [@rodrigomanao] | Start after: U8, 002 Built
+- **013 production-and-observability** [@rodrigomanao deployment pipeline, @Paulo71092 infrastructure and monitoring] | Start after: U8, 002 Built
   - [ ] Spec  - [ ] Plan (deployment strategy chosen and justified: rolling, blue-green, canary, shadow or A/B)
-  - [ ] Production environment with approval gate and promotion of the tested SHA-tagged images Built (RNF-13, RNF-14, RNF-17)
-  - [ ] Post-deployment validation and rollback exercised Built (RNF-15)
-  - [ ] Prometheus, Grafana and Loki deployed with dashboards for services and events Built (RNF-08)
+  - [ ] Production host provisioned and reproducible: Compose, networks, persistent data, backups (@Paulo71092) Built (RNF-14)
+  - [ ] Production environment with approval gate and promotion of the tested SHA-tagged images (@rodrigomanao) Built (RNF-13, RNF-17)
+  - [ ] Post-deployment validation and rollback exercised (@rodrigomanao) Built (RNF-15)
+  - [ ] Prometheus, Grafana and Loki deployed with dashboards for services and events (@Paulo71092) Built (RNF-08)
   - [ ] Production running the final version (statement, final delivery)
 
 ### Milestone gates
@@ -130,9 +131,9 @@ exist; 003 onwards are new Spec Kit features.
 | Member | Primary | Also |
 | --- | --- | --- |
 | @hramos08 | `core`: network, lines, stops, timetables, trips, disruptions (001 core side, 003, 004) | Review of every migration on the shared database |
-| @Paulo71092 | `web`: passenger and staff pages (010), 001 web side | Playwright end-to-end tests with @MikeCelos |
+| @rodrigomanao | `web`: passenger and staff pages (010), 001 web side; CI/CD (002) and the deployment pipeline of 013: strategy, production environment and approval gate, promotion, rollback | Playwright end-to-end tests with @MikeCelos |
 | @Gmoreira346 | Requirements and Q-xx decisions; accounts, `ticketing` purchase and validation (005, 006, 007), history (011) **(call)** | Evidence and metrics compilation, final report coordination **(call)** |
-| @rodrigomanao | CI/CD and infrastructure (002, 013): RabbitMQ, gateway, production, monitoring | Platform skeleton U6 with the service owners |
+| @Paulo71092 | Infrastructure: platform skeleton U6 (RabbitMQ, gateway, service skeletons), shared-database layout, production host (U8), monitoring with Prometheus, Grafana and Loki (013) | First help for the web if it slips (section 5) |
 | @MikeCelos | `notification` (009), occupancy in `ticketing` (008), integration and resilience tests (012) **(call)** | |
 
 Why these calls: `Pipeline.md` §4 has backend for @hramos08, frontend for @Paulo71092, requirements
@@ -141,6 +142,11 @@ stream, so `ticketing` goes to @Gmoreira346, whose ticket rules come straight fr
 Q-01 and Q-02 that the requirements role must settle anyway. @MikeCelos takes the second supporting
 service, `notification`, plus occupancy, which consumes validation events like notification does, and
 the cross-service tests. These are proposals; change them in H2 before anyone starts.
+
+Change of 2026-11-24, after the first version was merged: the frontend moves from @Paulo71092 to @rodrigomanao, and
+@rodrigomanao's infrastructure work (platform skeleton, production host, monitoring) moves to
+@Paulo71092. CI/CD stays with @rodrigomanao; the deployment pipeline to production (strategy,
+approval gate, promotion, rollback) is read as part of CI/CD **(call)**.
 
 ### 1.2 Spec Kit workflow for every feature
 
@@ -184,7 +190,7 @@ Rules that apply to all tasks below:
 
 | # | Feature (`.ai/sdd/specs/`) | Owner | Requirements | Depends on | Needed for |
 | --- | --- | --- | --- | --- | --- |
-| 001 | `consulta-paragens-ordenadas` | @hramos08, @Paulo71092 | RF-02, RF-01 | none | 003, 010a |
+| 001 | `consulta-paragens-ordenadas` | @hramos08, @rodrigomanao | RF-02, RF-01 | none | 003, 010a |
 | 002 | `ci-cd-pipeline` | @rodrigomanao | RNF-11 to RNF-17 (Milestone 2 baseline) | none | every Dev box, 013 |
 | 003 | `network-and-timetables` | @hramos08 | RF-01, RF-03, RF-04, RF-18 (network) | 001, Q-08 | 004, 009, 010a, 010d |
 | 004 | `disruptions` | @hramos08 | RF-05, RF-06, RF-07, RF-19, RF-20 | 003, Q-04, Q-06, event contracts | 009, 011, 010a |
@@ -193,10 +199,10 @@ Rules that apply to all tasks below:
 | 007 | `ticket-validation` | @Gmoreira346 **(call)** | RF-10, RF-11, RF-12, RNF-05 | 006, Q-01, Q-02 | 008, 011 |
 | 008 | `occupancy` | @MikeCelos **(call)** | RF-13, RF-14 | 007 events, 003 trips | 010d |
 | 009 | `subscriptions-and-notifications` | @MikeCelos **(call)** | RF-16, RF-17, RF-20, RNF-03, RNF-05 | 004, 005, Q-03, event contracts | 010c |
-| 010 | `web-passenger-and-staff` | @Paulo71092 | RF-01 to RF-04, RF-07, RF-09, RF-12, RF-14 to RF-16, RF-18, RF-19, RNF-18 | 001, 003 to 009 contracts | final demo |
+| 010 | `web-passenger-and-staff` | @rodrigomanao | RF-01 to RF-04, RF-07, RF-09, RF-12, RF-14 to RF-16, RF-18, RF-19, RNF-18 | 001, 003 to 009 contracts | final demo |
 | 011 | `history` | @Gmoreira346 **(call)** | RF-21 (candidate), RNF-07 | 004, 007, 009 | final report |
 | 012 | `integration-and-resilience-tests` | @MikeCelos **(call)** | RNF-03 to RNF-06, RNF-09, RNF-10, RNF-12 | features landing | final delivery |
-| 013 | `production-and-observability` | @rodrigomanao | RNF-08, RNF-13 to RNF-15, RNF-17 | 002, production infrastructure | final delivery |
+| 013 | `production-and-observability` | @rodrigomanao (deployment), @Paulo71092 (infrastructure, monitoring) | RNF-08, RNF-13 to RNF-15, RNF-17 | 002, production infrastructure | final delivery |
 
 ### Critical path and unblockers
 
@@ -208,10 +214,10 @@ let people start in parallel and must be delivered first:
 | --- | --- | --- | --- |
 | Q-01, Q-02, Q-05 and account ownership proposed in writing, decided at the team meeting | @Gmoreira346 | everyone | Nov 25 |
 | Event contracts for the five events in `tech-stack.md` | @hramos08, @Gmoreira346 | @MikeCelos | Nov 26 |
-| RabbitMQ and gateway in Compose; `ticketing` and `notification` skeletons building in CI | @rodrigomanao with service owners | @Gmoreira346, @MikeCelos | Nov 26 |
-| Shared-database schema and credentials decision | @rodrigomanao, @hramos08 | every service owner | Nov 26 |
-| Seed network and timetable data (official or demonstration, per Q-08) | @hramos08 | @Paulo71092, @MikeCelos | Nov 27 |
-| Q-03 notification channel and production infrastructure (U8) decided | @MikeCelos, @rodrigomanao | 009, 013 | Nov 26 |
+| RabbitMQ and gateway in Compose; `ticketing` and `notification` skeletons building in CI | @Paulo71092 with service owners; CI matrix and deploy by @rodrigomanao | @Gmoreira346, @MikeCelos | Nov 26 |
+| Shared-database schema and credentials decision | @Paulo71092, @hramos08 | every service owner | Nov 26 |
+| Seed network and timetable data (official or demonstration, per Q-08) | @hramos08 | @rodrigomanao, @MikeCelos | Nov 27 |
+| Q-03 notification channel and production infrastructure (U8) decided | @MikeCelos, @Paulo71092 | 009, 013 | Nov 26 |
 
 ## 3. Timeline
 
@@ -242,7 +248,7 @@ steps 6 and 7.
 
 | Window | Task | Requirements | Validation to include |
 | --- | --- | --- | --- |
-| Nov 24 - 25 | Housekeeping H3: merge or close `PL7`; finish 001 T002 contract with @Paulo71092 | RF-02 | 001 tests green in CI |
+| Nov 24 - 25 | Housekeeping H3: merge or close `PL7`; finish 001 T002 contract with @rodrigomanao | RF-02 | 001 tests green in CI |
 | Nov 25 - 26 | **003 spec/plan:** lines, stops, timetables, trips, day-type variations; seed data per Q-08 | RF-01, 03, 04, 18 | Data source recorded |
 | Nov 26 | Event contracts `DisruptionCreated`, `ScheduleChanged` with @Gmoreira346 | RNF-02 | Contract review by @MikeCelos |
 | Nov 26 - Dec 1 | **003 build** and **001 T006** REST operation | RF-01 to 04, 18 | Integration tests with Testcontainers PostgreSQL; weekday/weekend timetables |
@@ -250,16 +256,21 @@ steps 6 and 7.
 | Nov 30 - Dec 4 | **004 build:** create and manage disruptions, publish events reliably, reflect them in consultations | RF-05 to 07, 19, 20 | Duplicate-publish and broker-down tests (RNF-04, RNF-05) |
 | Dec 4 - 10 | Fixes, review backlog, report sections on domain and data model, defense preparation | | |
 
-### @Paulo71092 (web)
+### @rodrigomanao (web, CI/CD and deployment)
 
 | Window | Task | Requirements | Validation to include |
 | --- | --- | --- | --- |
+| Nov 24 - 27 | **002 close-out:** permission tests T006, failed-deploy exercise T016, official Maven Wrapper T017, Dependabot T018 | RNF-11, 15 | Real run URLs and SHAs in `Pipeline.md` |
+| Nov 25 - 26 | `ticketing` and `notification` in the CI matrix and in the development deploy, once @Paulo71092's skeletons exist (U6) | RNF-13 | Both services built, published and healthy on `manao-vm01` |
 | Nov 24 - 26 | **001 T007:** line selection and ordered stops page; **010 spec/plan:** page map, generated TypeScript clients from OpenAPI | RF-02, RNF-18 | 001 T009 contract test |
 | Nov 27 - Dec 1 | **010a:** network, lines, timetables, disruption notices | RF-01 to 04, 07 | Vitest component tests; Playwright against Compose |
 | Nov 30 - Dec 3 | **010b:** account, ticket purchase, ticket list | RF-09, 15 | E2E purchase, including a retried purchase |
 | Dec 1 - 4 | **010c:** subscriptions and notification preferences | RF-16 | E2E subscription |
 | Dec 2 - 4 | **010d:** staff pages (network and timetable maintenance, disruptions, ticket types, validation activity, occupancy) | RF-12, 14, 18, 19 | Permission tests per role (Q-05) |
+| Nov 25 - 27 | **013 spec/plan (deployment):** deployment strategy and its justification, production environment with approval gate, secrets in the GitHub environment | RNF-13 to 15, 17 | Decision recorded with trade-offs |
+| Dec 1 - 6 | **013 build (deployment):** promotion of the SHA-tagged images tested in development, post-deployment validation, automatic rollback (deferred from D-05) | RNF-13 to 15, 17 | Rollback exercise; not called available before it is exercised |
 | Dec 4 - 10 | Error and degraded states (core or notification down), usability pass, demo script | RNF-03, 18 | E2E in the pipeline |
+| Dec 6 - 10 | Pipeline evidence for the report: durations, failure rates, SHA to artifact to deployed version mapping | RNF-17 | Taken from real Actions runs |
 
 ### @Gmoreira346 (requirements, accounts, ticketing, evidence)
 
@@ -273,16 +284,16 @@ steps 6 and 7.
 | Dec 2 - 4 | **011 history:** scope of RF-21 decided by the team, then retrieval of the agreed histories | RF-21, RNF-07 | Retrieval tests |
 | Nov 24 - Dec 10 | Evidence and metrics: keep the prompt log complete; compile effort, autonomy, interventions, defects, rework and CI results for the report **(call)** | statement §5 | Every claim backed by a log entry or a run |
 
-### @rodrigomanao (CI/CD, platform, production, monitoring)
+### @Paulo71092 (platform, production infrastructure, monitoring)
 
 | Window | Task | Requirements | Validation to include |
 | --- | --- | --- | --- |
-| Nov 24 - 27 | **002 close-out:** permission tests T006, failed-deploy exercise T016, official Maven Wrapper T017, Dependabot T018 | RNF-11, 15 | Real run URLs and SHAs in `Pipeline.md` |
-| Nov 25 - 26 | **U6 platform skeleton:** RabbitMQ and gateway in `infra/dev/compose.yaml`; `ticketing` and `notification` in the CI matrix and deploy | RNF-01, 02, 13 | All services healthy on `manao-vm01` |
-| Nov 25 - 27 | **013 spec/plan:** production infrastructure (U8), deployment strategy and its justification, approval gate, secrets, backups | RNF-13 to 15, 17 | Decision recorded with trade-offs |
-| Nov 27 - Dec 4 | **013 build:** production environment, promotion of the SHA-tagged images tested in development, post-deployment validation, automatic rollback (deferred from D-05) | RNF-13 to 15, 17 | Reprovision and rollback exercise; not called available before it is exercised |
-| Dec 1 - 6 | **013 monitoring:** Prometheus, Grafana, Loki; dashboards for HTTP and event processing | RNF-08 | A failure is detected and diagnosed from the dashboards |
-| Dec 6 - 10 | Pipeline evidence for the report: durations, failure rates, SHA to artifact to deployed version mapping | RNF-17 | Taken from real Actions runs |
+| Nov 25 - 26 | **U6 platform skeleton:** RabbitMQ and gateway in `infra/dev/compose.yaml`; Spring Boot skeletons for `ticketing` and `notification` with `/health` and Dockerfile, with their owners | RNF-01, 02 | All services healthy locally and on `manao-vm01` |
+| Nov 25 - 26 | **U5 shared-database layout** with @hramos08: schemas per service or one schema, per-service credentials | RNF-11, 16 | Decision recorded in `tech-stack.md` |
+| Nov 25 - 27 | **U8 and 013 spec/plan (infrastructure):** production host, networks, persistent data, backups, monitoring design | RNF-08, 14 | Decision recorded with trade-offs |
+| Nov 27 - Dec 4 | **013 build (infrastructure):** production host provisioned from versioned configuration, ready for @rodrigomanao's deploy | RNF-14 | Reprovision from the repository works |
+| Dec 1 - 6 | **013 monitoring:** Prometheus, Grafana, Loki; dashboards for HTTP and event processing, on development and production | RNF-08 | A failure is detected and diagnosed from the dashboards |
+| Dec 6 - 10 | Operational evidence for the report: monitoring screenshots, failures diagnosed; help with the video's failure scenarios | RNF-08 | Taken from the real deployment |
 
 ### @MikeCelos (notification, occupancy, resilience tests)
 
@@ -291,7 +302,7 @@ steps 6 and 7.
 | Nov 24 - 26 | Proposal for Q-03 (channel, delivery confirmation); **009 spec/plan:** subscriptions, preferences, matching affected passengers, idempotent consumers | RF-16, 17, Q-03 | Event contracts reviewed with @hramos08 |
 | Nov 27 - Dec 2 | **009 build:** subscriptions API, RabbitMQ consumer with processed-event record, notifications on disruptions, then on schedule changes | RF-16, 17, 20 | Redelivery gives one notification; notification down does not affect core (RNF-03) |
 | Nov 30 - Dec 4 | **008 spec/plan/build:** occupancy and capacity per trip from validation events, staff view, passenger rule as decided | RF-13, 14 | Capacity boundary tests; event replay is idempotent |
-| Dec 1 - 7 | **012:** RNF-09 and RNF-10 targets set with the team; component-down, retry and duplicate tests; end-to-end suite with @Paulo71092 | RNF-03 to 06, 09, 10, 12 | Results recorded as evidence, not claims |
+| Dec 1 - 7 | **012:** RNF-09 and RNF-10 targets set with the team; component-down, retry and duplicate tests; end-to-end suite with @rodrigomanao | RNF-03 to 06, 09, 10, 12 | Results recorded as evidence, not claims |
 | Dec 7 - 10 | Fix issues the tests find; failure scenarios for the video | RNF-03 | |
 
 ### Everyone
@@ -309,10 +320,12 @@ steps 6 and 7.
   If the platform skeleton (U6) is late, 006 to 009 slip together. It must land by Nov 26.
 - **@Gmoreira346 has the widest spread:** decisions, accounts, purchase, validation, history and the
   evidence compilation. If the Dec 1 checkpoint shows slippage, move 011 history to @hramos08 and the
-  metrics compilation to @rodrigomanao after the production work.
-- **@Paulo71092 depends on every contract:** the web slices start from Plan ticks, so late contracts
-  hit the web directly. Staff pages (010d) are the likely casualty; keep their scope to what the staff
-  requirements need.
+  metrics compilation to @Paulo71092 after the monitoring work.
+- **@rodrigomanao now carries the web and CI/CD together:** the web slices start from Plan ticks, so
+  late contracts hit the web directly, and the 002 close-out and the production deploy compete for the
+  same days (Nov 24 to 27, Dec 1 to 6). Staff pages (010d) are the likely casualty; keep their scope to
+  what the staff requirements need. @Paulo71092 has the lightest load after U6 and is the first to help,
+  for example with Playwright tests or staff pages.
 - **Decisions gate code:** Q-01, Q-02, Q-03, Q-05 and the account-owner question block four features.
   Settling them on Nov 25 matters more than any single build task.
 - **Single points of knowledge:** every feature is reviewed at least once by someone outside its
