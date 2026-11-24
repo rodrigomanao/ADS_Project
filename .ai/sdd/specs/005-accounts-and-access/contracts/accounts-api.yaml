@@ -1,0 +1,196 @@
+openapi: 3.1.0
+info:
+  title: MetroIsJustABus core — accounts and access
+  version: 1.0.0
+  description: >
+    Account and sign-in operations of the `core` service (feature 005; RF-15, RNF-11; Q-05, TD-01).
+    Token format and error rules: access-token.md in this folder.
+servers:
+  - url: http://localhost:8080
+    description: core, local or development environment
+tags:
+  - name: accounts
+  - name: auth
+paths:
+  /api/v1/accounts:
+    post:
+      tags: [accounts]
+      operationId: registerPassenger
+      summary: Create a passenger account (FR-001, FR-002, FR-004)
+      x-access: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistrationRequest' }
+            example: { name: Ana Silva, email: ana@example.test, password: correct-horse-1 }
+      responses:
+        '201':
+          description: Account created with the passenger profile.
+          headers:
+            Location:
+              schema: { type: string }
+              description: /api/v1/accounts/me
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '409':
+          description: Email already registered (EMAIL_ALREADY_REGISTERED); no account created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: signIn
+      summary: Sign in as passenger or staff and receive an access token (FR-003, FR-011)
+      x-access: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401':
+          description: Wrong email or password (INVALID_CREDENTIALS); the message does not say which.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/accounts/me:
+    get:
+      tags: [accounts]
+      operationId: getOwnAccount
+      summary: Consult the signed-in account (FR-009)
+      x-access: signed-in
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: The caller's own account.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    patch:
+      tags: [accounts]
+      operationId: updateOwnAccount
+      summary: Change the name of the signed-in passenger (FR-009, P-08)
+      x-access: passenger
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccountUpdate' }
+      responses:
+        '200':
+          description: Updated account.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /.well-known/jwks.json:
+    get:
+      tags: [auth]
+      operationId: getSigningKeys
+      summary: Public key used to verify access tokens (documentation and tests; services read it from configuration)
+      x-access: public
+      responses:
+        '200':
+          description: JSON Web Key Set with one RSA key (kid metro-core-1).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keys]
+                properties:
+                  keys:
+                    type: array
+                    items: { type: object }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    RegistrationRequest:
+      type: object
+      required: [name, email, password]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 8, maxLength: 72, writeOnly: true }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, maxLength: 72, writeOnly: true }
+    LoginResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn, profile]
+      properties:
+        accessToken: { type: string, description: RS256 JWT, see access-token.md }
+        tokenType: { type: string, const: Bearer }
+        expiresIn: { type: integer, const: 28800, description: Seconds (8 hours, C-02) }
+        profile: { $ref: '#/components/schemas/Profile' }
+    Account:
+      type: object
+      required: [id, name, email, profile, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        profile: { $ref: '#/components/schemas/Profile' }
+        createdAt: { type: string, format: date-time }
+    AccountUpdate:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+    Profile:
+      type: string
+      enum: [PASSENGER, STAFF]
+    Error:
+      type: object
+      required: [code, message, correlationId]
+      properties:
+        code: { type: string, examples: [UNAUTHENTICATED, FORBIDDEN, VALIDATION_FAILED] }
+        message: { type: string }
+        correlationId: { type: string }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+  responses:
+    ValidationFailed:
+      description: Invalid input (VALIDATION_FAILED) with one entry per field.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthenticated:
+      description: Missing, invalid or expired token (UNAUTHENTICATED).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: The caller's profile may not perform this operation (FORBIDDEN).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

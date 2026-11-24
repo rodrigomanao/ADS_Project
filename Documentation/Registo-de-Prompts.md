@@ -338,6 +338,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student chose the three clarification answers. Assumptions A-01 (no password recovery, minimum 8 characters) and A-03 (email as identifier, not verified) were set by the agent and must be checked in the spec review.
 
+### PR-2026-11-24-07 — Plan of feature 005 (accounts and access)
+
+- **Date used:** 2026-11-24
+- **Text status:** the `/speckit-plan` arguments are verbatim (written by the agent after the student's "Yes, do the plan")
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit 1.0.12 skill `speckit-plan`
+- **Context:** spec 005, `Constituicao.md`, `tech-stack.md`, `conventions.md`, `Structure.md` §4.1, `Backend/services/core` (pom, properties, V1 migration), `Frontend/apps/web/package.json`, `infra/dev/compose.yaml`
+
+**Prompt:** `/speckit-plan` "Plan feature 005 [...]. Accounts, login and token issuing live in services/core (Spring Boot 4.1.1, Java 21, Maven, package metro.core.account), tables in the PostgreSQL schema core migrated by core's Flyway (TD-02). Core issues a signed JWT (asymmetric signature so ticketing and notification verify it locally with core's public key, TD-01; claims: subject = account id, profile, expiry 8 hours per C-02). Publish the public key in a way other services can obtain at startup and keep using when core is down. Passwords hashed with a standard slow hash. Web pages [...]. Produce contracts/ with the OpenAPI for the account endpoints and a contract document for the token [...]. Keep it simple [...] mark anything not decided by the spec or steering files as an open question."
+
+**Effect:** Created `plan.md` (technical context, constitution check: pass, decisions P-01 to P-10, open questions O-01 to O-03), `research.md`, `data-model.md` (`core.account`), `contracts/accounts-api.yaml` (OpenAPI 3.1; parsed with PyYAML: 4 paths) and `contracts/access-token.md` (RS256 JWT claims, local verification with the public key from configuration, access rule per operation, 401/403 error contract), and `quickstart.md`. Updated the specs index. Main choices: public key as configuration rather than fetched from `core` (works with `core` down); private key and staff seed accounts from secrets, not migrations; only the name is editable; token kept in an `HttpOnly` cookie by Next.js route handlers (proposal for the web foundation). No code, build or test was run; nothing was committed or pushed by the AI.
+
+**Human review and intervention:** Pending. Every service owner must approve the token contract; O-01 (enabling Flyway in `core`) needs @hramos08, O-02 (token in the browser) @rodrigomanao, O-03 (secrets) @rodrigomanao and @Paulo71092.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
