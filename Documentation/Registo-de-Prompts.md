@@ -300,6 +300,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student ratified the constitution, confirmed the owners, decided Q-08 and delegated Q-01 to Q-06 and TD-01 to TD-07 to the agent's recommendation, to be reviewed in the pull request.
 
+### PR-2026-11-24-05 — Full-stack ownership in the team plan
+
+- **Date used:** 2026-11-24
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, on the student's Windows machine
+- **Context:** `Documentation/Team-Plan.md` as merged in PR #45
+
+**Prompt (normalized):** "We want to change the work split in Team-Plan.md: each person does backend and the frontend associated with it, so everyone gets a broader view of the project. Split it so that everyone has some backend and some frontend."
+
+**Effect:** On branch `docs/team-plan-fullstack`, rewrote the features, ownership, catalogue, unblockers, tasks per person and overload warnings of `Team-Plan.md`. Each feature now includes its web pages and has one owner: @hramos08 001, 003, 011 (RF-01 to RF-04, RF-18 network, RF-21) and coordination of 012; @MikeCelos 004, 009 (RF-05 to RF-07, RF-16, RF-17, RF-19, RF-20); @Gmoreira346 005, 006 (RF-08, RF-09, RF-15, RF-18 tickets); @Paulo71092 007 (RF-10 to RF-12) plus infrastructure; @rodrigomanao 008 (RF-13, RF-14) plus CI/CD. The old 010 web feature became `web-foundation` (layout, generated clients, route guard), owned by @rodrigomanao. Each event contract is now owned by its producer. No code, build or test was run; nothing was committed or pushed by the AI.
+
+**Human review and intervention:** The student asked for the change; the assignment of features to members is the agent's proposal and must be confirmed by the team in the pull request.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
