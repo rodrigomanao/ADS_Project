@@ -351,6 +351,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** Pending. Every service owner must approve the token contract; O-01 (enabling Flyway in `core`) needs @hramos08, O-02 (token in the browser) @rodrigomanao, O-03 (secrets) @rodrigomanao and @Paulo71092.
 
+### PR-2026-11-24-08 — Tasks of feature 005 (accounts and access)
+
+- **Date used:** 2026-11-24
+- **Text status:** the `/speckit-tasks` arguments are verbatim (written by the agent after the student's "Commit and tasks")
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit 1.0.12 skill `speckit-tasks`
+- **Context:** spec, plan, research, data model, contracts and quickstart of 005; tasks of specs 001 and 002 as format reference; layout of `Frontend/apps/web`
+
+**Prompt:** `/speckit-tasks` "Generate tasks.md for feature 005 [...] following the project's format used in specs 001 and 002 [...]. Include tests for each story [...]. Start with tasks that resolve open questions O-01 to O-03 as blockers. Backend in Backend/services/core, web in Frontend/apps/web. Keep it small and dependency-ordered; do not add work beyond the spec and plan."
+
+**Effect:** Committed the plan (`1bdb1cc`) at the student's request, then created `.ai/sdd/specs/005-accounts-and-access/tasks.md` with 30 tasks: blockers T001–T003 (O-01 to O-03), foundation T004–T010, US1 T011–T015, US2 T016–T021, US3 T022–T024, US4 T025–T027, integration and validation T028–T030; tests are written before each story's implementation. The format was checked with a script (every task line matches `- [ ] T###`). Updated the specs index. No code, build or test was run; the tasks commit was not made by the AI.
+
+**Human review and intervention:** Pending. The task list must be reviewed with the plan; T001–T003 need other members.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

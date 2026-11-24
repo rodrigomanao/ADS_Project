@@ -1,0 +1,96 @@
+# Tasks — Accounts and Access (005)
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md),
+[contracts/](contracts/), [quickstart.md](quickstart.md)
+**Status**: `[x]` = done **and** its completion condition was checked; `[~]` = done but the completion
+condition was not checked yet (reason given); `[ ]` = not done.
+**Format**: `- [ ] T### [P?] [US#] Action in path — completion condition [requirement ids]`. `[P]` = can run in
+parallel with the other `[P]` tasks of the same phase (different files, no open dependency).
+**Tests**: required (constitution V, quickstart.md); each story writes its tests before its implementation
+and they must fail first.
+
+## Phase 1 — Blockers (open questions)
+
+- [ ] T001 Agree O-01 with @hramos08 and record the answer in `.ai/sdd/specs/005-accounts-and-access/plan.md` — states who enables the datasource and Flyway in `core`, with `spring.flyway.schemas=core`, and whether `V1` also runs in schema `core`. [P-10; TD-02]
+- [ ] T002 [P] Agree O-02 with @rodrigomanao and record the answer in `plan.md` — states whether the web foundation (010) keeps the token in an `HttpOnly` cookie set by route handlers (P-06) or another approach; T024 to T027 follow the answer. [P-06]
+- [ ] T003 [P] Agree O-03 with @rodrigomanao and @Paulo71092 and record the answer in `plan.md` — names who creates `CORE_JWT_PRIVATE_KEY` and `STAFF_SEED_ACCOUNTS` in the GitHub `development` environment and who gives `METRO_JWT_PUBLIC_KEY` to each service. [P-02; P-03; P-07]
+
+## Phase 2 — Foundation (blocks every story)
+
+- [ ] T004 Add `spring-boot-starter-security`, `spring-boot-starter-oauth2-resource-server`, `spring-boot-starter-jdbc` (or Data JPA, per T001), `spring-boot-starter-validation`, `spring-security-test` and Testcontainers PostgreSQL (test scope) to `Backend/services/core/pom.xml` — `./mvnw verify` still passes with the existing tests. [P-05]
+- [ ] T005 Enable the datasource and Flyway with schema `core` in `Backend/services/core/src/main/resources/application.properties` (per T001), with test configuration that uses Testcontainers — the existing `V1` migration test passes against PostgreSQL. Depends on T001, T004. [TD-02; P-10]
+- [ ] T006 Create `Backend/services/core/src/main/resources/db/migration/V2__create_account.sql` with table `account`: `id` UUID primary key; `email` "text, max 254", required, stored lower-cased, **unique**; `name` "1 to 100 characters after trimming", required; `password_hash` required; `profile` "`PASSENGER` or `STAFF`" (check constraint), required; `created_at` timestamp with time zone, required — a Testcontainers test applies V1 and V2 in schema `core` and a second insert of the same lower-cased email fails. Depends on T005. [FR-002; FR-004; data-model.md]
+- [ ] T007 [P] Implement RSA key loading from `CORE_JWT_PRIVATE_KEY` (PEM) in `Backend/services/core/src/main/java/metro/core/security/SigningKeys.java`; `core` fails to start with a clear message when the variable is missing — unit test with a generated key pair; startup test without the key fails. Depends on T004. [P-03]
+- [ ] T008 [P] Implement the structured error body `{code, message, correlationId, fieldErrors?}` and the `X-Correlation-Id` handling in `Backend/services/core/src/main/java/metro/core/security/ApiErrorHandler.java`, for `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `FORBIDDEN`, `VALIDATION_FAILED`, `EMAIL_ALREADY_REGISTERED` — `@WebMvcTest` checks body, status and that no stack trace is returned. Depends on T004. [FR-007; FR-012; contracts/access-token.md §4]
+- [ ] T009 Configure stateless Spring Security in `Backend/services/core/src/main/java/metro/core/security/SecurityConfig.java`: bearer tokens verified with the public key from T007, validators for `iss` = `metro-core`, `aud` = `metro`, `exp` with 60 s skew, `profile` mapped to `ROLE_PASSENGER`/`ROLE_STAFF`, public paths `POST /api/v1/accounts`, `POST /api/v1/auth/login`, `GET /.well-known/jwks.json`, `GET /health`; 401 and 403 answered through T008 — `/health` still answers without a token. Depends on T007, T008. [FR-006; FR-007; FR-008]
+- [ ] T010 Implement the `Account` record and `AccountRepository` (insert, find by lower-cased email, find by id, update name) in `Backend/services/core/src/main/java/metro/core/account/` — Testcontainers repository test for each method. Depends on T006. [data-model.md]
+
+## Phase 3 — US1: Passenger creates an account (P1)
+
+**Goal**: a visitor registers with name, email and password and gets a passenger account.
+**Independent test**: register through the page or `POST /api/v1/accounts`, then find exactly one passenger account for that email.
+
+- [ ] T011 [P] [US1] Write `@WebMvcTest` tests in `Backend/services/core/src/test/java/metro/core/account/RegistrationControllerTest.java` for: valid registration -> `201` with profile `PASSENGER` and no password in the body; missing or invalid name, email, password (password "8 to 72 characters") -> `400 VALIDATION_FAILED` with one `fieldErrors` entry per field; existing email (any letter case) -> `409 EMAIL_ALREADY_REGISTERED` — tests fail before T013. [FR-001; FR-002; FR-004; FR-012; C-01; A-01]
+- [ ] T012 [P] [US1] Write a Testcontainers test in `Backend/services/core/src/test/java/metro/core/account/ConcurrentRegistrationTest.java` that sends the same registration twice in parallel — exactly one account exists afterwards and the other request gets `409`. [FR-002; SC-005; P-09]
+- [ ] T013 [US1] Implement `RegistrationService` (trim name, lower-case email, BCrypt hash, profile `PASSENGER`, map the unique-constraint violation to `EMAIL_ALREADY_REGISTERED`) and `AccountController` `POST /api/v1/accounts` in `Backend/services/core/src/main/java/metro/core/account/`, matching `contracts/accounts-api.yaml` — T011 and T012 pass. Depends on T009, T010. [FR-001; FR-002; FR-004; FR-012; P-04; P-09]
+- [ ] T014 [P] [US1] Write a Vitest test in `Frontend/apps/web/tests/register.test.tsx` for the registration form: field errors from a `400` are shown next to each field; a `409` shows "email already registered"; success leads to the sign-in page — test fails before T015. [FR-001; FR-002]
+- [ ] T015 [US1] Create the registration page `Frontend/apps/web/app/register/page.tsx` (name, email, password) calling `POST /api/v1/accounts` through the web's server code (per T002) — T014 passes. Depends on T013 (contract) and T002. [FR-001; RNF-18]
+
+## Phase 4 — US2: Passenger and staff sign in and out (P1)
+
+**Goal**: passengers and seeded staff sign in, land in their area, and sign out.
+**Independent test**: sign in as the seeded staff and as a registered passenger; each reaches their own area; after sign-out a protected page is not reachable.
+
+- [ ] T016 [P] [US2] Write tests in `Backend/services/core/src/test/java/metro/core/security/LoginControllerTest.java` for: correct passenger and staff credentials -> `200` with `tokenType` `Bearer`, `expiresIn` 28800 and the right `profile`; the token's claims `iss`, `aud`, `sub`, `profile`, `iat`, `exp` = `iat` + 28800 per `contracts/access-token.md`; wrong password and unknown email -> `401 INVALID_CREDENTIALS` with the same message; an expired token is refused with `401 UNAUTHENTICATED` — tests fail before T018. [FR-003; FR-011; C-02]
+- [ ] T017 [P] [US2] Write a test in `Backend/services/core/src/test/java/metro/core/account/StaffSeedTest.java` — with `STAFF_SEED_ACCOUNTS` set, the staff account exists after startup with profile `STAFF`, a second startup does not duplicate it, and an empty variable creates nothing. [FR-004; Q-05; P-07]
+- [ ] T018 [US2] Implement `TokenService` (RS256, claims and `kid` `metro-core-1` per `contracts/access-token.md`), `LoginController` `POST /api/v1/auth/login` and `GET /.well-known/jwks.json` in `Backend/services/core/src/main/java/metro/core/security/` — T016 passes. Depends on T009, T010. [FR-003; FR-011; P-01; P-02]
+- [ ] T019 [US2] Implement the staff seed at startup from `STAFF_SEED_ACCOUNTS` (`email:name:password` entries) in `Backend/services/core/src/main/java/metro/core/account/StaffSeeder.java` — T017 passes; the seeded password never appears in logs. Depends on T013. [FR-004; FR-012; P-07]
+- [ ] T020 [P] [US2] Write Vitest tests in `Frontend/apps/web/tests/login.test.tsx` for: passenger sign-in redirects to the passenger area, staff sign-in to the staff area, `401` shows one generic message, sign-out clears the session and returns to the home page — tests fail before T021. [FR-003; FR-005; FR-010]
+- [ ] T021 [US2] Create `Frontend/apps/web/app/login/page.tsx` and the session route handlers in `Frontend/apps/web/app/api/session/` (sign in, sign out, current user), storing the token as decided in T002 — T020 passes. Depends on T018 and T002. [FR-003; FR-005; FR-010; FR-011; P-06]
+
+## Phase 5 — US3: Every operation is limited to its profile (P1)
+
+**Goal**: the access rule is enforced and other services can verify tokens without `core`.
+**Independent test**: call a passenger-only and a staff-only operation as anonymous, passenger and staff and compare with the rule.
+
+- [ ] T022 [P] [US3] Write tests in `Backend/services/core/src/test/java/metro/core/security/AccessRuleTest.java` with two test-only endpoints (one `passenger`, one `staff`): anonymous -> `401 UNAUTHENTICATED`; wrong profile -> `403 FORBIDDEN` and no change; right profile -> `200`; token signed with another key -> `401` — tests pass with the T009 configuration. Depends on T009, T018. [FR-006; FR-007; SC-002]
+- [ ] T023 [US3] Write a test in `Backend/services/core/src/test/java/metro/core/security/OfflineVerificationTest.java` that verifies a token using only the public key in configuration, with no call to `core`'s endpoints — passes; documents for 006/009 owners how to verify. Depends on T018. [FR-008; TD-01; SC-004]
+- [ ] T024 [US3] Add the route guard for passenger and staff areas in `Frontend/apps/web/` (in the 010 foundation if it exists, otherwise a minimal guard in `Frontend/apps/web/middleware.ts`) with a Vitest test: a passenger opening a staff address is redirected and the staff page is not rendered. Depends on T021 and T002. [FR-005; FR-006]
+
+## Phase 6 — US4: Passenger consults and updates their profile (P2)
+
+**Goal**: a passenger sees their data and changes their name.
+**Independent test**: change the name on the profile page, sign out and in, and see the new name.
+
+- [ ] T025 [P] [US4] Write tests in `Backend/services/core/src/test/java/metro/core/account/OwnAccountControllerTest.java` for: `GET /api/v1/accounts/me` returns only the caller's account; `PATCH` with a valid name ("1 to 100 characters after trimming") -> `200`; empty or too long name -> `400`; `PATCH` with a staff token -> `403`; no token -> `401` — tests fail before T026. [FR-009; P-08]
+- [ ] T026 [US4] Implement `GET` and `PATCH /api/v1/accounts/me` in `Backend/services/core/src/main/java/metro/core/account/AccountController.java`, using `sub` from the token as the account id — T025 passes. Depends on T010, T018. [FR-009]
+- [ ] T027 [US4] Create the profile page `Frontend/apps/web/app/account/page.tsx` (name editable, email read-only) with a Vitest test in `Frontend/apps/web/tests/account.test.tsx` — the test shows the saved name and a field error for an empty name. Depends on T026, T021. [FR-009; P-08]
+
+## Phase 7 — Integration and validation
+
+- [ ] T028 Add `CORE_JWT_PRIVATE_KEY` and `STAFF_SEED_ACCOUNTS` (from the `development` environment secrets, per T003) to `core` in `infra/dev/compose.yaml` and to the deploy workflow — `docker compose config` is valid and the next Deploy dev run shows `core` healthy. Depends on T003. [P-03; P-07]
+- [ ] T029 Check that no password or token appears in `core` logs during the test run (search the test output) and record the result — zero matches. [FR-012; SC-003]
+- [ ] T030 Run the quickstart scenarios 1 to 6 on the development deployment and record what was run and the results in `.ai/sdd/specs/005-accounts-and-access/validation.md` — every scenario has a recorded real result. Depends on T015, T021, T024, T027, T028. [SC-001 to SC-005]
+
+## Dependencies
+
+`T001 -> T005 -> T006 -> T010`; `T004 -> {T007, T008} -> T009`; `{T009, T010} -> T013 -> T019`;
+`{T009, T010} -> T018 -> {T022, T023, T026}`; `T002 -> {T015, T021, T024}`; `T018 -> T021 -> {T024, T027}`;
+`T003 -> T028 -> T030`. Stories: US1 and US2 can proceed in parallel once Phase 2 is done; US3 needs US2's
+token (T018); US4 needs T018 and the sign-in page (T021).
+
+## Parallel opportunities
+
+- Phase 1: T002 and T003 alongside T001.
+- Phase 2: T007 and T008 together after T004.
+- Each story: its backend test task and its web test task (`[P]`) can be written at the same time.
+- US1 (T011 to T015) and US2 (T016 to T021) can be built by different sessions after T009 and T010.
+
+## Implementation strategy
+
+1. **MVP** = Phase 2 + US1 + US2 backend (T004 to T013, T016 to T019): registration, sign-in and the token
+   contract work, which unblocks 006 and 009 even before the pages exist.
+2. Then US3 (access rule and offline verification), so other owners can copy the verification.
+3. Then the pages (T015, T021, T024, T027), once 010 and O-02 are settled.
+4. Finish with T028 to T030 on the development deployment and tick the *Built* and *Dev* boxes in
+   `Documentation/Team-Plan.md`.
