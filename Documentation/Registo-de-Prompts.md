@@ -325,6 +325,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The user explicitly requested that no branch be created for this issue-creation work and that no commit be made. The generated issue text is based on the cited requirement rows; human review of the issue contents remains pending.
 
+### PR-2026-11-24-06 — Specification of feature 005 (accounts and access)
+
+- **Date used:** 2026-11-24
+- **Text status:** the `/speckit-specify` arguments below are verbatim (written by the agent at the student's request "start"); the clarification answer is verbatim
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit 1.0.12 skill `speckit-specify` (local Claude integration)
+- **Context:** `Documentation/Structure.md` §4.1 (Q-05, TD-01, TD-06), `.ai/steering/`, `Constituicao.md`, spec 001 as a style reference, `Team-Plan.md` (feature 005)
+
+**Prompt:** `/speckit-specify` "Feature 005 accounts-and-access [...]. Passengers create an account and log in (RF-15); staff log in with accounts created by seed data, not by self-registration. Two profiles, passenger and staff [...] (Q-05). Access to every operation is controlled by profile, and each service checks identity and authorization itself (RNF-11; conventions.md). Includes the web pages for register, login and profile [...] do not invent business rules: anything not stated there must be marked as a clarification question, not assumed. Technology choices (JWT, Spring Boot, schemas) belong to the plan, not to the spec." The agent asked three clarification questions; the student answered "Q1: A, Q2: A, Q3: A".
+
+**Effect:** On branch `005-accounts-and-access`, created `.ai/sdd/specs/005-accounts-and-access/spec.md` (four user stories, FR-001 to FR-013, SC-001 to SC-005, assumptions A-01 to A-04, clarifications C-01 to C-03: name/email/password at registration, 8-hour sign-in, no account closure) and `checklists/requirements.md` (all items pass after iteration 2). Before this, the student's local Spec Kit configuration was pointed to `.ai/sdd/specs` (task H4; local files, not versioned) and checked with a dry run. No code, build or test was run; nothing was committed or pushed by the AI.
+
+**Human review and intervention:** The student chose the three clarification answers. Assumptions A-01 (no password recovery, minimum 8 characters) and A-03 (email as identifier, not verified) were set by the agent and must be checked in the spec review.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
