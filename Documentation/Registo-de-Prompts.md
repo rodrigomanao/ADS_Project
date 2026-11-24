@@ -287,6 +287,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student asked for the swap. The split of 013 between CI/CD and infrastructure is the agent's interpretation and needs confirmation.
 
+### PR-2026-11-24-04 — Ratify the constitution and answer the open questions
+
+- **Date used:** 2026-11-24
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, on the student's Windows machine
+- **Context:** `Documentation/Team-Plan.md`, `Structure.md` §4, `Constituicao.md`, `.ai/steering/tech-stack.md`, `conventions.md`
+
+**Prompt (normalized):** "H1: the constitution is verified and can be made final. H2: the owners are confirmed. For the open questions, choose the ones you recommend; try to keep it simple. For Q-08 we can create fictitious data." The student also supplied the address and access credentials of the production VM.
+
+**Effect:** On branch `docs/ratify-and-decisions`: `Constituicao.md` marked as version 1.0.0, ratified on 2026-11-24, principles unchanged (also copied to the student's local `.specify/memory/constitution.md`; `Como-usar-Spec-Kit.md` updated). Added `Structure.md` §4.1 with an answer, source, date and impact for Q-01 to Q-08 and seven team decisions TD-01 to TD-07 (accounts in `core` with JWT, one schema per service, no payment simulation, occupancy from validations, performance and availability targets, history scope, RF-05/RF-19 as one requirement). The `TD-` prefix avoids clashing with the `D-xx` ids inside specs 001 and 002. Aligned `tech-stack.md` (accounts in `core`, in-app notifications instead of SMTP and push, schema decision) and ticked H1, H2, U1, U2, U3, U5 and U8 in `Team-Plan.md`. Only the production VM's private address was written to the repository; the username and password were not. No code, build or test was run; nothing was committed or pushed by the AI.
+
+**Human review and intervention:** The student ratified the constitution, confirmed the owners, decided Q-08 and delegated Q-01 to Q-06 and TD-01 to TD-07 to the agent's recommendation, to be reviewed in the pull request. The agent advised changing the production VM password, since it was shared in the chat.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

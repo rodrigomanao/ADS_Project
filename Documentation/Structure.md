@@ -60,7 +60,7 @@ The system supports an urban bus network. **Passengers** consult the network and
 
 ## 4. Ambiguities, Gaps, and Decisions Needed
 
-The project statement does not answer the questions below. **None of the possible answers is treated as a confirmed requirement.** The team must record the answer, source, and date of each decision.
+The project statement does not answer the questions below. **None of the possible answers is treated as a confirmed requirement.** The team must record the answer, source, and date of each decision. All eight questions were answered on 2026-11-24 (section 4.1).
 
 | ID | Question to clarify | Consequence if left open | Priority |
 |---|---|---|---|
@@ -72,6 +72,32 @@ The project statement does not answer the questions below. **None of the possibl
 | Q-06 | What rules apply when changing timetables and trips already in progress or previously consulted? | Affects versioning, history, and notifications. | Medium |
 | Q-07 | Which infrastructure and resources are available for the environments, self-hosted runner, and production? | Affects deployment planning and costs. | High |
 | Q-08 | May official initial network and timetable data be imported, or must demonstration data be created? | Affects testing, preparation, and demonstration. | Medium |
+
+### 4.1 Decisions of 2026-11-24
+
+**Source:** team decision of 2026-11-24. The student delegated the choice of Q-01 to Q-06 and of
+TD-01 to TD-07 (team decisions) to an AI agent with the instruction "keep it simple", and approved the result; Q-07
+(production) and Q-08 were answered by the student directly. These are team decisions, not
+requirements of the project statement. Prices, capacities and other values below are fictitious
+demonstration data that staff can change (RF-18).
+
+| ID | Decision | Impact |
+|---|---|---|
+| Q-01 | Two ticket types. **Single ticket:** one journey; consumed by its first successful validation; expires 30 days after purchase if unused; no transfers. **24-hour pass:** unlimited journeys for 24 hours from its first successful validation. A ticket is `ACTIVE` until used up or expired, then `USED` or `EXPIRED`. | RF-08 to RF-11: covers type, state, previous validations and time. |
+| Q-02 | A validation attempt carries `ticketId`, `tripId` (scheduled trip of the service day), `stopId` and a client-generated `validationRequestId` (UUID); the time is set by the server. The same `validationRequestId` always returns the first result and is recorded once. A ticket already validated on the same trip is rejected (`ALREADY_VALIDATED_ON_TRIP`). Attempts are made from a simple validator page in the web application, standing in for the on-board device. | RF-10, RF-11, RNF-05: idempotency key and audit data defined. |
+| Q-03 | In-app notifications only: the notification service stores them and the web application shows an inbox with read/unread state. No email or push; no delivery confirmation beyond "read". | RF-17; replaces "email via SMTP and push" in `tech-stack.md`. |
+| Q-04 | **Delay:** expected times of the affected trips are shown with the delay added, next to the scheduled times. **Cancellation:** the trip stays in the timetable marked "Cancelled". **Diversion:** the affected stops are marked "Not served" for the trip, line or period, with the operator's text notice; no new route is computed. A disruption on a stop marks it "Not served" for its period. | RF-05 to RF-07: one display rule per disruption type. |
+| Q-05 | Two profiles: **passenger** and **staff**. Every staff member may perform every operations task (network, timetables, disruptions, ticket types, validation activity, occupancy). Staff accounts are created by seed data, not by self-registration. | RNF-11 access by profile; no finer operator roles. |
+| Q-06 | Timetable changes apply only to service days after the change; trips of the current day keep their timetable, and same-day changes are made as disruptions. Previous timetable versions are kept. A change publishes `ScheduleChanged`, which notifies subscribers of the affected lines, stops and trips. | RF-18, RF-20, RNF-07. |
+| Q-07 | **Resolved.** Development: DEI VM `manao-vm01` (see `Pipeline.md` §8). Production: a separate DEI VM, private address `10.17.0.243`, provided on 2026-11-24. Its access credentials are not stored in the repository. | RNF-14: separate development and production environments. |
+| Q-08 | **Resolved.** Fictitious demonstration data: a small network of invented lines, stops, timetables and trips, delivered as seed data with the migrations. | Removes licensing questions; seed data drives tests and the demo. |
+| TD-01 | **Accounts:** `core` owns passenger and staff accounts and login, and issues a signed JWT with the user id and profile. `ticketing` and `notification` verify the token locally with `core`'s public key, so they keep working when `core` is down. | Account owner for 005; no synchronous call per request. |
+| TD-02 | **Shared database:** one PostgreSQL database with one schema per service (`core`, `ticketing`, `notification`). Flyway runs per service on its own schema. All services use the same database credentials (`DEV_DB_PASSWORD` in development), as in the 2026-11-10 rationale; the table-ownership rule is enforced by review, not by database rights. | Closes the item pending in `tech-stack.md`. |
+| TD-03 | **Purchase:** no payment simulation. A purchase is confirmed immediately and records the price paid; the request carries an idempotency key so a retry never creates a second ticket. | RF-09, RNF-05; no payment component. |
+| TD-04 | **Occupancy:** the occupancy of a trip is the number of successful validations on it (boardings only; the system has no alighting data, which is recorded as a limitation). Each trip has a capacity (fictitious default: 80). Staff see the numbers; passengers see a level: Low (under 50%), Medium (50 to 85%), High (over 85%). | RF-13, RF-14: rule for passengers defined. |
+| TD-05 | **Targets:** under normal load (20 concurrent users), 95% of consultations answer in under 2 s and 95% of validations in under 1 s (RNF-09). Availability target 99.5% for consultation, measured by the monitoring during the production period, plus a demonstrated recovery after failures (RNF-10). | Measurable targets for 012 and 013. |
+| TD-06 | **History (RF-21, RNF-07):** keep, without deletion during the project, validations, ticket state changes, disruptions and their changes, timetable versions, subscriptions and notifications. Staff can consult them; passengers see their own tickets, validations and notifications. | Scope of 011. |
+| TD-07 | RF-05 and RF-19 describe the same requirement and are treated as one; both identifiers stay valid and are cited together. | Avoids duplicate work in 004. |
 
 ## 5. Initial Component Breakdown
 

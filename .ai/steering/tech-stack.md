@@ -17,7 +17,8 @@ the backend contracts.
 - **Build:** Gradle or Maven
 - **Database:** shared PostgreSQL database (see "Why one shared database?")
 - **Migrations:** Flyway
-- **Responsibilities:** Network, lines, stops, schedules, trips, and disruptions
+- **Responsibilities:** Network, lines, stops, schedules, trips, and disruptions;
+  passenger and staff accounts, login, and signed JWTs (TD-01)
 - **Published events:** `DisruptionCreated`, `ScheduleChanged`
 
 ### services/ticketing (Backend)
@@ -35,9 +36,11 @@ the backend contracts.
 - **Build:** Gradle or Maven
 - **Database:** shared PostgreSQL database (see "Why one shared database?")
 - **Migrations:** Flyway
-- **Responsibilities:** Subscriptions and notification preferences
+- **Responsibilities:** Subscriptions, notification preferences, and the in-app
+  notification inbox
 - **Consumers:** RabbitMQ events, processed idempotently
-- **External providers:** Email via SMTP and push notifications
+- **Delivery channel:** in-app only, shown in the web application; no email or push
+  (Q-03, decided 2026-11-24)
 
 ### Infrastructure
 - **API Gateway:** Traefik or Nginx
@@ -85,9 +88,10 @@ To keep service boundaries visible, each table has one owning service, recorded 
 the feature design. Only the owner writes to its tables; other services use the
 owner's REST API or events, as before.
 
-**Pending:** the team still has to record whether tables are separated by schema
-(for example `core`, `ticketing`, `notification`) or kept in one schema, and
-whether each service uses its own database credentials.
+**Team decision, 2026-11-24** (TD-02 in `Documentation/Structure.md` §4.1): one
+schema per service (`core`, `ticketing`, `notification`), each migrated by that
+service's Flyway; all services share the same database credentials, and the
+table-ownership rule is enforced by review.
 
 ### Why RabbitMQ?
 RabbitMQ provides asynchronous AMQP messaging for domain events such as schedule
