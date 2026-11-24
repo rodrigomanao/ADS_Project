@@ -274,6 +274,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** Pending. The team must confirm ownership, dates and the open decisions before the plan is used.
 
+### PR-2026-11-24-03 — Swap frontend and infrastructure owners in the team plan
+
+- **Date used:** 2026-11-24
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, on the student's Windows machine
+- **Context:** `Documentation/Team-Plan.md` as merged in PR #43
+
+**Prompt (normalized):** "Move the frontend (Paulo's part) to Manão and give Manão's part to Paulo, except CI/CD, which stays with Manão."
+
+**Effect:** On branch `docs/team-plan-owners`, updated `Documentation/Team-Plan.md`: the web (001 web side, 010, end-to-end tests with @MikeCelos) now belongs to @rodrigomanao; the platform skeleton (U6), the shared-database decision, the production host (U8) and monitoring now belong to @Paulo71092. CI/CD (002) stays with @rodrigomanao, and the agent read the production deployment pipeline of 013 (strategy, approval gate, promotion, rollback, pipeline evidence) as CI/CD, so it also stays with him; this reading is marked **(call)** in the plan. 013 now lists both owners per sub-box, the tasks per person and the overload warnings were rewritten accordingly, and the fallback for the metrics compilation moved to @Paulo71092. Nothing was committed or pushed by the AI.
+
+**Human review and intervention:** The student asked for the swap. The split of 013 between CI/CD and infrastructure is the agent's interpretation and needs confirmation.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
