@@ -261,6 +261,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student requested the VM, ran every command on the VM and in GitHub, and supplied the outputs. The restart policy has not been tested with an actual VM reboot. The VM password was changed by the student after first login (to be confirmed by the student).
 
+### PR-2026-11-24-02 — Team plan for the final delivery
+
+- **Date used:** 2026-11-24
+- **Text status:** normalized; the prompt was in Portuguese and included a team plan from another project as a style example
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, on the student's Windows machine
+- **Context:** `AGENTS.md`, `.ai/steering/`, specs 001 and 002, `Documentation/Structure.md`, the project statement PDF (text extracted locally), `Pipeline.md`, `Constituicao.md`, `CODEOWNERS`, git history
+
+**Prompt (normalized):** "Create a new branch from main and write a .md with a plan in the same style as this one, adapted to our requirements, architecture and the project in general." (followed by the pasted example plan)
+
+**Effect:** On branch `docs/team-plan` (from `main` at `4a1c37e`), created `Documentation/Team-Plan.md`: progress tracker (Spec, Plan, Built, Dev boxes), housekeeping items and unblockers tied to the open questions Q-01 to Q-08, features 003 to 013 mapped to RF/RNF ids and to the services in `tech-stack.md`, milestone gates up to the final delivery on 2026-12-11, timeline, tasks per member, overload warnings and open items. Linked it from `README.md`. The owner assignments are proposals derived from the roles in `Pipeline.md` §4 and are marked **(call)** where they go beyond them. No code, build or test was run; nothing was committed or pushed by the AI.
+
+**Human review and intervention:** Pending. The team must confirm ownership, dates and the open decisions before the plan is used.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
