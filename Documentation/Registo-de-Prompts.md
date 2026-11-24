@@ -325,6 +325,58 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The user explicitly requested that no branch be created for this issue-creation work and that no commit be made. The generated issue text is based on the cited requirement rows; human review of the issue contents remains pending.
 
+### PR-2026-11-24-06 — Specification of feature 005 (accounts and access)
+
+- **Date used:** 2026-11-24
+- **Text status:** the `/speckit-specify` arguments below are verbatim (written by the agent at the student's request "start"); the clarification answer is verbatim
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit 1.0.12 skill `speckit-specify` (local Claude integration)
+- **Context:** `Documentation/Structure.md` §4.1 (Q-05, TD-01, TD-06), `.ai/steering/`, `Constituicao.md`, spec 001 as a style reference, `Team-Plan.md` (feature 005)
+
+**Prompt:** `/speckit-specify` "Feature 005 accounts-and-access [...]. Passengers create an account and log in (RF-15); staff log in with accounts created by seed data, not by self-registration. Two profiles, passenger and staff [...] (Q-05). Access to every operation is controlled by profile, and each service checks identity and authorization itself (RNF-11; conventions.md). Includes the web pages for register, login and profile [...] do not invent business rules: anything not stated there must be marked as a clarification question, not assumed. Technology choices (JWT, Spring Boot, schemas) belong to the plan, not to the spec." The agent asked three clarification questions; the student answered "Q1: A, Q2: A, Q3: A".
+
+**Effect:** On branch `005-accounts-and-access`, created `.ai/sdd/specs/005-accounts-and-access/spec.md` (four user stories, FR-001 to FR-013, SC-001 to SC-005, assumptions A-01 to A-04, clarifications C-01 to C-03: name/email/password at registration, 8-hour sign-in, no account closure) and `checklists/requirements.md` (all items pass after iteration 2). Before this, the student's local Spec Kit configuration was pointed to `.ai/sdd/specs` (task H4; local files, not versioned) and checked with a dry run. No code, build or test was run; nothing was committed or pushed by the AI.
+
+**Human review and intervention:** The student chose the three clarification answers. Assumptions A-01 (no password recovery, minimum 8 characters) and A-03 (email as identifier, not verified) were set by the agent and must be checked in the spec review.
+
+### PR-2026-11-24-07 — Plan of feature 005 (accounts and access)
+
+- **Date used:** 2026-11-24
+- **Text status:** the `/speckit-plan` arguments are verbatim (written by the agent after the student's "Yes, do the plan")
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit 1.0.12 skill `speckit-plan`
+- **Context:** spec 005, `Constituicao.md`, `tech-stack.md`, `conventions.md`, `Structure.md` §4.1, `Backend/services/core` (pom, properties, V1 migration), `Frontend/apps/web/package.json`, `infra/dev/compose.yaml`
+
+**Prompt:** `/speckit-plan` "Plan feature 005 [...]. Accounts, login and token issuing live in services/core (Spring Boot 4.1.1, Java 21, Maven, package metro.core.account), tables in the PostgreSQL schema core migrated by core's Flyway (TD-02). Core issues a signed JWT (asymmetric signature so ticketing and notification verify it locally with core's public key, TD-01; claims: subject = account id, profile, expiry 8 hours per C-02). Publish the public key in a way other services can obtain at startup and keep using when core is down. Passwords hashed with a standard slow hash. Web pages [...]. Produce contracts/ with the OpenAPI for the account endpoints and a contract document for the token [...]. Keep it simple [...] mark anything not decided by the spec or steering files as an open question."
+
+**Effect:** Created `plan.md` (technical context, constitution check: pass, decisions P-01 to P-10, open questions O-01 to O-03), `research.md`, `data-model.md` (`core.account`), `contracts/accounts-api.yaml` (OpenAPI 3.1; parsed with PyYAML: 4 paths) and `contracts/access-token.md` (RS256 JWT claims, local verification with the public key from configuration, access rule per operation, 401/403 error contract), and `quickstart.md`. Updated the specs index. Main choices: public key as configuration rather than fetched from `core` (works with `core` down); private key and staff seed accounts from secrets, not migrations; only the name is editable; token kept in an `HttpOnly` cookie by Next.js route handlers (proposal for the web foundation). No code, build or test was run; nothing was committed or pushed by the AI.
+
+**Human review and intervention:** Pending. Every service owner must approve the token contract; O-01 (enabling Flyway in `core`) needs @hramos08, O-02 (token in the browser) @rodrigomanao, O-03 (secrets) @rodrigomanao and @Paulo71092.
+
+### PR-2026-11-24-08 — Tasks of feature 005 (accounts and access)
+
+- **Date used:** 2026-11-24
+- **Text status:** the `/speckit-tasks` arguments are verbatim (written by the agent after the student's "Commit and tasks")
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit 1.0.12 skill `speckit-tasks`
+- **Context:** spec, plan, research, data model, contracts and quickstart of 005; tasks of specs 001 and 002 as format reference; layout of `Frontend/apps/web`
+
+**Prompt:** `/speckit-tasks` "Generate tasks.md for feature 005 [...] following the project's format used in specs 001 and 002 [...]. Include tests for each story [...]. Start with tasks that resolve open questions O-01 to O-03 as blockers. Backend in Backend/services/core, web in Frontend/apps/web. Keep it small and dependency-ordered; do not add work beyond the spec and plan."
+
+**Effect:** Committed the plan (`1bdb1cc`) at the student's request, then created `.ai/sdd/specs/005-accounts-and-access/tasks.md` with 30 tasks: blockers T001–T003 (O-01 to O-03), foundation T004–T010, US1 T011–T015, US2 T016–T021, US3 T022–T024, US4 T025–T027, integration and validation T028–T030; tests are written before each story's implementation. The format was checked with a script (every task line matches `- [ ] T###`). Updated the specs index. No code, build or test was run; the tasks commit was not made by the AI.
+
+**Human review and intervention:** Pending. The task list must be reviewed with the plan; T001–T003 need other members.
+
+### PR-2026-11-24-09 — Consistency analysis of feature 005
+
+- **Date used:** 2026-11-24
+- **Text status:** the `/speckit-analyze` arguments are verbatim (written by the agent after the student's "Commit and analyze")
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit 1.0.12 skill `speckit-analyze` (read-only)
+- **Context:** all artifacts of spec 005, the constitution, `Structure.md` §4.1, the existing `core` tests
+
+**Prompt:** `/speckit-analyze` "Analyze feature 005 (.ai/sdd/specs/005-accounts-and-access): consistency across spec.md, plan.md, research.md, data-model.md, contracts/ and tasks.md, and against the constitution and Documentation/Structure.md section 4.1."
+
+**Effect:** Committed the tasks (`c94f532`) at the student's request, then produced a read-only report in the chat: no critical or constitution issues; 17 of 18 requirements and success criteria covered by tasks; findings on the missing web handling of an expired session, SC-001 and SC-004 not fully verifiable within 005, Testcontainers needing Docker on the developer machine, the Next.js 16 name of the route-guard file, the data-access choice wrongly tied to T001, the `.github` change in T028, and small count and naming drifts. No artifact was changed by the analysis; findings go to `review.md` only after the student verifies them.
+
+**Human review and intervention:** The student answered "Yes, apply" to the proposed fixes. The agent then checked Docker (`docker --version`: 28.4.0) and the Next.js 16 documentation (`middleware` renamed to `proxy`), updated `tasks.md` (T004, T005, T020, T021, T024, T028, T030), `plan.md` (P-11, scope line, `proxy.ts`), `research.md` (P-11) and `contracts/access-token.md` (terminology note), and recorded the verified findings in `review.md`. Not committed by the AI.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
