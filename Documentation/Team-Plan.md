@@ -2,10 +2,10 @@
 
 Written 2026-11-24. Derived from [Structure.md](Structure.md) (RF-01 to RF-21, RNF-01 to RNF-18,
 Q-01 to Q-08), the [project statement](Automated_Software_Development_Project_Complete.v1.0.pdf),
-the [steering files](../.ai/steering/), the [constitution proposal](Constituicao.md),
+the [steering files](../.ai/steering/), the [constitution](Constituicao.md),
 [Pipeline.md](Pipeline.md) and the repository as it is on `main` (commit `4a1c37e`).
-Nothing here is a stakeholder or team decision; it is a proposal for the team to approve.
-Items marked **(call)** are assumptions made while drafting and need confirmation.
+Status on 2026-11-24: the constitution is ratified, ownership is confirmed by the team, and the open
+questions Q-01 to Q-08 are answered in [Structure.md](Structure.md) §4.1. Dates are still estimates.
 
 Deadlines from the statement: **Milestone 2, 2026-11-17** (basic CI/CDE/CD pipeline deploying to
 development, done), **Final delivery, 2026-12-11** (system operational in production, evidence and
@@ -30,18 +30,18 @@ required where the code itself is needed.
 
 ### Housekeeping and unblockers
 
-- [ ] H1 Constitution ratified by the team (version 1.0.0 in [Constituicao.md](Constituicao.md)) and copied to each member's `.specify/memory/constitution.md` (all)
-- [ ] H2 Ownership in section 1.1 confirmed (the roles in `Pipeline.md` §4 are still a proposal; `CODEOWNERS` now lists all five members on every path) (all)
-- [ ] H3 Branch `PL7` (spec 001 T003 to T005 tests, `validation.md`) merged or closed; [specs README](../.ai/sdd/specs/README.md) status updated (@hramos08 **(call)**)
+- [x] H1 Constitution ratified by the team on 2026-11-24 (version 1.0.0 in [Constituicao.md](Constituicao.md)); each member copies it to their `.specify/memory/constitution.md` (all)
+- [x] H2 Ownership in section 1.1 confirmed by the team on 2026-11-24 (all)
+- [ ] H3 Branch `PL7` (spec 001 T003 to T005 tests, `validation.md`) merged or closed; [specs README](../.ai/sdd/specs/README.md) status updated (@hramos08)
 - [ ] H4 Every member's local Spec Kit points to `.ai/sdd/specs` ([Como-usar-Spec-Kit.md](Como-usar-Spec-Kit.md)) (all)
-- [ ] U1 Q-01 (ticket type rules) and Q-02 (data identifying a validation attempt) answered and recorded -> unblocks 006, 007, 008
-- [ ] U2 Q-05 (staff roles) answered, and the team decides which service owns passenger accounts and how identity reaches each service (no service owns accounts in `tech-stack.md` today) -> unblocks 005, 010 and every protected endpoint
-- [ ] U3 Q-03 (notification channel) answered; `tech-stack.md` lists SMTP email and push, which must be confirmed or corrected -> unblocks 009
+- [x] U1 Q-01 (ticket type rules) and Q-02 (data identifying a validation attempt) answered and recorded ([Structure.md](Structure.md) §4.1) -> unblocks 006, 007, 008
+- [x] U2 Q-05 (passenger and staff profiles) answered; accounts and login in `core`, signed JWT verified locally by each service (TD-01) -> unblocks 005, 010 and every protected endpoint
+- [x] U3 Q-03 answered: in-app notifications only; `tech-stack.md` corrected -> unblocks 009
 - [ ] U4 Event contracts agreed: `DisruptionCreated`, `ScheduleChanged`, `TicketPurchased`, `TicketValidated`, `OccupancyChanged` (name, version, producer, consumers, id, timestamp, fields, delivery semantics, per `conventions.md`) -> unblocks 004, 008, 009
-- [ ] U5 Shared-database layout decided (separate schemas per service or one schema; per-service credentials), the item still pending in `tech-stack.md` -> unblocks every new migration
+- [x] U5 Shared-database layout decided: one schema per service, shared credentials (TD-02) -> unblocks every new migration
 - [ ] U6 Platform skeleton: RabbitMQ and the API gateway (Traefik or Nginx) in `infra/dev/compose.yaml`; `ticketing` and `notification` with a Spring Boot skeleton, `/health`, Dockerfile, so CI builds and publishes them -> enables every *Built*/*Dev* box of 006 to 009
-- [ ] U7 Q-08 (official network data or demonstration data) answered and a seed dataset delivered -> unblocks 003 and the passenger pages
-- [ ] U8 Production infrastructure decided (Q-07 was resolved for development only) -> unblocks 013
+- [ ] U7 Q-08 answered (fictitious demonstration data, 2026-11-24); seed dataset still to be delivered by @hramos08 -> unblocks 003 and the passenger pages
+- [x] U8 Production infrastructure decided: separate DEI VM `10.17.0.243` (Q-07); credentials kept outside the repository -> unblocks 013
 
 ### Features
 
@@ -49,7 +49,7 @@ Owner in brackets. Each feature has four boxes: Spec, Plan, Built, Dev. Features
 exist; 003 onwards are new Spec Kit features.
 
 #### Existing
-- **001 consulta-paragens-ordenadas** [@hramos08 core, @rodrigomanao web **(call)**] | Start after: H3
+- **001 consulta-paragens-ordenadas** [@hramos08 core, @rodrigomanao web] | Start after: H3
   - [ ] Spec (T001: A-01 and D-01 still to be ratified)  - [ ] Plan (T002 contract missing)  - [ ] Built (T004/T005 done; T006 to T010 open)  - [ ] Dev
 - **002 ci-cd-pipeline** [@rodrigomanao] | Start after: none
   - [x] Spec  - [x] Plan  - [ ] Built (T006 permission tests, T016 failed-deploy exercise, T017, T018 open)  - [x] Dev (DEI VM, commit `26de864`, 2026-11-16)
@@ -58,24 +58,24 @@ exist; 003 onwards are new Spec Kit features.
 - **003 network-and-timetables** [@hramos08] | Start after: 001 Plan, U7
   - [ ] Spec  - [ ] Plan  - [ ] Built  - [ ] Dev
   - Covers the passenger consultation and the operator maintenance of lines, stops, timetables and trips (RF-01, RF-03, RF-04, network part of RF-18). Timetable variations by day or condition must be defined in the spec, not assumed.
-- **004 disruptions** [@hramos08] | Start after: 003 Plan, U4; Q-04 and Q-06 answered for Plan
+- **004 disruptions** [@hramos08] | Start after: 003 Plan, U4
   - [ ] Spec  - [ ] Plan  - [ ] Built  - [ ] Dev
-  - RF-05 and RF-19 overlap (flagged in issues #16 to #36); the spec must cite both and treat them as one requirement until the team decides otherwise.
+  - RF-05 and RF-19 are one requirement (TD-07); the spec cites both. Display rules per disruption type are in Q-04; timetable-change rules in Q-06.
 
 #### Accounts and tickets (`ticketing` and the account owner from U2)
-- **005 accounts-and-access** [@Gmoreira346 **(call)**] | Start after: U2
+- **005 accounts-and-access** [@Gmoreira346] | Start after: U2
   - [ ] Spec  - [ ] Plan  - [ ] Built  - [ ] Dev
-- **006 ticket-types-and-purchase** [@Gmoreira346 **(call)**] | Start after: U1, U6, 005 Plan
+- **006 ticket-types-and-purchase** [@Gmoreira346] | Start after: U1, U6, 005 Plan
   - [ ] Spec  - [ ] Plan  - [ ] Built  - [ ] Dev
-  - The statement says nothing about payment. The spec must not invent a payment provider; record the purchase model as a team decision.
-- **007 ticket-validation** [@Gmoreira346 **(call)**] | Start after: 006 Plan (contract), 006 Built (code)
+  - No payment simulation: a purchase is confirmed immediately, with an idempotency key (TD-03). Ticket types per Q-01.
+- **007 ticket-validation** [@Gmoreira346] | Start after: 006 Plan (contract), 006 Built (code)
   - [ ] Spec  - [ ] Plan  - [ ] Built  - [ ] Dev
-- **008 occupancy** [@MikeCelos **(call)**] | Start after: 007 Plan, U4
+- **008 occupancy** [@MikeCelos] | Start after: 007 Plan, U4
   - [ ] Spec  - [ ] Plan  - [ ] Built  - [ ] Dev
-  - The rule for showing occupancy to passengers ("where appropriate", RF-14) must be decided and recorded in the spec.
+  - Occupancy is counted from validations; passengers see Low, Medium or High (TD-04).
 
 #### Notifications (`notification`)
-- **009 subscriptions-and-notifications** [@MikeCelos **(call)**] | Start after: U3, U4, U6; matching on disruptions needs 004 Plan
+- **009 subscriptions-and-notifications** [@MikeCelos] | Start after: U3, U4, U6; matching on disruptions needs 004 Plan
   - [ ] Spec  - [ ] Plan  - [ ] Built (disruption notifications)  - [ ] Other events wired (schedule changes, after 003 Built)  - [ ] Dev
 
 #### Web (`Frontend/apps/web`)
@@ -88,9 +88,9 @@ exist; 003 onwards are new Spec Kit features.
   - [ ] Dev
 
 #### Operations and verification
-- **011 history** [@Gmoreira346 **(call)**] | Start after: 004 Built, 007 Built
+- **011 history** [@Gmoreira346] | Start after: 004 Built, 007 Built
   - [ ] Spec (scope of RF-21 decided; RNF-07 lists validations, changes, disruptions, subscriptions and notifications)  - [ ] Plan  - [ ] Built  - [ ] Dev
-- **012 integration-and-resilience-tests** [@MikeCelos **(call)**] | Start after: each scenario's features Built
+- **012 integration-and-resilience-tests** [@MikeCelos] | Start after: each scenario's features Built
   - [ ] Spec (RNF-09 and RNF-10 quantitative targets set by the team)  - [ ] Plan
   - [ ] End-to-end tests (Playwright) for consultation, purchase, validation, subscription Built (RNF-12, RNF-18)
   - [ ] Component-down tests: notification down, core consultation still works Built (RNF-03)
@@ -132,21 +132,21 @@ exist; 003 onwards are new Spec Kit features.
 | --- | --- | --- |
 | @hramos08 | `core`: network, lines, stops, timetables, trips, disruptions (001 core side, 003, 004) | Review of every migration on the shared database |
 | @rodrigomanao | `web`: passenger and staff pages (010), 001 web side; CI/CD (002) and the deployment pipeline of 013: strategy, production environment and approval gate, promotion, rollback | Playwright end-to-end tests with @MikeCelos |
-| @Gmoreira346 | Requirements and Q-xx decisions; accounts, `ticketing` purchase and validation (005, 006, 007), history (011) **(call)** | Evidence and metrics compilation, final report coordination **(call)** |
+| @Gmoreira346 | Requirements and Q-xx decisions; accounts, `ticketing` purchase and validation (005, 006, 007), history (011) | Evidence and metrics compilation, final report coordination |
 | @Paulo71092 | Infrastructure: platform skeleton U6 (RabbitMQ, gateway, service skeletons), shared-database layout, production host (U8), monitoring with Prometheus, Grafana and Loki (013) | First help for the web if it slips (section 5) |
-| @MikeCelos | `notification` (009), occupancy in `ticketing` (008), integration and resilience tests (012) **(call)** | |
+| @MikeCelos | `notification` (009), occupancy in `ticketing` (008), integration and resilience tests (012) | |
 
 Why these calls: `Pipeline.md` §4 has backend for @hramos08, frontend for @Paulo71092, requirements
 for @Gmoreira346 and DevOps for @rodrigomanao, and no role yet for @MikeCelos. `core` alone is a full
 stream, so `ticketing` goes to @Gmoreira346, whose ticket rules come straight from the open questions
 Q-01 and Q-02 that the requirements role must settle anyway. @MikeCelos takes the second supporting
 service, `notification`, plus occupancy, which consumes validation events like notification does, and
-the cross-service tests. These are proposals; change them in H2 before anyone starts.
+the cross-service tests. Confirmed by the team on 2026-11-24 (H2).
 
 Change of 2026-11-24, after the first version was merged: the frontend moves from @Paulo71092 to @rodrigomanao, and
 @rodrigomanao's infrastructure work (platform skeleton, production host, monitoring) moves to
 @Paulo71092. CI/CD stays with @rodrigomanao; the deployment pipeline to production (strategy,
-approval gate, promotion, rollback) is read as part of CI/CD **(call)**.
+approval gate, promotion, rollback) is read as part of CI/CD.
 
 ### 1.2 Spec Kit workflow for every feature
 
@@ -182,7 +182,7 @@ Rules that apply to all tasks below:
 | Task | Owner | Due |
 | --- | --- | --- |
 | Ratify the constitution (H1) and confirm ownership (H2) in one team meeting | all | Nov 25 |
-| Merge or close `PL7` and update the specs README status (H3) | @hramos08 **(call)** | Nov 25 |
+| Merge or close `PL7` and update the specs README status (H3) | @hramos08 | Nov 25 |
 | Point every local Spec Kit to `.ai/sdd/specs` (H4) | all | Nov 25 |
 | Run the permission tests of `Pipeline.md` §6 (002 T006) and the failed-deploy exercise (002 T016) | @rodrigomanao | Nov 27 |
 
@@ -194,30 +194,30 @@ Rules that apply to all tasks below:
 | 002 | `ci-cd-pipeline` | @rodrigomanao | RNF-11 to RNF-17 (Milestone 2 baseline) | none | every Dev box, 013 |
 | 003 | `network-and-timetables` | @hramos08 | RF-01, RF-03, RF-04, RF-18 (network) | 001, Q-08 | 004, 009, 010a, 010d |
 | 004 | `disruptions` | @hramos08 | RF-05, RF-06, RF-07, RF-19, RF-20 | 003, Q-04, Q-06, event contracts | 009, 011, 010a |
-| 005 | `accounts-and-access` | @Gmoreira346 **(call)** | RF-15, RNF-11 (access by profile) | Q-05, account owner decision | 006, 009, 010b, 010d |
-| 006 | `ticket-types-and-purchase` | @Gmoreira346 **(call)** | RF-08, RF-09, RF-18 (ticket information), RNF-05, RNF-06 | 005, Q-01, platform skeleton | 007, 010b |
-| 007 | `ticket-validation` | @Gmoreira346 **(call)** | RF-10, RF-11, RF-12, RNF-05 | 006, Q-01, Q-02 | 008, 011 |
-| 008 | `occupancy` | @MikeCelos **(call)** | RF-13, RF-14 | 007 events, 003 trips | 010d |
-| 009 | `subscriptions-and-notifications` | @MikeCelos **(call)** | RF-16, RF-17, RF-20, RNF-03, RNF-05 | 004, 005, Q-03, event contracts | 010c |
+| 005 | `accounts-and-access` | @Gmoreira346 | RF-15, RNF-11 (access by profile) | Q-05, account owner decision | 006, 009, 010b, 010d |
+| 006 | `ticket-types-and-purchase` | @Gmoreira346 | RF-08, RF-09, RF-18 (ticket information), RNF-05, RNF-06 | 005, Q-01, platform skeleton | 007, 010b |
+| 007 | `ticket-validation` | @Gmoreira346 | RF-10, RF-11, RF-12, RNF-05 | 006, Q-01, Q-02 | 008, 011 |
+| 008 | `occupancy` | @MikeCelos | RF-13, RF-14 | 007 events, 003 trips | 010d |
+| 009 | `subscriptions-and-notifications` | @MikeCelos | RF-16, RF-17, RF-20, RNF-03, RNF-05 | 004, 005, Q-03, event contracts | 010c |
 | 010 | `web-passenger-and-staff` | @rodrigomanao | RF-01 to RF-04, RF-07, RF-09, RF-12, RF-14 to RF-16, RF-18, RF-19, RNF-18 | 001, 003 to 009 contracts | final demo |
-| 011 | `history` | @Gmoreira346 **(call)** | RF-21 (candidate), RNF-07 | 004, 007, 009 | final report |
-| 012 | `integration-and-resilience-tests` | @MikeCelos **(call)** | RNF-03 to RNF-06, RNF-09, RNF-10, RNF-12 | features landing | final delivery |
+| 011 | `history` | @Gmoreira346 | RF-21 (candidate), RNF-07 | 004, 007, 009 | final report |
+| 012 | `integration-and-resilience-tests` | @MikeCelos | RNF-03 to RNF-06, RNF-09, RNF-10, RNF-12 | features landing | final delivery |
 | 013 | `production-and-observability` | @rodrigomanao (deployment), @Paulo71092 (infrastructure, monitoring) | RNF-08, RNF-13 to RNF-15, RNF-17 | 002, production infrastructure | final delivery |
 
 ### Critical path and unblockers
 
 The critical path is **U2 + U6 -> 005 -> 006 -> 007 -> 008 / 010b**: `ticketing` and `notification`
-have no code today, and ticket rules (Q-01, Q-02) are still open. These decisions and interim artifacts
+have no code today. The decisions were taken on 2026-11-24 (rows marked done); these interim artifacts
 let people start in parallel and must be delivered first:
 
 | Unblocker | From | To | By |
 | --- | --- | --- | --- |
-| Q-01, Q-02, Q-05 and account ownership proposed in writing, decided at the team meeting | @Gmoreira346 | everyone | Nov 25 |
+| Q-01, Q-02, Q-05 and account ownership decided (done, 2026-11-24) | @Gmoreira346 | everyone | Nov 24 |
 | Event contracts for the five events in `tech-stack.md` | @hramos08, @Gmoreira346 | @MikeCelos | Nov 26 |
 | RabbitMQ and gateway in Compose; `ticketing` and `notification` skeletons building in CI | @Paulo71092 with service owners; CI matrix and deploy by @rodrigomanao | @Gmoreira346, @MikeCelos | Nov 26 |
 | Shared-database schema and credentials decision | @Paulo71092, @hramos08 | every service owner | Nov 26 |
-| Seed network and timetable data (official or demonstration, per Q-08) | @hramos08 | @rodrigomanao, @MikeCelos | Nov 27 |
-| Q-03 notification channel and production infrastructure (U8) decided | @MikeCelos, @Paulo71092 | 009, 013 | Nov 26 |
+| Seed network and timetable data (fictitious, per Q-08) | @hramos08 | @rodrigomanao, @MikeCelos | Nov 27 |
+| Q-03 notification channel and production infrastructure (U8) decided (done, 2026-11-24) | @Gmoreira346 | 009, 013 | Nov 24 |
 
 ## 3. Timeline
 
@@ -225,7 +225,7 @@ Dates are 2026. Today is Tuesday 24 November; there are 17 days to the final del
 
 | Window | Phase | Goal |
 | --- | --- | --- |
-| Nov 24 - 25 | Decide | Housekeeping, constitution, ownership, open questions Q-01 to Q-05 and Q-08 |
+| Nov 24 - 25 | Decide | Done on Nov 24: constitution, ownership, open questions Q-01 to Q-08; housekeeping H3, H4 remain |
 | Nov 25 - 27 | A. Specify and plan | Spec and Plan for 003 to 007 and 009; contracts frozen; platform skeleton running |
 | Nov 27 - Dec 4 | B. Build | Vertical slices: network and disruptions, accounts, purchase, validation, notifications, web pages |
 | Dec 1 | Integration checkpoint | Everything on the development deployment; list what will miss the deadline |
@@ -276,13 +276,13 @@ steps 6 and 7.
 
 | Window | Task | Requirements | Validation to include |
 | --- | --- | --- | --- |
-| Nov 24 - 25 | Housekeeping H1, H2; written proposals for Q-01, Q-02, Q-05 and account ownership for the team meeting | Q-01, 02, 05 | Answers recorded in `Structure.md` with source and date |
-| Nov 25 - 26 | **005 spec/plan:** account creation, profiles, how identity and role reach each service | RF-15, RNF-11 | Contract review by all service owners |
+| Nov 24 | Done: H1, H2, decisions Q-01 to Q-08 and TD-01 to TD-07 | Q-01 to 08 | Recorded in `Structure.md` §4.1 with source and date |
+| Nov 25 - 26 | **005 spec/plan:** account creation and login in `core`, passenger and staff profiles, signed JWT verified by each service (TD-01) | RF-15, RNF-11 | Contract review by all service owners |
 | Nov 26 - 27 | **006 spec/plan:** ticket types, purchase with an idempotency key, events `TicketPurchased` | RF-08, 09, 18 | Duplicate-request result defined in the spec |
 | Nov 27 - Dec 1 | **005 build**, **006 build** | RF-08, 09, 15, 18 | Authorization tests; retry produces one ticket (RNF-05) |
 | Nov 30 - Dec 4 | **007 spec/plan/build:** validity decision, record successful validations, staff consultation, `TicketValidated` | RF-10, 11, 12 | Boundary and concurrency tests; repeated validation recorded once |
 | Dec 2 - 4 | **011 history:** scope of RF-21 decided by the team, then retrieval of the agreed histories | RF-21, RNF-07 | Retrieval tests |
-| Nov 24 - Dec 10 | Evidence and metrics: keep the prompt log complete; compile effort, autonomy, interventions, defects, rework and CI results for the report **(call)** | statement §5 | Every claim backed by a log entry or a run |
+| Nov 24 - Dec 10 | Evidence and metrics: keep the prompt log complete; compile effort, autonomy, interventions, defects, rework and CI results for the report | statement §5 | Every claim backed by a log entry or a run |
 
 ### @Paulo71092 (platform, production infrastructure, monitoring)
 
@@ -290,7 +290,7 @@ steps 6 and 7.
 | --- | --- | --- | --- |
 | Nov 25 - 26 | **U6 platform skeleton:** RabbitMQ and gateway in `infra/dev/compose.yaml`; Spring Boot skeletons for `ticketing` and `notification` with `/health` and Dockerfile, with their owners | RNF-01, 02 | All services healthy locally and on `manao-vm01` |
 | Nov 25 - 26 | **U5 shared-database layout** with @hramos08: schemas per service or one schema, per-service credentials | RNF-11, 16 | Decision recorded in `tech-stack.md` |
-| Nov 25 - 27 | **U8 and 013 spec/plan (infrastructure):** production host, networks, persistent data, backups, monitoring design | RNF-08, 14 | Decision recorded with trade-offs |
+| Nov 25 - 27 | **013 spec/plan (infrastructure):** production host `10.17.0.243`, networks, persistent data, backups, monitoring design | RNF-08, 14 | Decision recorded with trade-offs |
 | Nov 27 - Dec 4 | **013 build (infrastructure):** production host provisioned from versioned configuration, ready for @rodrigomanao's deploy | RNF-14 | Reprovision from the repository works |
 | Dec 1 - 6 | **013 monitoring:** Prometheus, Grafana, Loki; dashboards for HTTP and event processing, on development and production | RNF-08 | A failure is detected and diagnosed from the dashboards |
 | Dec 6 - 10 | Operational evidence for the report: monitoring screenshots, failures diagnosed; help with the video's failure scenarios | RNF-08 | Taken from the real deployment |
@@ -299,7 +299,7 @@ steps 6 and 7.
 
 | Window | Task | Requirements | Validation to include |
 | --- | --- | --- | --- |
-| Nov 24 - 26 | Proposal for Q-03 (channel, delivery confirmation); **009 spec/plan:** subscriptions, preferences, matching affected passengers, idempotent consumers | RF-16, 17, Q-03 | Event contracts reviewed with @hramos08 |
+| Nov 24 - 26 | **009 spec/plan:** subscriptions, preferences, matching affected passengers, in-app inbox (Q-03), idempotent consumers | RF-16, 17 | Event contracts reviewed with @hramos08 |
 | Nov 27 - Dec 2 | **009 build:** subscriptions API, RabbitMQ consumer with processed-event record, notifications on disruptions, then on schedule changes | RF-16, 17, 20 | Redelivery gives one notification; notification down does not affect core (RNF-03) |
 | Nov 30 - Dec 4 | **008 spec/plan/build:** occupancy and capacity per trip from validation events, staff view, passenger rule as decided | RF-13, 14 | Capacity boundary tests; event replay is idempotent |
 | Dec 1 - 7 | **012:** RNF-09 and RNF-10 targets set with the team; component-down, retry and duplicate tests; end-to-end suite with @rodrigomanao | RNF-03 to 06, 09, 10, 12 | Results recorded as evidence, not claims |
@@ -309,7 +309,7 @@ steps 6 and 7.
 
 | Window | Task |
 | --- | --- |
-| Nov 25 | Team meeting: H1, H2, U1 to U3, U5, U8 decided and recorded |
+| Nov 24 | Done: H1, H2, U1 to U3, U5, U8 decided and recorded |
 | Dec 1 | Integration checkpoint on the development deployment |
 | Dec 7 - 10 | Final report sections for your area; team contributions and effort; video recording (passenger flows, component interactions, normal and failure scenarios, proof that it is the deployed version) |
 | Before Dec 11 | Book the defense slot in Inforestudante; self- and peer-evaluation form |
@@ -326,20 +326,18 @@ steps 6 and 7.
   same days (Nov 24 to 27, Dec 1 to 6). Staff pages (010d) are the likely casualty; keep their scope to
   what the staff requirements need. @Paulo71092 has the lightest load after U6 and is the first to help,
   for example with Playwright tests or staff pages.
-- **Decisions gate code:** Q-01, Q-02, Q-03, Q-05 and the account-owner question block four features.
-  Settling them on Nov 25 matters more than any single build task.
+- **Decisions are taken, contracts are next:** with Q-01 to Q-08 answered, the event contracts (U4) and
+  the platform skeleton (U6) are what now gate the build. They must land by Nov 26.
 - **Single points of knowledge:** every feature is reviewed at least once by someone outside its
   stream, so everyone can defend the whole system.
 
 ## 6. Open items
 
-- @MikeCelos has no role yet in `Pipeline.md` §4; the assignment in section 1.1 is a proposal.
-- Production infrastructure (where, who has access, cost) is not decided; 013 cannot start its build
-  before U8. The DEI VM `manao-vm01` is the development environment only, and its allocation expires
-  on 2027-02-01.
-- The statement does not mention payment; whether purchase involves any payment simulation is a team
-  decision for 006.
-- `tech-stack.md` lists email via SMTP and push notifications, while Q-03 is still open; one of them
-  must be corrected.
+- `Pipeline.md` §4 still shows the roles proposed on 2026-11-10; it should be aligned with section 1.1.
+- Production runs on the DEI VM `10.17.0.243`. Its access credentials must stay out of the repository;
+  the deploy will use secrets of a GitHub `production` environment. The development VM `manao-vm01`
+  allocation expires on 2027-02-01.
+- The decisions of 2026-11-24 were chosen for simplicity; any later change follows the constitution
+  (reason, impact, recorded decision).
 - Team availability per week (other courses, exams) is not accounted for; durations are estimates,
   not measured effort.

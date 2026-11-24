@@ -12,7 +12,7 @@ specify init --here --force --non-interactive --integration codex --script ps --
 Copy-Item Documentation/Constituicao.md .specify/memory/constitution.md
 ```
 
-Before planning a feature, check that `.specify/memory/constitution.md` contains the same proposed principles as [`Constituicao.md`](Constituicao.md). The constitution still requires team review and ratification. For a new feature, begin with `$speckit-specify` and review the generated `spec.md`.
+Before planning a feature, check that `.specify/memory/constitution.md` contains the same principles as [`Constituicao.md`](Constituicao.md) (version 1.0.0, ratified on 2026-11-24); copy the file again if it does not. For a new feature, begin with `$speckit-specify` and review the generated `spec.md`.
 
 ## RF-02 Feature
 

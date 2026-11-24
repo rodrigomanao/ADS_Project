@@ -1,7 +1,7 @@
 # Constitution — MetroIsJustABus
 
-**Status:** proposal for team ratification  
-**Version:** 0.1.0 | **Ratified:** pending | **Last amended:** 2026-09-29
+**Status:** ratified by the team  
+**Version:** 1.0.0 | **Ratified:** 2026-11-24 | **Last amended:** 2026-11-24
 
 ## Core Principles
 
@@ -39,7 +39,7 @@ The team records tasks, context given to agents, human intervention, validation,
 
 ## Constraints and Open Decisions
 
-The version 1.0 project statement is the source of requirements. Technical options and team proposals are not presented as statement requirements. Ticketing, occupancy, and notification rules and quantitative targets must be clarified or assumed explicitly, with the risk recorded. This constitution does not prescribe a language, framework, database, or infrastructure provider.
+The version 1.0 project statement is the source of requirements. Technical options and team proposals are not presented as statement requirements. Ticketing, occupancy, and notification rules and quantitative targets must be clarified or assumed explicitly, with the risk recorded; the decisions of 2026-11-24 are in `Structure.md` §4.1. This constitution does not prescribe a language, framework, database, or infrastructure provider.
 
 ## Workflow
 
@@ -53,4 +53,4 @@ The version 1.0 project statement is the source of requirements. Technical optio
 
 ## Governance
 
-The team must review and ratify version 1.0.0. Later changes require a reason, impact on artifacts, and a recorded decision. Conflicts with the project statement are resolved in favor of the statement or referred to the instructors.
+Version 1.0.0 was ratified by the team on 2026-11-24 without changes to the principles of version 0.1.0. Later changes require a reason, impact on artifacts, and a recorded decision. Conflicts with the project statement are resolved in favor of the statement or referred to the instructors.
