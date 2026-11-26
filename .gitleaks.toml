@@ -1,0 +1,25 @@
+# Secret scan configuration (CI job "Secret scan", gitleaks). Keeps all default rules.
+#
+# The only exception covers two known false positives in ONE historical commit, 45ec54a (feature 005):
+#   - SigningKeys.java declared the PEM header and footer strings it parses ("BEGIN/END PRIVATE KEY");
+#   - SigningKeysTest.java used a deliberately invalid, fake PEM to check that such keys are rejected.
+# Neither is a key. Both files were changed afterwards so the literals no longer exist, but the scan of a pull
+# request also reads its earlier commits. The allowlist applies only when BOTH the commit and the file match,
+# so any later commit, and any other file, is scanned with the full default rules.
+# Real keys must never be committed; test keys are generated in memory (TestKeys.java).
+
+[extend]
+useDefault = true
+
+# Rule-level allowlist on the default "private-key" rule (gitleaks >= 8.21 merges it into the default rule).
+[[rules]]
+id = "private-key"
+
+[[rules.allowlists]]
+description = "Fake PEM text in commit 45ec54a (SigningKeys and SigningKeysTest), feature 005"
+condition = "AND"
+commits = ["45ec54aabf25026518ea5c43b428779b9e4b93e2"]
+paths = [
+  '''^Backend/services/core/src/main/java/metro/core/security/SigningKeys\.java$''',
+  '''^Backend/services/core/src/test/java/metro/core/security/SigningKeysTest\.java$''',
+]
