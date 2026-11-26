@@ -466,7 +466,20 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Effect:** Confirmed with `gh pr checks` that every check of PR #67 passed at `1d995f2` (CI run 45853147108), with merge still blocked by the required review. Proposed the next steps (review by @rodrigomanao, merge by the student, Deploy dev check, then the 005 frontend) and drafted messages for each member, for the student to send. Marked T005 `[x]` in `tasks.md` with the CI run as evidence. Not committed by the AI before the student's request.
 
-**Human review and intervention:** The student confirmed the CI result and decides whether and how to send the drafted messages.
+**Human review and intervention:** The student confirmed the CI result and decides whether and how to send the drafted messages. Committed as `bc1b4ee`.
+
+### PR-2026-11-26-08 — Point AI agents to the team plan and the token contract
+
+- **Date used:** 2026-11-26
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI
+- **Context:** `AGENTS.md`; the discussion of whether giving colleagues' LLMs "the whole project context" is enough
+
+**Prompt (normalized):** "If they give the LLMs the whole project context there should be no problem, right?" Then: "Can I tell my colleagues to always ask the LLMs to read Team-Plan.md? How do I see where the secret variables are?" Then: "OK, add the line to AGENTS.md and update the PR."
+
+**Effect:** The agent answered that context helps but does not guarantee consistency (the 005 assumptions were still only in PR #67; agents may skip files, re-decide settled points or repeat the `@EnableMethodSecurity` bug), and explained how to list the `development` environment secrets and variables (`gh secret list` / `gh variable list`; secret values cannot be read back). Added item 4 to "Read before you work" in `AGENTS.md`: read `Team-Plan.md` (§6 assumptions) and `Structure.md` §4.1, and the 005 token contract before touching sign-in, protected endpoints or `core` migrations. Committed and pushed to PR #67, whose description was updated.
+
+**Human review and intervention:** The student asked for the change; colleagues see it in the PR review.
 
 ## Adding a new entry
 
