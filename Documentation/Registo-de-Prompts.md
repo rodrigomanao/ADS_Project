@@ -453,7 +453,20 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Effect:** gitleaks' `private-key` rule flagged two strings in commit `45ec54a`: the PEM header/footer constants that `SigningKeys` parses and a deliberately invalid fake PEM in `SigningKeysTest`. Neither is a key. Fixes: (1) both files now build those strings from parts, so no PEM-like literal remains in the source; (2) a new `.gitleaks.toml` keeps all default rules and adds one allowlist on the `private-key` rule that applies only when **both** the commit is `45ec54a` **and** the file is one of those two, because a PR scan re-reads earlier commits. Checked with gitleaks 8.24.3 locally: the PR range now gives "no leaks found"; without the allowlist the same range gives 2 leaks; a freshly generated real key is still found with the new config; the working tree has no leaks. A first attempt with a global `[[allowlists]]` block had no effect in 8.24.3 and was replaced by the rule-level allowlist. `./mvnw verify`: BUILD SUCCESS, 65 tests, 0 Checkstyle violations.
 
-**Human review and intervention:** The allowlist changes the secret-scan configuration; it should be reviewed by the CI/CD owner (@rodrigomanao) in PR #67.
+**Human review and intervention:** The allowlist changes the secret-scan configuration; it should be reviewed by the CI/CD owner (@rodrigomanao) in PR #67. The student turned Auto-fix off afterwards.
+
+### PR-2026-11-26-07 — CI green on PR #67; next steps and messages to the team
+
+- **Date used:** 2026-11-26
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI
+- **Context:** PR #67 checks and review state; `Team-Plan.md`; the 005 plan's assumed answers
+
+**Prompt (normalized):** "It passed, what now? What should I tell my colleagues?" Then: "Yes, mark it" (T005).
+
+**Effect:** Confirmed with `gh pr checks` that every check of PR #67 passed at `1d995f2` (CI run 45853147108), with merge still blocked by the required review. Proposed the next steps (review by @rodrigomanao, merge by the student, Deploy dev check, then the 005 frontend) and drafted messages for each member, for the student to send. Marked T005 `[x]` in `tasks.md` with the CI run as evidence. Not committed by the AI before the student's request.
+
+**Human review and intervention:** The student confirmed the CI result and decides whether and how to send the drafted messages.
 
 ## Adding a new entry
 
