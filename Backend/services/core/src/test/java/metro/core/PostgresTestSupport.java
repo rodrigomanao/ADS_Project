@@ -21,17 +21,25 @@ public final class PostgresTestSupport {
     private PostgresTestSupport() {
     }
 
+    /**
+     * JDBC URL of the container's default database using 127.0.0.1: on Windows "localhost" may resolve to IPv6
+     * first, and connections to the Docker port then time out before falling back.
+     */
+    public static String jdbcUrl() {
+        return POSTGRES.getJdbcUrl().replace("//localhost:", "//127.0.0.1:");
+    }
+
     /** Creates an empty database, applies core's migrations in schema core and returns a data source on it. */
     public static DataSource migratedDatabase() {
         String name = "test_" + UUID.randomUUID().toString().replace("-", "");
         try (var connection = java.sql.DriverManager.getConnection(
-                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+                jdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
                 var statement = connection.createStatement()) {
             statement.execute("CREATE DATABASE " + name);
         } catch (java.sql.SQLException e) {
             throw new IllegalStateException(e);
         }
-        String url = POSTGRES.getJdbcUrl().replaceFirst("/[^/?]+(\\?|$)", "/" + name + "$1");
+        String url = jdbcUrl().replaceFirst("/[^/?]+(\\?|$)", "/" + name + "$1");
         Flyway.configure()
                 .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
                 .schemas("core")

@@ -403,7 +403,20 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Effect:** Environment: Temurin JDK 21 and Node 26 were installed; Docker Desktop was not running and was started by the agent; the user-level `JAVA_HOME` still points to JDK 8 and was **not** changed (the agent set JDK 21 per command). Baseline `./mvnw verify` on `main`: BUILD SUCCESS, 5 tests. On branch `005-implement-backend` (from `005-assumed-decisions`), implemented T004–T010 in `core`: dependencies (Spring Boot 4 starter names differ from the plan, recorded in T004), datasource and Flyway in schema `core`, migration `V2__create_account.sql` (unique lower-cased email enforced by constraints), `SigningKeys` with fail-fast startup, structured errors with correlation id, stateless RS256 security, `Account` and `AccountRepository` (JdbcClient). Tests use keys generated in memory (no key committed) and PostgreSQL 17 in Testcontainers. First run: compilation error in `ApiErrorHandler` (wrong handler type) and 4 failing tests (test controller not registered in the slice); both fixed. Final `./mvnw verify`: **BUILD SUCCESS, 36 tests, 0 failures, 0 Checkstyle violations**. The build log contains no private key or generated password; the only "password" text is the fake exception message of `ApiErrorHandlerTest`, logged server-side and checked absent from the response. T004 and T006–T010 marked `[x]`; T005 `[~]` because CI has not run it. Not committed or pushed by the AI.
 
-**Human review and intervention:** Pending code review. T007 must not reach `main` without T028 (development secrets).
+**Human review and intervention:** Pending code review. T007 must not reach `main` without T028 (development secrets). Committed as `45ec54a` at the student's request.
+
+### PR-2026-11-26-03 — Implement US1 and US2 backend of feature 005
+
+- **Date used:** 2026-11-26
+- **Text status:** verbatim
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit 1.0.12 skill `speckit-implement`; JDK 21, Docker Desktop 28.4.0
+- **Context:** artifacts of spec 005; the phase 2 code in `Backend/services/core`
+
+**Prompt:** `/speckit-implement US1 and US2 backend only (T011–T013, T016–T019). Stop after, run ./mvnw verify and report.`
+
+**Effect:** Tests first: `RegistrationControllerTest`, `ConcurrentRegistrationTest`, `LoginControllerTest` (Spring Boot + PostgreSQL in Testcontainers) and `StaffSeedTest`. Run before the implementation: login and concurrency tests failed with 404 as expected; the registration context failed for an environmental reason (on Windows, `localhost` connections to the container timed out), fixed by using `127.0.0.1` in the test JDBC URL. Then implemented registration (`RegistrationService`, `AccountController`, BCrypt), the RS256 token (`TokenService`), sign-in and JWKS (`LoginController`) and the staff seed (`StaffSeeder`). Two more fixes after the first green attempt: an ambiguous constructor in `TokenService` (`@Autowired` added) and `CoreApplicationStartupTest`, which assumed an empty `account` table although the Spring tests now share the database (it now checks that the unqualified name resolves to `core.account`). Final `./mvnw verify`: **BUILD SUCCESS, 53 tests, 0 failures, 0 Checkstyle violations**; the build log contains no key, generated password, or test or seeded password. T011–T013 and T016–T019 marked `[x]`. Not committed or pushed by the AI.
+
+**Human review and intervention:** Pending code review.
 
 ## Adding a new entry
 

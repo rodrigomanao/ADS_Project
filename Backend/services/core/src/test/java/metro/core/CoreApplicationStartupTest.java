@@ -19,7 +19,7 @@ class CoreApplicationStartupTest {
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", PostgresTestSupport.POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.url", PostgresTestSupport::jdbcUrl);
         registry.add("spring.datasource.username", PostgresTestSupport.POSTGRES::getUsername);
         registry.add("spring.datasource.password", PostgresTestSupport.POSTGRES::getPassword);
         registry.add("metro.jwt.private-key", TestKeys::privateKeyPem);
@@ -31,7 +31,12 @@ class CoreApplicationStartupTest {
     @Test
     void flywayMigratesSchemaCoreAndConnectionsUseIt() {
         assertThat(jdbc.sql("SELECT current_schema()").query(String.class).single()).isEqualTo("core");
-        assertThat(jdbc.sql("SELECT COUNT(*) FROM account").query(Integer.class).single()).isZero();
+        // Other Spring tests share this database, so the table may hold rows; what matters is that the
+        // unqualified name resolves to core.account.
+        assertThat(jdbc.sql("SELECT to_regclass('account')::text").query(String.class).single())
+                .isEqualTo("account");
+        assertThat(jdbc.sql("SELECT table_schema FROM information_schema.tables WHERE table_name = 'account'")
+                .query(String.class).list()).containsExactly("core");
         assertThat(jdbc.sql("SELECT MAX(version) FROM flyway_schema_history").query(String.class).single())
                 .isEqualTo("2");
     }
