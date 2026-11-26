@@ -4,11 +4,16 @@
 # labelled `metro-dev`.
 #
 # The deploy workflow (.github/workflows/deploy-dev.yml) sets:
-#   IMAGE_TAG        - commit SHA of the images to run (from GHCR)
-#   DEV_DB_PASSWORD  - secret from the GitHub `development` environment
+#   IMAGE_TAG             - commit SHA of the images to run (from GHCR)
+#   DEV_DB_PASSWORD       - secret from the GitHub `development` environment
+#   CORE_JWT_PRIVATE_KEY  - secret: RSA private key (PKCS#8 PEM) core signs access tokens with
+#                           (feature 005, plan P-03); core does not start without it
+#   STAFF_SEED_ACCOUNTS   - secret: staff accounts created at startup, "email:name:password;..."
+#                           (feature 005, plan P-07); may be empty
 #
-# Local use without the pipeline:
-#   IMAGE_TAG=<sha> DEV_DB_PASSWORD=<pwd> docker compose -f infra/dev/compose.yaml up -d
+# Local use without the pipeline (generate your own key; never commit it):
+#   IMAGE_TAG=<sha> DEV_DB_PASSWORD=<pwd> CORE_JWT_PRIVATE_KEY="$(cat key.pem)" \
+#     docker compose -f infra/dev/compose.yaml up -d
 #
 # Only the components that exist today are listed (core, web). Add
 # ticketing and notification here when they have code and a Dockerfile.
@@ -39,11 +44,12 @@ services:
     platform: linux/amd64
     environment:
       PORT: "8080"
-      # The service does not read the database yet (Flyway is disabled);
-      # these variables are already in place for when it does.
+      # core migrates its schema "core" with Flyway at startup (feature 005, TD-02).
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/metro
       SPRING_DATASOURCE_USERNAME: metro
       SPRING_DATASOURCE_PASSWORD: ${DEV_DB_PASSWORD:?set DEV_DB_PASSWORD}
+      CORE_JWT_PRIVATE_KEY: ${CORE_JWT_PRIVATE_KEY:?set CORE_JWT_PRIVATE_KEY}
+      STAFF_SEED_ACCOUNTS: ${STAFF_SEED_ACCOUNTS:-}
     ports:
       - "8080:8080"
     depends_on:

@@ -9,8 +9,10 @@
 #   images were already published (publish-images is a job of the CI workflow).
 # - Runs on the self-hosted runner labelled `metro-dev` (the dev machine, Q-07).
 #   That runner only ever executes code already merged into the protected main.
-# - `environment: development` gates access to DEV_DB_PASSWORD and records the
-#   deployment history (RNF-17 traceability).
+# - `environment: development` gates access to its secrets (DEV_DB_PASSWORD,
+#   CORE_JWT_PRIVATE_KEY, STAFF_SEED_ACCOUNTS; the last two since feature 005)
+#   and records the deployment history (RNF-17 traceability). Secrets reach the
+#   stack only through `env:` and are never echoed.
 # - Least privilege: contents read (checkout) + packages read (pull from GHCR).
 # - Actions pinned by commit SHA; credentials not persisted.
 
@@ -68,6 +70,8 @@ jobs:
         env:
           IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
           DEV_DB_PASSWORD: ${{ secrets.DEV_DB_PASSWORD }}
+          CORE_JWT_PRIVATE_KEY: ${{ secrets.CORE_JWT_PRIVATE_KEY }}
+          STAFF_SEED_ACCOUNTS: ${{ secrets.STAFF_SEED_ACCOUNTS }}
         run: |
           docker compose -f infra/dev/compose.yaml pull
           docker compose -f infra/dev/compose.yaml up -d --remove-orphans
