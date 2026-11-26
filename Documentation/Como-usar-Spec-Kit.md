@@ -12,6 +12,10 @@ specify init --here --force --non-interactive --integration codex --script ps --
 Copy-Item Documentation/Constituicao.md .specify/memory/constitution.md
 ```
 
+**Claude Code:** to use the commands as `/speckit-*` in Claude Code, add the integration once with `uvx --from git+https://github.com/github/spec-kit.git@v1.0.12 specify integration install claude --script ps` (creates `.claude/skills/`, not versioned). Also change the default `specs/` to `.ai/sdd/specs/` in `.claude/skills/speckit-specify/SKILL.md` and in `.specify/templates/plan-template.md` and `tasks-template.md`, so new features are created in the right folder; `specify integration upgrade` or `specify init --force` undo these edits.
+
+**PowerShell execution policy:** Windows may refuse to run the `.ps1` scripts in `.specify/scripts/powershell/` from a normal terminal ("running scripts is disabled on this system"). Run them with `powershell -ExecutionPolicy Bypass -File <script> <arguments>` instead of changing the machine policy.
+
 Before planning a feature, check that `.specify/memory/constitution.md` contains the same principles as [`Constituicao.md`](Constituicao.md) (version 1.0.0, ratified on 2026-11-24); copy the file again if it does not. For a new feature, begin with `$speckit-specify` and review the generated `spec.md`.
 
 ## RF-02 Feature

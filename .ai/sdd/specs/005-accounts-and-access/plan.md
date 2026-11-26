@@ -2,7 +2,8 @@
 
 **Branch**: `005-accounts-and-access` | **Date**: 2026-11-24 | **Spec**: [spec.md](spec.md)
 **Input**: Feature specification from `.ai/sdd/specs/005-accounts-and-access/spec.md`
-**Status**: Draft for review by every service owner (the token contract affects all of them)
+**Status**: Merged in PR #66 (approved by @hramos08); open questions answered by assumption on 2026-11-26;
+token contract version 1 final for implementation (see "Open Questions")
 
 ## Summary
 
@@ -57,20 +58,29 @@ No violations; Complexity Tracking is empty.
 | P-03 | Private key from secret `CORE_JWT_PRIVATE_KEY`; `core` does not start without it | [research.md](research.md#p-03--signing-key-provisioning) |
 | P-04 | BCrypt; password 8 to 72 characters | [research.md](research.md#p-04--password-storage) |
 | P-05 | Spring Security, stateless, bearer tokens | [research.md](research.md#p-05--security-framework-in-core) |
-| P-06 | Token in an `HttpOnly` cookie set by Next.js route handlers (proposal, O-02) | [research.md](research.md#p-06--token-handling-in-the-web-application) |
+| P-06 | Token in an `HttpOnly` cookie set by Next.js route handlers (assumed answer to O-02, 2026-11-26) | [research.md](research.md#p-06--token-handling-in-the-web-application) |
 | P-07 | Staff seed from secret `STAFF_SEED_ACCOUNTS` at startup | [research.md](research.md#p-07--staff-seed-accounts) |
 | P-08 | Only the name is editable | [research.md](research.md#p-08--editable-profile-data) |
 | P-09 | Unique lower-cased email; duplicate -> `409` | [research.md](research.md#p-09--duplicate-registrations) |
 | P-10 | `core.account` via `V2__create_account.sql` in schema `core` | [research.md](research.md#p-10--database-and-migrations) |
 | P-11 | Data access with Spring `JdbcClient`, no JPA | [research.md](research.md#p-11--data-access) |
 
-## Open Questions
+## Open Questions (answered by assumption, 2026-11-26)
 
-| Id | Question | Who | Blocks |
+By 2026-11-26 the other members had not answered O-01 to O-03 and had not started 010 or U6. To keep the
+critical path moving, the feature owner (@Gmoreira346) took the answers below as **assumptions**. They are
+not team agreements: the named members adapt their features to them, or propose a change through a pull
+request that also updates this table (constitution, Governance).
+
+| Id | Question | Assumed answer (2026-11-26) | Who adapts |
 |---|---|---|---|
-| O-01 | `core` has Flyway and the datasource disabled today. Who enables them, with `spring.flyway.schemas=core`, and does `V1` (ordered stops) move to schema `core` too? Proposal: 005 enables them if 001/003 have not yet, coordinated with @hramos08. | @hramos08, @Gmoreira346 | Build of the account table |
-| O-02 | Token handling in the browser (P-06) is a web-wide choice. Does the web foundation (010) adopt the `HttpOnly` cookie and server-side calls? | @rodrigomanao | Web pages of 005 and of every feature |
-| O-03 | Provisioning: add `CORE_JWT_PRIVATE_KEY` and `STAFF_SEED_ACCOUNTS` to the `development` and `production` environments and `METRO_JWT_PUBLIC_KEY` to every service's configuration. Key rotation is out of scope. | @rodrigomanao (CI/CD), @Paulo71092 (infrastructure) | Dev box of 005 |
+| O-01 | Who enables the datasource and Flyway in `core`, and does `V1` move to schema `core`? | **005 enables them** (T005): `spring.flyway.schemas=core`, `spring.flyway.default-schema=core`, datasource from the variables already in `infra/dev/compose.yaml`. `V1` (ordered stops) also runs in schema `core`; it has never been applied in a shared environment, so nothing is lost. | @hramos08 (001, 003): new `core` migrations continue from `V3` |
+| O-02 | Does the web keep the token in an `HttpOnly` cookie handled by server code? | **Yes (P-06).** 005 adds the minimum the pages need: session helpers in `Frontend/apps/web/lib/session.ts`, route handlers in `Frontend/apps/web/app/api/session/`, and the route guard in `Frontend/apps/web/proxy.ts`. | @rodrigomanao (010): moves or wraps these into the web foundation; every page calls services from server code with the session helper |
+| O-03 | Who provisions the keys and the staff seed? | **Development (005):** the feature owner generates a dev RSA key pair outside the repository and creates, in the GitHub `development` environment, the **secrets** `CORE_JWT_PRIVATE_KEY` and `STAFF_SEED_ACCOUNTS` and the **variable** (not secret) `METRO_JWT_PUBLIC_KEY`. T028 passes them through `infra/dev/compose.yaml` and `deploy-dev.yml`. **Production:** the same three names in the `production` environment, created in 013. | @rodrigomanao (deploy workflow review; production in 013), @Paulo71092 (production host), @MikeCelos and @Paulo71092 (`notification`, `ticketing` read `METRO_JWT_PUBLIC_KEY`) |
+
+**Status of the token contract**: PR #66 was approved by @hramos08 only. [contracts/access-token.md](contracts/access-token.md)
+is treated as **version 1, final for implementation**; `ticketing` and `notification` implement it as
+written, and any change needs a new contract version agreed by every consumer.
 
 ## Project Structure
 
@@ -107,6 +117,7 @@ Frontend/apps/web/
 ├── app/account/page.tsx                     # profile (passenger)
 ├── app/api/session/                         # route handlers: sign in, sign out, current user
 ├── proxy.ts                                 # route guard by profile, unless 010 provides it (Next.js 16 name of middleware.ts)
+├── lib/session.ts                           # read the session cookie, call services with the bearer token (O-02)
 └── tests (Vitest, next to the components)
 
 infra/dev/compose.yaml                       # + CORE_JWT_PRIVATE_KEY, STAFF_SEED_ACCOUNTS (from secrets)

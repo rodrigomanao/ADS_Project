@@ -377,6 +377,21 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student answered "Yes, apply" to the proposed fixes. The agent then checked Docker (`docker --version`: 28.4.0) and the Next.js 16 documentation (`middleware` renamed to `proxy`), updated `tasks.md` (T004, T005, T020, T021, T024, T028, T030), `plan.md` (P-11, scope line, `proxy.ts`), `research.md` (P-11) and `contracts/access-token.md` (terminology note), and recorded the verified findings in `review.md`. Not committed by the AI.
 
+### PR-2026-11-26-01 — Check colleagues' activity and re-analyze feature 005
+
+- **Date used:** 2026-11-26
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI 2.x (installed and authenticated by the student); Spec Kit 1.0.12 skill `speckit-analyze` (read-only)
+- **Context:** `git fetch`, `gh pr list`, `gh issue list`, `gh pr view 66`; all artifacts of spec 005; `Team-Plan.md`; `Backend/services`, `Frontend/apps/web` and `infra/dev` on `main`
+
+**Prompt (normalized):** "Check whether my colleagues changed anything in Git." Then: "How do I add the GitHub CLI and the session in the built-in browser?" Then: "It's done. If everything is fine, let's use /speckit-analyze again and see what is missing."
+
+**Effect:** Found no new commits, pull requests or issue updates from other members since 2026-11-24; the only activity was @hramos08's approval of PR #66. Remote branches `PL7`, `MoreiraBranch` and `Helder` had been deleted; `PL7` and `MoreiraBranch` held unmerged commits by the student that still exist locally. The re-analysis (read-only, report in the chat) found no critical issues and no artifact inconsistencies left from the first run, but listed what blocks implementation: open questions O-01 to O-03 unanswered, Plan box not approved by every affected owner, the fail-fast key check (T007) would break the development deploy unless the secrets (T028) land first, and 010 and U6 not started. No artifact was changed.
+
+**Human review and intervention:** The student installed the GitHub CLI and authenticated it; the built-in browser still answered 404 for the private repository.
+
+**Follow-up (same day):** the student answered "Yes, apply. Assume what is needed and what you recommend from their side so that we can do ours; they will adapt their part to this one." On branch `005-assumed-decisions`, the agent recorded assumed answers to O-01 to O-03 in the 005 `plan.md` (005 enables Flyway in `core` with schema `core`; `HttpOnly` cookie with `lib/session.ts`, session route handlers and `proxy.ts` owned by 005 until 010 absorbs them; the 005 owner creates the development secrets and the public-key variable, production in 013) and declared the token contract version 1 final for implementation. It marked T001–T003 done as "recorded, not agreed", required T007 and T028 to land together, updated T021, T024 and T028, the spec and plan status, the specs index, `Team-Plan.md` (005 Spec box ticked, Plan box left open, new section 6 item listing what each owner adapts) and `Como-usar-Spec-Kit.md` (Claude Code integration, PowerShell execution policy), and recorded both analyses in `review.md`. These assumptions are the feature owner's, not team agreements; the other members have not seen them yet. Not committed by the AI.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

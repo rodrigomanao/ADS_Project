@@ -19,3 +19,20 @@ Only findings verified against the artifacts or the environment are recorded her
 | L5 | Low | "sign in" (spec) vs "login" (contract, classes) | Read spec and contract | Terminology note added to `contracts/access-token.md` |
 
 SC-001 (time to register and sign in) had no task; T030 now records the measured time.
+
+## Second analysis — 2026-11-26
+
+**Method**: `/speckit-analyze` again after the merge of PR #66, plus `git fetch` and the GitHub CLI to
+check the other members' work. **Result**: no critical issues and no new inconsistencies between the
+artifacts; the findings are blockers for implementation. The student approved all fixes and asked to assume
+the other members' answers so that 005 can proceed ("they will adapt their part to this one").
+
+| Id | Severity | Finding | Verification | Fix applied |
+|---|---|---|---|---|
+| B1 | High | O-01 to O-03 unanswered; T005 and T028 blocked | No comment, PR or commit from the named members since 2026-11-24 (`gh pr list`, `gh issue list`, `git log`) | Assumed answers recorded in `plan.md`; T001–T003 marked done as "recorded, not agreed" |
+| B2 | High | Plan box needs every affected owner; only @hramos08 approved PR #66 | `gh pr view 66`: one review, APPROVED by @hramos08 | Spec box ticked in `Team-Plan.md`; Plan box left open; token contract declared version 1, final for implementation; owners listed in `Team-Plan.md` §6 |
+| M1 | Medium | T007 makes `core` refuse to start without `CORE_JWT_PRIVATE_KEY`, which the development deploy does not pass yet | `infra/dev/compose.yaml` on `main` has no such variable | T007 and T028 must reach `main` in the same pull request; T028 also creates the secrets and the public-key variable |
+| M2 | Medium | 010 (web foundation) not started; the pages depended on it | `Frontend/apps/web/app` on `main` has only `layout.tsx` and `page.tsx` | Under the assumed O-02, 005 adds `lib/session.ts`, `app/api/session/` and `proxy.ts`; 010 absorbs them later |
+| L1 | Low | U6 (platform skeleton) not started | `Backend/services/ticketing` and `notification` hold only a README | No change in 005: SC-004 already stays "pending 006" (T030) |
+| L2 | Low | Spec status and specs index still said "awaiting review" | Read both files | Status lines updated |
+| L3 | Low | The `.ps1` Spec Kit scripts are blocked by the PowerShell execution policy outside Claude Code | Running `check-prerequisites.ps1` through `powershell -Command` failed with "running scripts is disabled" | `Documentation/Como-usar-Spec-Kit.md` explains `-ExecutionPolicy Bypass` and the Claude Code integration |

@@ -77,7 +77,7 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
 
 #### Accounts and tickets (`core`, `ticketing` + web) — @Gmoreira346
 - **005 accounts-and-access** [@Gmoreira346] | Start after: U2
-  - [ ] Spec  - [ ] Plan  - [ ] Built (accounts, login and JWT in `core`)  - [ ] Built (register, login and profile pages)  - [ ] Dev
+  - [x] Spec (PR #66, reviewed by @hramos08)  - [ ] Plan (merged in PR #66 but approved only by @hramos08; the token contract is final for implementation, see section 6)  - [ ] Built (accounts, login and JWT in `core`)  - [ ] Built (register, login and profile pages)  - [ ] Dev
 - **006 ticket-types-and-purchase** [@Gmoreira346] | Start after: U1, U6, 005 Plan
   - [ ] Spec  - [ ] Plan  - [ ] Built (API and `TicketPurchased`)  - [ ] Built (purchase and "my tickets" pages; staff ticket-type page)  - [ ] Dev
   - No payment simulation: a purchase is confirmed immediately, with an idempotency key (TD-03). Ticket types per Q-01.
@@ -330,6 +330,17 @@ Playwright test of the main flow.
 
 ## 6. Open items
 
+- **Assumptions of 005 that other owners adapt to (2026-11-26).** O-01 to O-03 were not answered, so the
+  005 owner recorded assumed answers in `.ai/sdd/specs/005-accounts-and-access/plan.md`:
+  - @hramos08: 005 enables the datasource and Flyway in `core` (schema `core`, `V1` included); new `core`
+    migrations continue from `V3`.
+  - @rodrigomanao: the web keeps the token in an `HttpOnly` cookie handled by server code; 005 adds
+    `lib/session.ts`, `app/api/session/` and `proxy.ts`, which 010 absorbs. Please review the change to
+    `deploy-dev.yml` that passes the new secrets (005 T028).
+  - @Paulo71092 and @MikeCelos: `ticketing` and `notification` verify tokens as in
+    `contracts/access-token.md` (version 1), with the public key from the `METRO_JWT_PUBLIC_KEY`
+    configuration; production gets the same three names in 013.
+  A change to any of these goes through a pull request that also updates that plan.
 - `Pipeline.md` §4 still shows the roles proposed on 2026-11-10; it should be aligned with section 1.1.
 - Production runs on the DEI VM `10.17.0.243`. Its access credentials must stay out of the repository;
   the deploy will use secrets of a GitHub `production` environment. The development VM `manao-vm01`
