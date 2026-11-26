@@ -377,6 +377,110 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student answered "Yes, apply" to the proposed fixes. The agent then checked Docker (`docker --version`: 28.4.0) and the Next.js 16 documentation (`middleware` renamed to `proxy`), updated `tasks.md` (T004, T005, T020, T021, T024, T028, T030), `plan.md` (P-11, scope line, `proxy.ts`), `research.md` (P-11) and `contracts/access-token.md` (terminology note), and recorded the verified findings in `review.md`. Not committed by the AI.
 
+### PR-2026-11-26-01 — Check colleagues' activity and re-analyze feature 005
+
+- **Date used:** 2026-11-26
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI 2.x (installed and authenticated by the student); Spec Kit 1.0.12 skill `speckit-analyze` (read-only)
+- **Context:** `git fetch`, `gh pr list`, `gh issue list`, `gh pr view 66`; all artifacts of spec 005; `Team-Plan.md`; `Backend/services`, `Frontend/apps/web` and `infra/dev` on `main`
+
+**Prompt (normalized):** "Check whether my colleagues changed anything in Git." Then: "How do I add the GitHub CLI and the session in the built-in browser?" Then: "It's done. If everything is fine, let's use /speckit-analyze again and see what is missing."
+
+**Effect:** Found no new commits, pull requests or issue updates from other members since 2026-11-24; the only activity was @hramos08's approval of PR #66. Remote branches `PL7`, `MoreiraBranch` and `Helder` had been deleted; `PL7` and `MoreiraBranch` held unmerged commits by the student that still exist locally. The re-analysis (read-only, report in the chat) found no critical issues and no artifact inconsistencies left from the first run, but listed what blocks implementation: open questions O-01 to O-03 unanswered, Plan box not approved by every affected owner, the fail-fast key check (T007) would break the development deploy unless the secrets (T028) land first, and 010 and U6 not started. No artifact was changed.
+
+**Human review and intervention:** The student installed the GitHub CLI and authenticated it; the built-in browser still answered 404 for the private repository.
+
+**Follow-up (same day):** the student answered "Yes, apply. Assume what is needed and what you recommend from their side so that we can do ours; they will adapt their part to this one." On branch `005-assumed-decisions`, the agent recorded assumed answers to O-01 to O-03 in the 005 `plan.md` (005 enables Flyway in `core` with schema `core`; `HttpOnly` cookie with `lib/session.ts`, session route handlers and `proxy.ts` owned by 005 until 010 absorbs them; the 005 owner creates the development secrets and the public-key variable, production in 013) and declared the token contract version 1 final for implementation. It marked T001–T003 done as "recorded, not agreed", required T007 and T028 to land together, updated T021, T024 and T028, the spec and plan status, the specs index, `Team-Plan.md` (005 Spec box ticked, Plan box left open, new section 6 item listing what each owner adapts) and `Como-usar-Spec-Kit.md` (Claude Code integration, PowerShell execution policy), and recorded both analyses in `review.md`. These assumptions are the feature owner's, not team agreements; the other members have not seen them yet. Committed locally as `bcba3f9` at the student's request, not pushed.
+
+### PR-2026-11-26-02 — Implement phase 2 of feature 005 (foundation)
+
+- **Date used:** 2026-11-26
+- **Text status:** verbatim (Portuguese request, then the skill arguments)
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit 1.0.12 skill `speckit-implement`; Maven wrapper with Temurin JDK 21.0.13; Docker Desktop 28.4.0 for Testcontainers
+- **Context:** all artifacts of spec 005; `Backend/services/core` (pom, properties, V1 migration, existing tests, `checkstyle.xml`); Spring Boot 4.1.1 dependency management
+
+**Prompt:** "Verifique se as instalações estão bem feitas, se faltar alguma coisa, corriga. Depois disso funcionar: /speckit-implement Phase 2 only (T004–T010). Stop after the phase, run ./mvnw verify and report."
+
+**Effect:** Environment: Temurin JDK 21 and Node 26 were installed; Docker Desktop was not running and was started by the agent; the user-level `JAVA_HOME` still points to JDK 8 and was **not** changed (the agent set JDK 21 per command). Baseline `./mvnw verify` on `main`: BUILD SUCCESS, 5 tests. On branch `005-implement-backend` (from `005-assumed-decisions`), implemented T004–T010 in `core`: dependencies (Spring Boot 4 starter names differ from the plan, recorded in T004), datasource and Flyway in schema `core`, migration `V2__create_account.sql` (unique lower-cased email enforced by constraints), `SigningKeys` with fail-fast startup, structured errors with correlation id, stateless RS256 security, `Account` and `AccountRepository` (JdbcClient). Tests use keys generated in memory (no key committed) and PostgreSQL 17 in Testcontainers. First run: compilation error in `ApiErrorHandler` (wrong handler type) and 4 failing tests (test controller not registered in the slice); both fixed. Final `./mvnw verify`: **BUILD SUCCESS, 36 tests, 0 failures, 0 Checkstyle violations**. The build log contains no private key or generated password; the only "password" text is the fake exception message of `ApiErrorHandlerTest`, logged server-side and checked absent from the response. T004 and T006–T010 marked `[x]`; T005 `[~]` because CI has not run it. Not committed or pushed by the AI.
+
+**Human review and intervention:** Pending code review. T007 must not reach `main` without T028 (development secrets). Committed as `45ec54a` at the student's request.
+
+### PR-2026-11-26-03 — Implement US1 and US2 backend of feature 005
+
+- **Date used:** 2026-11-26
+- **Text status:** verbatim
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit 1.0.12 skill `speckit-implement`; JDK 21, Docker Desktop 28.4.0
+- **Context:** artifacts of spec 005; the phase 2 code in `Backend/services/core`
+
+**Prompt:** `/speckit-implement US1 and US2 backend only (T011–T013, T016–T019). Stop after, run ./mvnw verify and report.`
+
+**Effect:** Tests first: `RegistrationControllerTest`, `ConcurrentRegistrationTest`, `LoginControllerTest` (Spring Boot + PostgreSQL in Testcontainers) and `StaffSeedTest`. Run before the implementation: login and concurrency tests failed with 404 as expected; the registration context failed for an environmental reason (on Windows, `localhost` connections to the container timed out), fixed by using `127.0.0.1` in the test JDBC URL. Then implemented registration (`RegistrationService`, `AccountController`, BCrypt), the RS256 token (`TokenService`), sign-in and JWKS (`LoginController`) and the staff seed (`StaffSeeder`). Two more fixes after the first green attempt: an ambiguous constructor in `TokenService` (`@Autowired` added) and `CoreApplicationStartupTest`, which assumed an empty `account` table although the Spring tests now share the database (it now checks that the unqualified name resolves to `core.account`). Final `./mvnw verify`: **BUILD SUCCESS, 53 tests, 0 failures, 0 Checkstyle violations**; the build log contains no key, generated password, or test or seeded password. T011–T013 and T016–T019 marked `[x]`. Committed as `d5d1085` at the student's request.
+
+**Human review and intervention:** Pending code review.
+
+### PR-2026-11-26-04 — Development secrets and deploy configuration for feature 005 (T028)
+
+- **Date used:** 2026-11-26
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; OpenSSL (Git Bash); GitHub CLI; Docker Desktop 28.4.0
+- **Context:** `.github/workflows/deploy-dev.yml`, `infra/dev/compose.yaml`, `.github/scripts/check-workflows.sh`, task T028
+
+**Prompt (normalized):** "What if I did T028? How would you recommend doing it?" After the agent's step-by-step answer: "Do everything yourself."
+
+**Effect:** With the student's explicit authorization, the agent generated a 2048-bit RSA key pair outside the repository and created, in the GitHub `development` environment, the secrets `CORE_JWT_PRIVATE_KEY` and `STAFF_SEED_ACCOUNTS` (one staff account, `staff@metro.test`, random password) and the variable `METRO_JWT_PUBLIC_KEY`; the local private key and seed file were deleted afterwards, and the staff password was handed to the student outside the repository. `infra/dev/compose.yaml` now passes `CORE_JWT_PRIVATE_KEY` (required) and `STAFF_SEED_ACCOUNTS` (optional) to `core`; `deploy-dev.yml` passes both secrets in the "Start the development stack" step. Checks run: Workflow guard (all 2 workflow files follow the rules), `docker compose config` (valid; fails as intended without the key), and a local run of the stack built from this branch with a separate throw-away key: all three containers healthy, core UP in 10 s, Flyway applied V1 and V2 in schema `core`, staff seeded, login returned a STAFF token, registration `201` then `409` for the same email in upper case, `401` without a token, web `200`, and no password, key or generated password in the core logs. The test stack, its volume and images were removed. T028 marked `[~]`: the Deploy dev run on the VM has not happened yet. No secret value is recorded in this log or in the repository. Not committed or pushed by the AI.
+
+**Human review and intervention:** The student authorized creating the secrets. The deploy workflow change still needs @rodrigomanao's review (CI/CD owner). Committed as `cdd8792` at the student's request.
+
+### PR-2026-11-26-05 — Implement US3 and US4 backend of feature 005
+
+- **Date used:** 2026-11-26
+- **Text status:** verbatim
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit 1.0.12 skill `speckit-implement`; JDK 21, Docker Desktop 28.4.0
+- **Context:** artifacts of spec 005; the `core` code of phase 2, US1 and US2
+
+**Prompt:** `/speckit-implement US3 and US4 backend only (T022, T023, T025, T026). Stop after, run ./mvnw verify and report.`
+
+**Effect:** Tests first: `AccessRuleTest` (test-only passenger and staff operations), `OfflineVerificationTest` and `OwnAccountControllerTest`. Run before the implementation, they exposed a **real defect in T009**: a passenger token reached a staff-only operation (200 instead of 403) because method security was not enabled. Fixed with `@EnableMethodSecurity`, plus an `AccessDeniedException` handler so the denial is a `403 FORBIDDEN` body and not a 500 from the generic handler. Implemented `GET /api/v1/accounts/me` (any signed-in profile) and `PATCH /api/v1/accounts/me` (passengers only, name trimmed), and made `SecurityConfig.jwtDecoderFor(RSAPublicKey)` and `profileConverter()` public for other services; `contracts/access-token.md` §2 now points to them. One test assertion was relaxed after the first run: Spring Security 7 adds a `FACTOR_BEARER` authority to every bearer token, so the test checks for `ROLE_STAFF` instead of the exact list. Final `./mvnw verify`: **BUILD SUCCESS, 65 tests, 0 failures, 0 Checkstyle violations**; no key or password in the build log. T022, T023, T025 and T026 marked `[x]`. Committed as `9f7af97`, pushed and opened as PR #67 at the student's request ("Commit, push e PR"); the student then turned on Auto-fix for the PR.
+
+**Human review and intervention:** Pending code review.
+
+### PR-2026-11-26-06 — Auto-fix: Secret scan false positive on PR #67
+
+- **Date used:** 2026-11-26
+- **Text status:** event from the desktop app's Auto-fix monitor (no new prompt); the student's standing authorization is "Sim, liga" (turn on Auto-fix)
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI; gitleaks 8.24.3 in Docker (same version as CI)
+- **Context:** CI run 45852112455 of PR #67: "Secret scan" and therefore "CI gate" failed; build, tests (Backend core), images and Workflow guard passed
+
+**Effect:** gitleaks' `private-key` rule flagged two strings in commit `45ec54a`: the PEM header/footer constants that `SigningKeys` parses and a deliberately invalid fake PEM in `SigningKeysTest`. Neither is a key. Fixes: (1) both files now build those strings from parts, so no PEM-like literal remains in the source; (2) a new `.gitleaks.toml` keeps all default rules and adds one allowlist on the `private-key` rule that applies only when **both** the commit is `45ec54a` **and** the file is one of those two, because a PR scan re-reads earlier commits. Checked with gitleaks 8.24.3 locally: the PR range now gives "no leaks found"; without the allowlist the same range gives 2 leaks; a freshly generated real key is still found with the new config; the working tree has no leaks. A first attempt with a global `[[allowlists]]` block had no effect in 8.24.3 and was replaced by the rule-level allowlist. `./mvnw verify`: BUILD SUCCESS, 65 tests, 0 Checkstyle violations.
+
+**Human review and intervention:** The allowlist changes the secret-scan configuration; it should be reviewed by the CI/CD owner (@rodrigomanao) in PR #67. The student turned Auto-fix off afterwards.
+
+### PR-2026-11-26-07 — CI green on PR #67; next steps and messages to the team
+
+- **Date used:** 2026-11-26
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI
+- **Context:** PR #67 checks and review state; `Team-Plan.md`; the 005 plan's assumed answers
+
+**Prompt (normalized):** "It passed, what now? What should I tell my colleagues?" Then: "Yes, mark it" (T005).
+
+**Effect:** Confirmed with `gh pr checks` that every check of PR #67 passed at `1d995f2` (CI run 45853147108), with merge still blocked by the required review. Proposed the next steps (review by @rodrigomanao, merge by the student, Deploy dev check, then the 005 frontend) and drafted messages for each member, for the student to send. Marked T005 `[x]` in `tasks.md` with the CI run as evidence. Not committed by the AI before the student's request.
+
+**Human review and intervention:** The student confirmed the CI result and decides whether and how to send the drafted messages. Committed as `bc1b4ee`.
+
+### PR-2026-11-26-08 — Point AI agents to the team plan and the token contract
+
+- **Date used:** 2026-11-26
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI
+- **Context:** `AGENTS.md`; the discussion of whether giving colleagues' LLMs "the whole project context" is enough
+
+**Prompt (normalized):** "If they give the LLMs the whole project context there should be no problem, right?" Then: "Can I tell my colleagues to always ask the LLMs to read Team-Plan.md? How do I see where the secret variables are?" Then: "OK, add the line to AGENTS.md and update the PR."
+
+**Effect:** The agent answered that context helps but does not guarantee consistency (the 005 assumptions were still only in PR #67; agents may skip files, re-decide settled points or repeat the `@EnableMethodSecurity` bug), and explained how to list the `development` environment secrets and variables (`gh secret list` / `gh variable list`; secret values cannot be read back). Added item 4 to "Read before you work" in `AGENTS.md`: read `Team-Plan.md` (§6 assumptions) and `Structure.md` §4.1, and the 005 token contract before touching sign-in, protected endpoints or `core` migrations. Committed and pushed to PR #67, whose description was updated.
+
+**Human review and intervention:** The student asked for the change; colleagues see it in the PR review.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

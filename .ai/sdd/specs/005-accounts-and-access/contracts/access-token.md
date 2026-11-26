@@ -39,7 +39,12 @@ The token carries no name, email or password. Header: `{"alg":"RS256","typ":"JWT
 5. For passenger-owned data, compare the resource owner with `sub`; if they differ, answer `403` (FR-009).
 
 In Spring Boot this is `spring-boot-starter-oauth2-resource-server` with a `NimbusJwtDecoder` built from the
-configured public key and validators for `iss`, `aud` and `exp`.
+configured public key and validators for `iss`, `aud` and `exp`. `core` implements it in
+`metro.core.security.SecurityConfig` (`jwtDecoderFor(RSAPublicKey)`, `profileConverter()`);
+`OfflineVerificationTest` shows how to read `METRO_JWT_PUBLIC_KEY` and verify a token without calling `core`.
+Declare each operation's rule with `@PreAuthorize("hasRole('PASSENGER')")` or `hasRole('STAFF')` and enable it
+with `@EnableMethodSecurity`; map `AccessDeniedException` to the `403 FORBIDDEN` body. Spring Security 7 also
+adds a `FACTOR_BEARER` authority to every bearer token, so check roles, not the exact list of authorities.
 
 ## 3. Access rule per operation
 

@@ -1,0 +1,78 @@
+package metro.core.security;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/**
+ * Turns exceptions into the structured error body (contracts/access-token.md, section 4). Messages are fixed per
+ * code, so passwords, tokens and stack traces never reach the client (FR-012).
+ */
+@RestControllerAdvice
+public class ApiErrorHandler {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ApiErrorHandler.class);
+
+    @ExceptionHandler(ApiException.class)
+    ResponseEntity<ApiError> handleApi(ApiException exception, HttpServletRequest request) {
+        return respond(exception.code(), request);
+    }
+
+    /** A valid token whose profile may not run this operation (@PreAuthorize); must not fall into the 500 handler. */
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<ApiError> handleForbidden(HttpServletRequest request) {
+        return respond(ErrorCode.FORBIDDEN, request);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<ApiError> handleUnauthenticated(HttpServletRequest request) {
+        return respond(ErrorCode.UNAUTHENTICATED, request);
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ResponseEntity<ApiError> handleInvalidFields(MethodArgumentNotValidException exception,
+            HttpServletRequest request) {
+        List<ApiError.FieldMessage> fields = exception.getBindingResult().getFieldErrors().stream()
+                .map(error -> new ApiError.FieldMessage(error.getField(), error.getDefaultMessage()))
+                .toList();
+        ErrorCode code = ErrorCode.VALIDATION_FAILED;
+        return ResponseEntity.status(code.status())
+                .body(new ApiError(code.name(), code.defaultMessage(), CorrelationIdFilter.of(request), fields));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<ApiError> handleUnreadableBody(HttpServletRequest request) {
+        return respond(ErrorCode.VALIDATION_FAILED, request);
+    }
+
+    /**
+     * Framework errors that carry their own status (for example 404 no handler, 405 wrong method) keep it, with
+     * the structured body; anything else is an unexpected error.
+     */
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ApiError> handleOther(Exception exception, HttpServletRequest request) {
+        if (exception instanceof ErrorResponse framework) {
+            HttpStatusCode status = framework.getStatusCode();
+            String code = status.toString().replaceFirst("^\\d+\\s*", "").replace(' ', '_');
+            String title = framework.getBody().getTitle();
+            return ResponseEntity.status(status)
+                    .body(new ApiError(code, title != null ? title : code, CorrelationIdFilter.of(request), null));
+        }
+        LOG.error("Unexpected error, correlation id {}", CorrelationIdFilter.of(request), exception);
+        return respond(ErrorCode.INTERNAL_ERROR, request);
+    }
+
+    private static ResponseEntity<ApiError> respond(ErrorCode code, HttpServletRequest request) {
+        return ResponseEntity.status(code.status()).body(ApiError.of(code, CorrelationIdFilter.of(request)));
+    }
+}

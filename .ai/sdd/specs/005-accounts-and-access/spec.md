@@ -2,7 +2,7 @@
 
 **Feature Branch**: `005-accounts-and-access`
 **Created**: 2026-11-24
-**Status**: Draft for team review
+**Status**: Reviewed (PR #66, approved by @hramos08, merged 2026-11-24)
 **Input**: User description: "Feature 005 accounts-and-access. Passengers create an account and log in (RF-15); staff log in with accounts created by seed data, not by self-registration. Two profiles, passenger and staff; every staff member may perform every operations task (Q-05). Access to every operation is controlled by profile, and each service checks identity and authorization itself (RNF-11; conventions.md). Includes the web pages for register, login and profile (passenger area) and staff login. Follow the decisions recorded in Documentation/Structure.md section 4.1 (Q-05, TD-01) and the steering files; do not invent business rules."
 
 ## Scope and Source

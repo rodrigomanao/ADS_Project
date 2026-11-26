@@ -11,6 +11,10 @@ Read it first, then read the files it points to before changing anything.
    `plan.md` (design), `tasks.md`, and `review.md` / `validation.md` when they exist.
 3. Requirement identifiers (`RF-xx`, `RNF-xx`, `Q-xx`) in `Documentation/Structure.md`. The official project
    statement is `Documentation/Automated_Software_Development_Project_Complete.v1.0.pdf`.
+4. Who owns what and the cross-feature decisions: `Documentation/Team-Plan.md` (section 6 lists assumptions other
+   features must follow) and the team decisions in `Documentation/Structure.md` section 4.1. Before touching sign-in,
+   protected endpoints or `core` migrations, also read
+   `.ai/sdd/specs/005-accounts-and-access/contracts/access-token.md`.
 
 ## Rules
 
