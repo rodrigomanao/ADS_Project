@@ -1,9 +1,11 @@
 package metro.core.security;
 
+import java.security.interfaces.RSAPublicKey;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
@@ -25,8 +27,13 @@ import org.springframework.security.web.access.AccessDeniedHandler;
  * Stateless security of core (feature 005, plan P-05): every protected request carries an RS256 bearer token,
  * verified locally with the public key, as described in contracts/access-token.md. The other services verify
  * tokens the same way with the key from {@code METRO_JWT_PUBLIC_KEY}.
+ *
+ * <p>The access rule of each operation (contracts/access-token.md, section 3) is declared on the controller method:
+ * {@code @PreAuthorize("hasRole('PASSENGER')")} for {@code passenger}, {@code hasRole('STAFF')} for {@code staff};
+ * {@code signed-in} operations only need a valid token, which the filter chain already requires.
  */
 @Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity
 public class SecurityConfig {
 
     /** Token issuer and audience, see contracts/access-token.md, section 1. */
@@ -66,7 +73,15 @@ public class SecurityConfig {
     /** Verifies signature (RS256 only), issuer, audience and expiry with the default 60 s clock skew. */
     @Bean
     JwtDecoder jwtDecoder(SigningKeys keys) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(keys.publicKey())
+        return jwtDecoderFor(keys.publicKey());
+    }
+
+    /**
+     * The token decoder every service builds from the public key alone, without calling core (TD-01, FR-008).
+     * ticketing and notification use the key from {@code METRO_JWT_PUBLIC_KEY}.
+     */
+    public static JwtDecoder jwtDecoderFor(RSAPublicKey publicKey) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(publicKey)
                 .signatureAlgorithm(SignatureAlgorithm.RS256)
                 .build();
         OAuth2TokenValidator<Jwt> audience = new JwtClaimValidator<List<String>>(
@@ -77,7 +92,7 @@ public class SecurityConfig {
     }
 
     /** Maps the profile claim to ROLE_PASSENGER or ROLE_STAFF. */
-    static JwtAuthenticationConverter profileConverter() {
+    public static JwtAuthenticationConverter profileConverter() {
         JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
         authorities.setAuthoritiesClaimName(PROFILE_CLAIM);
         authorities.setAuthorityPrefix("ROLE_");

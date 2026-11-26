@@ -429,7 +429,20 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Effect:** With the student's explicit authorization, the agent generated a 2048-bit RSA key pair outside the repository and created, in the GitHub `development` environment, the secrets `CORE_JWT_PRIVATE_KEY` and `STAFF_SEED_ACCOUNTS` (one staff account, `staff@metro.test`, random password) and the variable `METRO_JWT_PUBLIC_KEY`; the local private key and seed file were deleted afterwards, and the staff password was handed to the student outside the repository. `infra/dev/compose.yaml` now passes `CORE_JWT_PRIVATE_KEY` (required) and `STAFF_SEED_ACCOUNTS` (optional) to `core`; `deploy-dev.yml` passes both secrets in the "Start the development stack" step. Checks run: Workflow guard (all 2 workflow files follow the rules), `docker compose config` (valid; fails as intended without the key), and a local run of the stack built from this branch with a separate throw-away key: all three containers healthy, core UP in 10 s, Flyway applied V1 and V2 in schema `core`, staff seeded, login returned a STAFF token, registration `201` then `409` for the same email in upper case, `401` without a token, web `200`, and no password, key or generated password in the core logs. The test stack, its volume and images were removed. T028 marked `[~]`: the Deploy dev run on the VM has not happened yet. No secret value is recorded in this log or in the repository. Not committed or pushed by the AI.
 
-**Human review and intervention:** The student authorized creating the secrets. The deploy workflow change still needs @rodrigomanao's review (CI/CD owner).
+**Human review and intervention:** The student authorized creating the secrets. The deploy workflow change still needs @rodrigomanao's review (CI/CD owner). Committed as `cdd8792` at the student's request.
+
+### PR-2026-11-26-05 — Implement US3 and US4 backend of feature 005
+
+- **Date used:** 2026-11-26
+- **Text status:** verbatim
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit 1.0.12 skill `speckit-implement`; JDK 21, Docker Desktop 28.4.0
+- **Context:** artifacts of spec 005; the `core` code of phase 2, US1 and US2
+
+**Prompt:** `/speckit-implement US3 and US4 backend only (T022, T023, T025, T026). Stop after, run ./mvnw verify and report.`
+
+**Effect:** Tests first: `AccessRuleTest` (test-only passenger and staff operations), `OfflineVerificationTest` and `OwnAccountControllerTest`. Run before the implementation, they exposed a **real defect in T009**: a passenger token reached a staff-only operation (200 instead of 403) because method security was not enabled. Fixed with `@EnableMethodSecurity`, plus an `AccessDeniedException` handler so the denial is a `403 FORBIDDEN` body and not a 500 from the generic handler. Implemented `GET /api/v1/accounts/me` (any signed-in profile) and `PATCH /api/v1/accounts/me` (passengers only, name trimmed), and made `SecurityConfig.jwtDecoderFor(RSAPublicKey)` and `profileConverter()` public for other services; `contracts/access-token.md` §2 now points to them. One test assertion was relaxed after the first run: Spring Security 7 adds a `FACTOR_BEARER` authority to every bearer token, so the test checks for `ROLE_STAFF` instead of the exact list. Final `./mvnw verify`: **BUILD SUCCESS, 65 tests, 0 failures, 0 Checkstyle violations**; no key or password in the build log. T022, T023, T025 and T026 marked `[x]`. Not committed or pushed by the AI.
+
+**Human review and intervention:** Pending code review.
 
 ## Adding a new entry
 

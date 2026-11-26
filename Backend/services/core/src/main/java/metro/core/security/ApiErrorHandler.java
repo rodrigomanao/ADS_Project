@@ -7,6 +7,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -24,6 +26,17 @@ public class ApiErrorHandler {
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiError> handleApi(ApiException exception, HttpServletRequest request) {
         return respond(exception.code(), request);
+    }
+
+    /** A valid token whose profile may not run this operation (@PreAuthorize); must not fall into the 500 handler. */
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<ApiError> handleForbidden(HttpServletRequest request) {
+        return respond(ErrorCode.FORBIDDEN, request);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<ApiError> handleUnauthenticated(HttpServletRequest request) {
+        return respond(ErrorCode.UNAUTHENTICATED, request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
