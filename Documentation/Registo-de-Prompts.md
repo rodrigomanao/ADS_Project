@@ -504,7 +504,9 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Effect:** Removed `infra/bluegreen/` and `.github/scripts/deploy-bluegreen.sh`; added `.github/scripts/deploy.sh` (recreate with `docker compose up --wait`, port checks, automatic return to the previous version, manual rollback, state in `~/metro-state/<env>/`). Both VMs now use `infra/dev/compose.yaml` as projects `metro-dev` / `metro-prod` (header updated; services unchanged from `main`). `deploy.yml` and `rollback.yml` call the new script; promotion, approval and secrets unchanged. Rewrote `Pipeline.md` section 11 and D-07 in spec 002 (`plan.md`, `tasks.md`). ShellCheck clean; Docker test double: first deploy, update, failed deploy with automatic return, rollback, rollback again; workflow guard passes. Nothing committed, pushed or run on the VMs.
 
-**Human review and intervention:** The student decided the strategy. Still to do by the student: the `production` environment and secrets, review and merge, first deployments and the failure demonstration (T022–T024).
+**Follow-up (2026-11-28):** while configuring the `production` environment the student found no *Required reviewers* option; the AI confirmed in the GitHub documentation that environment required reviewers are only available in public repositories on GitHub Free/Pro/Team. The student decided that the pull-request review is the only approval and production follows a healthy development deployment automatically (continuous deployment). The AI updated the comments of `deploy.yml` and `rollback.yml`, `Pipeline.md` section 11 and D-07/T021/T022 in spec 002; no workflow logic changed.
+
+**Human review and intervention:** The student decided the strategy and the approval model. Still to do by the student: the `production` environment and secrets, review and merge, first deployments and the failure demonstration (T022–T024).
 
 ## Adding a new entry
 

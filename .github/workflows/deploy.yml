@@ -1,5 +1,5 @@
-# Deploy (Milestone 3): automatic deployment to development, then, after a
-# manual approval, to production. Both jobs deploy the SAME commit and the SAME
+# Deploy (Milestone 3): continuous deployment to development and then, if the
+# development deployment is healthy, to production. Both jobs deploy the SAME commit and the SAME
 # images (built once by CI, tagged with the commit SHA).
 #
 # Security notes (PL8):
@@ -14,10 +14,12 @@
 # - `environment:` gates each environment's secrets (DEV_DB_PASSWORD or
 #   PROD_DB_PASSWORD; CORE_JWT_PRIVATE_KEY and STAFF_SEED_ACCOUNTS, which
 #   feature 005 added, with their own values in each environment), restricts
-#   them to main and records the deployment history (RNF-17). The `production`
-#   environment requires a reviewer's approval, so a person decides when a
-#   version reaches production. Secrets reach the stack only through `env:`
-#   and are never echoed.
+#   them to main and records the deployment history (RNF-17). The human
+#   approval is the pull-request review required by the ruleset on main; there
+#   is no second approval before production (environment required reviewers
+#   are not available for private repositories on our GitHub plan). Production
+#   is only reached if the development deployment passed its checks. Secrets
+#   reach the stack only through `env:` and are never echoed.
 # - Least privilege: contents read (checkout) + packages read (pull from GHCR).
 # - Actions pinned by commit SHA; credentials not persisted.
 # - The deployment logic (recreate, automatic return to the previous version

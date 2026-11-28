@@ -46,8 +46,8 @@ Format: `- [ ] T### [US#] Action in path — completion condition`.
 ## Milestone 3: automatic deployment and production (decision D-07)
 
 - [x] T020 (2026-11-24; simplified 2026-11-28) Write `.github/scripts/deploy.sh` with `deploy` (recreate, automatic return to the previous version) and `rollback`, using `infra/dev/compose.yaml` on both VMs. Tested with a Docker test double; ShellCheck clean. The first version was blue/green (`infra/bluegreen/`), removed for simplicity. [RNF-13, RNF-15]
-- [x] T021 (2026-11-24) Replace `deploy-dev.yml` by `deploy.yml` (jobs `dev` and `prod`, same commit, `production` environment with approval) and add `rollback.yml`; the Workflow guard allows `workflow_run` only in `deploy.yml`. [RNF-14, RNF-17]
-- [ ] T022 Install Docker and the runner `metro-prod` on the production VM; create the `production` environment (required reviewers, branch `main`, secrets `PROD_DB_PASSWORD`, `CORE_JWT_PRIVATE_KEY`, `STAFF_SEED_ACCOUNTS`). Docker and the runner done 2026-11-27.
+- [x] T021 (2026-11-24) Replace `deploy-dev.yml` by `deploy.yml` (jobs `dev` and `prod`, same commit, `production` environment; production after a healthy dev deployment, no second approval) and add `rollback.yml`; the Workflow guard allows `workflow_run` only in `deploy.yml`. [RNF-14, RNF-17]
+- [ ] T022 Install Docker and the runner `metro-prod` on the production VM; create the `production` environment (branch `main`, secrets `PROD_DB_PASSWORD`, `CORE_JWT_PRIVATE_KEY`, `STAFF_SEED_ACCOUNTS`). Docker and the runner done 2026-11-27; environment, branch rule and secrets done 2026-11-28 (required reviewers not available for private repositories on our plan, see D-07).
 - [ ] T023 Run the first deployment on both VMs and record the evidence (run numbers, `docker ps`, `~/metro-state/<env>/current_tag`).
 - [ ] T024 Demonstrate recovery: deploy a version whose `/health` fails (expect: the job fails and the previous version is running again), then run the Rollback workflow on a healthy deployment. [RNF-15]
 

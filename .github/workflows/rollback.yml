@@ -5,7 +5,7 @@
 # Security notes (PL8): `workflow_dispatch` can only be started by people with
 # write access; the only input is a fixed choice (dev|prod), used as a runner
 # label and environment name, never inside shell code. It runs only from main,
-# and the `production` environment still asks for approval.
+# and the `production` environment still limits it to main and its secrets.
 
 name: Rollback
 
