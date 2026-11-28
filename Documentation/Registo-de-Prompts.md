@@ -595,6 +595,32 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student decides the order of the remaining steps.
 
+### PR-2026-11-28-09 — Web pull request and T029 log check
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI; JDK 21, Docker 28.4.0
+- **Context:** branch `005-web-pages`; T029 in `tasks.md`; `core` tests
+
+**Prompt (normalized):** "Yes, the pull request and T029."
+
+**Effect:** Pushed `005-web-pages` and opened PR #70 (the 005 web pages; the description lists the decisions to review and asks @rodrigomanao for `CORE_API_URL` in `infra/dev/compose.yaml`, which the PR does not change). T029: ran `./mvnw verify` in `Backend/services/core` (BUILD SUCCESS, 65 tests) and searched the build log and the Surefire reports for the seven literal test passwords, JWT-shaped strings, private-key PEM headers and BCrypt hashes. One match: `ApiErrorHandler` logs unexpected exceptions with their message, so the deliberate test exception text "database password secret-password rejected" is written to the log. T029 left `[ ]` with the result recorded; no code changed yet.
+
+**Human review and intervention:** The student chooses how to fix the error log.
+
+### PR-2026-11-28-10 — Unexpected errors logged without messages (T029 fix)
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker 28.4.0
+- **Context:** the T029 finding in PR-2026-11-28-09; `ApiErrorHandler`, `ApiErrorHandlerTest`
+
+**Prompt (normalized):** the agent offered two fixes (keep the stack trace without messages, or log only the type and the correlation id); the student chose "Without the message, with the stack trace."
+
+**Effect:** Test first: `ApiErrorHandlerTest.unexpectedErrorIsLoggedWithoutExceptionMessages` captures the log (Spring Boot `OutputCaptureExtension`) of a request whose exception and cause both contain a password, and requires the exception types, `Caused by:`, the failing frame and the correlation id, but not the password; the test endpoint now also throws with a cause. It failed against the old handler. `ApiErrorHandler.withoutMessages` now writes the exception chain as class names and stack frames only. A full `./mvnw verify` once failed in `LoginControllerTest` (Testcontainers PostgreSQL port refused the connection; unrelated to the change); the next full run, unchanged, gave BUILD SUCCESS with 66 tests and 0 Checkstyle violations. The T029 search over the build log and Surefire reports then found zero matches. T029 marked `[x]`. Committed and pushed to PR #70 at the student's request.
+
+**Human review and intervention:** The student chose the fix; code review in PR #70.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
