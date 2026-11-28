@@ -558,6 +558,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** Tests run by the student; result reported by the student. Then, at the student's request ("Sim, commit e push"), the work of PR-2026-11-28-03 to -05 was committed in one commit and pushed on branch `005-web-pages`; no pull request opened yet (T024 and T027 still to do).
 
+### PR-2026-11-28-06 — 005 route guard by profile (T024)
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow
+- **Context:** T024 in `tasks.md`; Next.js 16 `proxy.js` documentation in `node_modules/next/dist/docs`; `lib/session.ts`
+
+**Prompt (normalized):** the agent asked whether the web should only read the profile from the session cookie or also verify the token's signature (which would need `METRO_JWT_PUBLIC_KEY` in `web` and a change to `infra/dev/compose.yaml`). The student answered: "Only read the profile."
+
+**Effect:** Tests first: `tests/proxy.test.ts` (6 tests) failed before `proxy.ts` existed. Added `Frontend/apps/web/proxy.ts`: guards `/account` (passenger) and `/staff` (staff); no session -> `/login`; expired or malformed cookie -> `/api/session/expired`; wrong profile -> the user's own area. Choice by the agent, open for review: staff who open `/account` are sent to `/staff` (the spec only forbids passengers from opening staff pages). `npm run lint`, `npm run typecheck`, `npm test` (4 files, 19 tests) and `npm run build` pass. T024 marked `[x]`. Not tried in a browser.
+
+**Human review and intervention:** The student chose not to verify the signature in the web and approved the phase ("Approved, commit and continue, don't forget to use Spec Kit"); committed on branch `005-web-pages` at the student's request.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
