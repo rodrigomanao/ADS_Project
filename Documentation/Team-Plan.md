@@ -77,7 +77,7 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
 
 #### Accounts and tickets (`core`, `ticketing` + web) — @Gmoreira346
 - **005 accounts-and-access** [@Gmoreira346] | Start after: U2
-  - [x] Spec (PR #66, reviewed by @hramos08)  - [ ] Plan (merged in PR #66 but approved only by @hramos08; the token contract is final for implementation, see section 6)  - [ ] Built (accounts, login and JWT in `core`)  - [ ] Built (register, login and profile pages)  - [ ] Dev
+  - [x] Spec (PR #66, reviewed by @hramos08)  - [ ] Plan (merged in PR #66 but approved only by @hramos08; the token contract is final for implementation, see section 6)  - [x] Built (accounts, login and JWT in `core`) (PR #67; Deploy dev run 45866910507)  - [ ] Built (register, login and profile pages)  - [ ] Dev
 - **006 ticket-types-and-purchase** [@Gmoreira346] | Start after: U1, U6, 005 Plan
   - [ ] Spec  - [ ] Plan  - [ ] Built (API and `TicketPurchased`)  - [ ] Built (purchase and "my tickets" pages; staff ticket-type page)  - [ ] Dev
   - No payment simulation: a purchase is confirmed immediately, with an idempotency key (TD-03). Ticket types per Q-01.
