@@ -1,0 +1,129 @@
+# Deploy (Milestone 3): automatic deployment to development, then, after a
+# manual approval, to production. Both jobs deploy the SAME commit and the SAME
+# images (built once by CI, tagged with the commit SHA).
+#
+# Security notes (PL8):
+# - Trigger is `workflow_run` of the CI workflow, restricted to successful CI runs
+#   of a push to main (see the `if:` of each job). This is the one allowed use of
+#   workflow_run (check-workflows.sh enforces that, and that it lives in this
+#   file): it never runs for pull requests or forks, never checks out PR code,
+#   and never reads PR text. A successful CI run means the images were already
+#   published (publish-images is a job of the CI workflow).
+# - Each job runs on the self-hosted runner of its own VM (`metro-dev`,
+#   `metro-prod`) and only ever executes code already merged into protected main.
+# - `environment:` gates each environment's secrets (DEV_DB_PASSWORD or
+#   PROD_DB_PASSWORD; CORE_JWT_PRIVATE_KEY and STAFF_SEED_ACCOUNTS, which
+#   feature 005 added, with their own values in each environment), restricts
+#   them to main and records the deployment history (RNF-17). The `production`
+#   environment requires a reviewer's approval, so a person decides when a
+#   version reaches production. Secrets reach the stack only through `env:`
+#   and are never echoed.
+# - Least privilege: contents read (checkout) + packages read (pull from GHCR).
+# - Actions pinned by commit SHA; credentials not persisted.
+# - The deployment logic (recreate, automatic return to the previous version
+#   if the new one is unhealthy) lives in .github/scripts/deploy.sh and is
+#   documented in Documentation/Pipeline.md (section 11).
+
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  dev:
+    name: Deploy to development
+    runs-on: [self-hosted, metro-dev]
+    environment: development
+    timeout-minutes: 20
+    # Only after a green CI run that came from a push to main (never a PR).
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    concurrency:
+      group: deploy-dev
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Check out the deployment files
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Log in to GHCR
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check this commit's images exist in GHCR
+        env:
+          IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # CI already published them; this only fails fast with a clear message.
+          docker manifest inspect "ghcr.io/rodrigomanao/ads_project/core:${IMAGE_TAG}" >/dev/null
+          docker manifest inspect "ghcr.io/rodrigomanao/ads_project/web:${IMAGE_TAG}" >/dev/null
+          echo "Images for ${IMAGE_TAG} are available"
+
+      - name: Deploy
+        env:
+          METRO_ENV: dev
+          IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
+          DB_PASSWORD: ${{ secrets.DEV_DB_PASSWORD }}
+          CORE_JWT_PRIVATE_KEY: ${{ secrets.CORE_JWT_PRIVATE_KEY }}
+          STAFF_SEED_ACCOUNTS: ${{ secrets.STAFF_SEED_ACCOUNTS }}
+        run: bash .github/scripts/deploy.sh deploy
+
+  prod:
+    name: Deploy to production
+    needs: dev
+    runs-on: [self-hosted, metro-prod]
+    environment: production
+    timeout-minutes: 20
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Check out the deployment files
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Log in to GHCR
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check this commit's images exist in GHCR
+        env:
+          IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          docker manifest inspect "ghcr.io/rodrigomanao/ads_project/core:${IMAGE_TAG}" >/dev/null
+          docker manifest inspect "ghcr.io/rodrigomanao/ads_project/web:${IMAGE_TAG}" >/dev/null
+          echo "Images for ${IMAGE_TAG} are available"
+
+      - name: Deploy
+        env:
+          METRO_ENV: prod
+          IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
+          DB_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
+          CORE_JWT_PRIVATE_KEY: ${{ secrets.CORE_JWT_PRIVATE_KEY }}
+          STAFF_SEED_ACCOUNTS: ${{ secrets.STAFF_SEED_ACCOUNTS }}
+        run: bash .github/scripts/deploy.sh deploy

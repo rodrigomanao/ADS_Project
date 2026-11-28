@@ -29,7 +29,7 @@ Format: `- [ ] T### [US#] Action in path — completion condition`.
 - [x] T012 [US3] (2026-11-13; updated 2026-11-16) Decided: first a team member's MacBook, then the DEI VM `manao-vm01`; `DEV_DB_PASSWORD` secret in the `development` environment. Recorded in `plan.md`. Original task: Decide the development machine (Q-07) and the database-password location (Q-09); record both in `plan.md`. [FR-007]
 - [x] T013 [US3] (2026-11-16) Done on the DEI VM `manao-vm01`: Docker installed, runner `metro-dev` registered to this repository and installed as a service. The temporary Mac runner (2026-11-13) was removed. Original task: Install Docker and register a self-hosted runner with label `metro-dev`, scoped to this repository — runner shows "Idle" in Settings → Actions → Runners. Depends on T012. [FR-007, FR-010]
 - [x] T014 [US3] (2026-11-13) Done; `platform: linux/amd64` for core/web on Apple Silicon. Original task: Create `infra/dev/compose.yaml` (db, core, web; `IMAGE_TAG`; named volume; password from environment) — `docker compose config` is valid. [FR-007]
-- [x] T015 [US3] (2026-11-13) Done; first green deploy run #2. (2026-11-17) now triggered by `workflow_run` after a green CI run (D-06), so no waiting for images; health checks on core and web; recovery is by re-running the last green deploy (D-05), automatic rollback deferred to Milestone 3. Original task: Create `.github/workflows/deploy-dev.yml` (push to `main` only, `environment: development`, health checks, recovery per D-05) — workflow guard accepts it; a merge deploys that SHA. Depends on T011, T013, T014. [FR-007, FR-008; SC-003]
+- [x] T015 [US3] (2026-11-13) Done; first green deploy run #2. (2026-11-17) now triggered by `workflow_run` after a green CI run (D-06), so no waiting for images; health checks on core and web; recovery is by re-running the last green deploy (D-05), automatic rollback deferred to Milestone 3. Original task: Create `.github/workflows/deploy.yml` (push to `main` only, `environment: development`, health checks, recovery per D-05) — workflow guard accepts it; a merge deploys that SHA. Depends on T011, T013, T014. [FR-007, FR-008; SC-003]
 - [ ] T016 [US3] Demonstrate detection and recovery: break `/health` on a branch, merge, watch the deploy fail, then recover by re-running the last green deploy run; record the evidence in `Pipeline.md` §9. Depends on T015. [FR-008]
 
 ## Phase 5 — Polish
@@ -42,3 +42,12 @@ Format: `- [ ] T### [US#] Action in path — completion condition`.
 ## Dependencies
 
 `T001–T004 → T009 → T005 → T006`; `T007, T008 → T009 → T011`; `T010 → T011`; `T012 → T013 → T015`; `T014 → T015 → T016`. T007/T008 and T014 can proceed in parallel.
+
+## Milestone 3: automatic deployment and production (decision D-07)
+
+- [x] T020 (2026-11-24; simplified 2026-11-28) Write `.github/scripts/deploy.sh` with `deploy` (recreate, automatic return to the previous version) and `rollback`, using `infra/dev/compose.yaml` on both VMs. Tested with a Docker test double; ShellCheck clean. The first version was blue/green (`infra/bluegreen/`), removed for simplicity. [RNF-13, RNF-15]
+- [x] T021 (2026-11-24) Replace `deploy-dev.yml` by `deploy.yml` (jobs `dev` and `prod`, same commit, `production` environment with approval) and add `rollback.yml`; the Workflow guard allows `workflow_run` only in `deploy.yml`. [RNF-14, RNF-17]
+- [ ] T022 Install Docker and the runner `metro-prod` on the production VM; create the `production` environment (required reviewers, branch `main`, secrets `PROD_DB_PASSWORD`, `CORE_JWT_PRIVATE_KEY`, `STAFF_SEED_ACCOUNTS`). Docker and the runner done 2026-11-27.
+- [ ] T023 Run the first deployment on both VMs and record the evidence (run numbers, `docker ps`, `~/metro-state/<env>/current_tag`).
+- [ ] T024 Demonstrate recovery: deploy a version whose `/health` fails (expect: the job fails and the previous version is running again), then run the Rollback workflow on a healthy deployment. [RNF-15]
+

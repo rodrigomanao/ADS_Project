@@ -2,7 +2,7 @@
 # Static guard for the PL8 rules. Fails the build if a workflow:
 #  1. uses a privileged trigger that is the root of "pwn requests"
 #     (pull_request_target is always forbidden; workflow_run is allowed ONLY in
-#     deploy-dev.yml, and only if it is limited to branch main, a successful
+#     deploy.yml, and only if it is limited to branch main, a successful
 #     conclusion and a push event, so it can never run for PRs or forks);
 #  2. has no top-level `permissions:` block (token would default to the repo setting);
 #  3. uses a third-party action not pinned to a full 40-character commit SHA;
@@ -25,8 +25,8 @@ for f in "${files[@]}"; do
   fi
 
   if grep -Eq 'workflow_run' <<<"$body"; then
-    if [ "$(basename "$f")" != "deploy-dev.yml" ]; then
-      fail "$f" "workflow_run is only allowed in deploy-dev.yml."
+    if [ "$(basename "$f")" != "deploy.yml" ]; then
+      fail "$f" "workflow_run is only allowed in deploy.yml."
     else
       grep -Eq 'conclusion == .success.' <<<"$body" \
         || fail "$f" "workflow_run must require conclusion == 'success'."

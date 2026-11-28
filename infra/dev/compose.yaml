@@ -1,11 +1,15 @@
-# Development environment for MetroIsJustABus (Milestone 2).
-# Runs on the dev machine (Q-07: DEI cloud VM `manao-vm01`, Ubuntu Server 24.04,
-# since 2026-11-16; before that a team member's Mac) via the self-hosted runner
-# labelled `metro-dev`.
+# Stack of one MetroIsJustABus environment (db, core, web).
+# Used on both VMs (Milestone 3): development (`metro-dev`, runner label
+# `metro-dev`) and production (`metro-prod`, runner label `metro-prod`).
+# .github/scripts/deploy.sh starts it with the project name `metro-<env>`
+# (overrides `name:` below), so each VM gets its own containers and database
+# volume. See Documentation/Pipeline.md, section 11.
 #
-# The deploy workflow (.github/workflows/deploy-dev.yml) sets:
+# The deploy workflow (.github/workflows/deploy.yml) sets, per environment:
 #   IMAGE_TAG             - commit SHA of the images to run (from GHCR)
-#   DEV_DB_PASSWORD       - secret from the GitHub `development` environment
+#   DEV_DB_PASSWORD       - database password: secret DEV_DB_PASSWORD (development)
+#                           or PROD_DB_PASSWORD (production); the variable keeps
+#                           its Milestone 2 name so local use does not change
 #   CORE_JWT_PRIVATE_KEY  - secret: RSA private key (PKCS#8 PEM) core signs access tokens with
 #                           (feature 005, plan P-03); core does not start without it
 #   STAFF_SEED_ACCOUNTS   - secret: staff accounts created at startup, "email:name:password;..."
