@@ -1,0 +1,55 @@
+# Manual rollback (RNF-15): moves an environment back to its previous version.
+# The previous version is the SHA-tagged images that ran before the last
+# deployment (recorded on the VM by .github/scripts/deploy.sh), started again.
+#
+# Security notes (PL8): `workflow_dispatch` can only be started by people with
+# write access; the only input is a fixed choice (dev|prod), used as a runner
+# label and environment name, never inside shell code. It runs only from main,
+# and the `production` environment still limits it to main and its secrets.
+
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Environment to roll back
+        type: choice
+        options: [dev, prod]
+        required: true
+
+permissions: {}
+
+jobs:
+  rollback:
+    name: Roll back ${{ inputs.target }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, "metro-${{ inputs.target }}"]
+    environment: ${{ inputs.target == 'prod' && 'production' || 'development' }}
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-${{ inputs.target }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Check out the deployment files
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Log in to GHCR
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Roll back
+        env:
+          METRO_ENV: ${{ inputs.target }}
+          DB_PASSWORD: ${{ inputs.target == 'prod' && secrets.PROD_DB_PASSWORD || secrets.DEV_DB_PASSWORD }}
+          CORE_JWT_PRIVATE_KEY: ${{ secrets.CORE_JWT_PRIVATE_KEY }}
+          STAFF_SEED_ACCOUNTS: ${{ secrets.STAFF_SEED_ACCOUNTS }}
+        run: bash .github/scripts/deploy.sh rollback

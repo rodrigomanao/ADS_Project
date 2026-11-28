@@ -480,6 +480,33 @@ This file records the prompts used in AI-assisted work across the project, in th
 **Effect:** The agent answered that context helps but does not guarantee consistency (the 005 assumptions were still only in PR #67; agents may skip files, re-decide settled points or repeat the `@EnableMethodSecurity` bug), and explained how to list the `development` environment secrets and variables (`gh secret list` / `gh variable list`; secret values cannot be read back). Added item 4 to "Read before you work" in `AGENTS.md`: read `Team-Plan.md` (§6 assumptions) and `Structure.md` §4.1, and the 005 token contract before touching sign-in, protected endpoints or `core` migrations. Committed and pushed to PR #67, whose description was updated.
 
 **Human review and intervention:** The student asked for the change; colleagues see it in the PR review.
+### PR-2026-11-27-01 — Blue/green deployment on two VMs
+
+- **Date used:** 2026-11-24 to 2026-11-27
+- **Text status:** normalized summary of a working session, not a verbatim transcript
+- **Tool:** Claude (claude.ai), with access to the working tree on the student's Mac
+- **Context:** the Milestone 3 issues assigned to the student (RNF-11 to RNF-18), `Documentation/Structure.md` (RNF-13 to RNF-15), spec 002, `Documentation/Pipeline.md`, the existing deploy workflow and compose file
+
+**Prompt (summary):** the student asked to start with automatic deployment and a blue/green deployment on the two VMs (development and production), after the lecturer asked for two VMs and for `workflow_run` instead of waiting for the images. The AI asked whether the `workflow_run` change was already merged (yes) and whether the production VM existed (it had arrived, without a runner).
+
+**Effect:** Added `infra/bluegreen/` (shared stack with database and nginx proxy, one compose file per colour, nginx configuration), `.github/scripts/deploy-bluegreen.sh` (deploy, automatic return to the previous colour on a failed check, manual rollback), `.github/workflows/deploy.yml` (replaces `deploy-dev.yml`; job `dev`, then job `prod` behind the approval of the `production` environment, same commit and images), `.github/workflows/rollback.yml`, and the updated Workflow guard (`workflow_run` only in `deploy.yml`). Updated `Pipeline.md` (section 11), spec 002 (`plan.md` D-07, `tasks.md` T020–T024) and the header of `infra/dev/compose.yaml`. The script was checked with ShellCheck and exercised with a Docker test double (seven scenarios: first deploy, update, no-op, unhealthy colour, failed verification, rollback, rollback again); the workflow guard passes on the three workflows. On 2026-11-27, after the 005 backend (PR #67) was merged, the AI integrated `origin/main` into the branch, resolved the conflicts (`deploy-dev.yml` renamed, `infra/dev/compose.yaml`, the prompt log), and passed the new secrets `CORE_JWT_PRIVATE_KEY` and `STAFF_SEED_ACCOUNTS` through `deploy.yml`, `rollback.yml`, the colour compose file and the script (which now refuses to run without the key). `Pipeline.md` section 11 now lists the production secrets and the Flyway consequence for rollbacks. Nothing was committed or pushed by the AI, and nothing was run on GitHub or on the VMs.
+
+**Human review and intervention:** The student must create the `production` environment and its secret, install Docker and the `metro-prod` runner on the new VM, review and merge the pull request, and run the first deployments and the failure demonstration (T022–T024). The blue/green behaviour is untested on real Docker and on the VMs.
+
+### PR-2026-11-28-01 — Deployment simplified from blue/green to recreate
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized summary of a working session, not a verbatim transcript
+- **Tool:** Claude (claude.ai), with access to the working tree on the student's Mac
+- **Context:** the branch of PR-2026-11-27-01, the team's research paper on deployment strategies (rolling, blue-green, canary), `Documentation/Pipeline.md` section 11
+
+**Prompt (summary):** the student asked whether blue/green was required; the lecturer had said automatic deployment is enough. After comparing blue/green inside one environment (as in the paper) with promotion between environments, the student chose to drop blue/green to keep the deployment simple and asked the AI to change what was needed.
+
+**Effect:** Removed `infra/bluegreen/` and `.github/scripts/deploy-bluegreen.sh`; added `.github/scripts/deploy.sh` (recreate with `docker compose up --wait`, port checks, automatic return to the previous version, manual rollback, state in `~/metro-state/<env>/`). Both VMs now use `infra/dev/compose.yaml` as projects `metro-dev` / `metro-prod` (header updated; services unchanged from `main`). `deploy.yml` and `rollback.yml` call the new script; promotion, approval and secrets unchanged. Rewrote `Pipeline.md` section 11 and D-07 in spec 002 (`plan.md`, `tasks.md`). ShellCheck clean; Docker test double: first deploy, update, failed deploy with automatic return, rollback, rollback again; workflow guard passes. Nothing committed, pushed or run on the VMs.
+
+**Follow-up (2026-11-28):** while configuring the `production` environment the student found no *Required reviewers* option; the AI confirmed in the GitHub documentation that environment required reviewers are only available in public repositories on GitHub Free/Pro/Team. The student decided that the pull-request review is the only approval and production follows a healthy development deployment automatically (continuous deployment). The AI updated the comments of `deploy.yml` and `rollback.yml`, `Pipeline.md` section 11 and D-07/T021/T022 in spec 002; no workflow logic changed.
+
+**Human review and intervention:** The student decided the strategy and the approval model. Still to do by the student: the `production` environment and secrets, review and merge, first deployments and the failure demonstration (T022–T024).
 
 ## Adding a new entry
 
