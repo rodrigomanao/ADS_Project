@@ -571,6 +571,17 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student chose not to verify the signature in the web and approved the phase ("Approved, commit and continue, don't forget to use Spec Kit"); committed on branch `005-web-pages` at the student's request.
 
+### PR-2026-11-28-07 — 005 profile page (T027)
+
+- **Date used:** 2026-11-28
+- **Text status:** the skill was invoked by the agent, at the student's request to use Spec Kit, as `/speckit-implement Fase US4 frontend apenas (T027): testes primeiro. Pára no fim, corre npm run lint, typecheck, test e build em Frontend/apps/web e reporta.`
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-implement`
+- **Context:** T027 in `tasks.md`; `contracts/accounts-api.yaml` (`GET`/`PATCH /api/v1/accounts/me`); research.md P-08; `lib/session.ts`
+
+**Effect:** Prerequisites script run; checklist `requirements.md` 16/16 (pass); no extension hooks. Tests first: `tests/account.test.tsx` (3 tests) failed against the placeholder `/account` page. Replaced it with the profile page (reads the caller's account with the bearer token), `ProfileForm.tsx` (name editable, email read-only), the server action `actions.ts` (`PATCH` with the new name; the `400` field error is shown next to the field) and `state.ts`; moved the `isNextRedirect` helper into `lib/session.ts` so a `401` redirect is never swallowed. `npm run lint`, `npm run typecheck`, `npm test` (5 files, 22 tests) and `npm run build` pass. T027 marked `[x]`. Not tried in a browser.
+
+**Human review and intervention:** Committed on branch `005-web-pages` at the student's request ("Faça commit"), not pushed. The student then asked whether 005 can be closed; the answer is in the next entry.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

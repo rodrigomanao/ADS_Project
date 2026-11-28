@@ -115,3 +115,13 @@ export async function callCoreAsUser<T>(
   if (response.status === 401) redirect(EXPIRED_SESSION_PATH);
   return response;
 }
+
+/** `redirect()` works by throwing; callers that catch errors must let it reach Next.js. */
+export function isNextRedirect(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    String((error as { digest: unknown }).digest).startsWith("NEXT_REDIRECT")
+  );
+}
