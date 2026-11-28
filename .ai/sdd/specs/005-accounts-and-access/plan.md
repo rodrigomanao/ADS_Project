@@ -64,6 +64,7 @@ No violations; Complexity Tracking is empty.
 | P-09 | Unique lower-cased email; duplicate -> `409` | [research.md](research.md#p-09--duplicate-registrations) |
 | P-10 | `core.account` via `V2__create_account.sql` in schema `core` | [research.md](research.md#p-10--database-and-migrations) |
 | P-11 | Data access with Spring `JdbcClient`, no JPA | [research.md](research.md#p-11--data-access) |
+| P-12 | After sign-in, passengers land on `/account` (profile page, T027) and staff on `/staff` (a minimal page that 010 or the staff features fill in later); `proxy.ts` (T024) guards both | Decided by the feature owner (@Gmoreira346), 2026-11-28: the spec names a "passenger area" and a "staff area" but no path |
 
 ## Open Questions (answered by assumption, 2026-11-26)
 

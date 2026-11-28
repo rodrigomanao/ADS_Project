@@ -519,7 +519,44 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Effect (task 1):** Before marking, the agent checked with the GitHub CLI that run 45866910507 ("Deploy dev", job "Deploy to dev") concluded `success` on `fbc3c46`, that its health step printed "core is UP (version fbc3c46…)", and that @rodrigomanao approved and merged PR #67, which covers every completion condition of T028. Marked T028 `[x]` in `tasks.md` (noting that PR #68 renamed `deploy-dev.yml` to `deploy.yml`, which still passes both secrets) and ticked "Built (accounts, login and JWT in `core`)" in `Team-Plan.md`. Committed, pushed on branch `005-t028-done` and opened as a pull request at the student's request; not merged.
 
-**Human review and intervention:** The student supplied the run number; review of the pull request pending. Tasks 2 and 3 are recorded in later entries.
+**Human review and intervention:** The student supplied the run number; review of the pull request pending. Tasks 2 and 3 are recorded in the next entry.
+
+### PR-2026-11-28-03 — Web base check and 005 registration page (T014–T015)
+
+- **Date used:** 2026-11-28
+- **Text status:** tasks 2 and 3 of the prompt in PR-2026-11-28-02 (normalized there); the skill was invoked by the agent as `/speckit-implement Phase US1 frontend only (T014, T015): tests first. Stop after, run npm run lint, typecheck, test and build in Frontend/apps/web and report.`
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-implement`; Node 26 locally (the project targets Node 22)
+- **Context:** spec 005 (`plan.md` O-02, `research.md` P-06, `contracts/accounts-api.yaml`); `Frontend/apps/web` on `main`
+
+**Effect:** Task 2: `Frontend/apps/web` on `main` has only `app/layout.tsx`, `app/page.tsx` and one test; no `lib/`, no session code; no 010 spec folder. The agent therefore follows the assumed answer to O-02. Task 3, registration phase, tests first: `tests/register.test.tsx` (5 tests) failed before the page existed. Then added `app/register/page.tsx`, `RegisterForm.tsx` (client form with `useActionState`), `actions.ts` (server action calling `POST /api/v1/accounts`) and `state.ts`, plus `lib/session.ts` with `callCore` (server-side JSON call to `core`, 5 s timeout, base address from `CORE_API_URL`). `npm run lint`, `npm run typecheck`, `npm test` (2 files, 6 tests) and `npm run build` pass. T014 and T015 marked `[x]`. Not tried in a browser against a running `core`. Open point: the variable name `CORE_API_URL` and its default `http://localhost:8080` were chosen by the agent; `infra/dev/compose.yaml` does not pass it to `web` yet. Not committed by the AI.
+
+**Human review and intervention:** The student approved the phase ("Approved, continue"). Nothing committed yet.
+
+### PR-2026-11-28-04 — 005 sign-in and session pages (T020–T021)
+
+- **Date used:** 2026-11-28
+- **Text status:** verbatim (the student typed the command; earlier in the conversation the student asked to switch to European Portuguese and asked how to use Spec Kit for the next step)
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-implement`
+- **Context:** spec 005 (`plan.md`, `research.md` P-06, `contracts/access-token.md`, `contracts/accounts-api.yaml`); the registration phase from PR-2026-11-28-03
+
+**Prompt:** `/speckit-implement Fase US2 frontend apenas (T020, T021): testes primeiro. Passageiro vai para /account, staff para /staff. Pára no fim, corre npm run lint, typecheck, test e build em Frontend/apps/web e reporta.`
+
+**Effect:** Before this prompt, the agent asked which paths the "passenger area" and "staff area" should use (the spec names no path); the student chose `/account` and `/staff`, recorded as decision P-12 in `plan.md` and in T020. Tests first: `tests/login.test.tsx` (7 tests) failed before the code existed. Added the session route handlers `app/api/session/route.ts` (sign in, current user, sign out) and `app/api/session/expired/route.ts`, `app/login/page.tsx` with `LoginForm.tsx`, `app/SignOutButton.tsx`, minimal `app/account/page.tsx` and `app/staff/page.tsx`, and extended `lib/session.ts` (cookie `metro_session`, `HttpOnly`, `SameSite=Lax`, 8 h; `callCoreAsUser` adds `Authorization: Bearer` and sends a `401` through the expired-session route). Choices made by the agent and open for review: `Secure` only on HTTPS requests (the development VM is plain HTTP); the web reads the token claims without verifying the signature (services verify; `METRO_JWT_PUBLIC_KEY` is not given to `web`). `npm run lint`, `npm run typecheck`, `npm test` (3 files, 13 tests) and `npm run build` pass. T020 and T021 marked `[x]`. Not tried in a browser against a running `core`. Not committed by the AI.
+
+**Human review and intervention:** The student chose the area paths; review of this phase pending before T024.
+
+### PR-2026-11-28-05 — Manual browser test of registration and sign-in
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the pages from PR-2026-11-28-03 and PR-2026-11-28-04; `infra/dev/compose.yaml`
+
+**Prompt (normalized):** "How do I test this in the browser?" Then the student pasted a PowerShell error (`npm.ps1` blocked by the execution policy). Then: "I ran the tests in table 5 and everything matched; where do I go next?"
+
+**Effect:** The agent gave the steps to run locally: a throw-away RSA key in `%TEMP%`, a local `core` image, `db` and `core` from `infra/dev/compose.yaml` with test values, and the web with `npm run dev` and `CORE_API_URL=http://localhost:8080`; for the execution-policy error it suggested `npm.cmd` instead of changing the policy. The student ran the seven checks of the table (field errors, registration success, duplicate email in upper case, generic sign-in error, passenger to `/account` and sign-out, staff to `/staff`, expired-session route) and reported that all matched. The agent recorded this as browser evidence in T015 and T021. The agent did not run or observe these checks itself.
+
+**Human review and intervention:** Tests run by the student; result reported by the student. Then, at the student's request ("Sim, commit e push"), the work of PR-2026-11-28-03 to -05 was committed in one commit and pushed on branch `005-web-pages`; no pull request opened yet (T024 and T027 still to do).
 
 ## Adding a new entry
 
