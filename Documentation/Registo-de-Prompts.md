@@ -508,6 +508,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student decided the strategy and the approval model. Still to do by the student: the `production` environment and secrets, review and merge, first deployments and the failure demonstration (T022–T024).
 
+### PR-2026-11-28-02 — Close T028 and start the 005 frontend
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI
+- **Context:** `AGENTS.md` and the files it points to; spec 005 (`spec.md`, `plan.md`, `tasks.md`, `review.md`, `contracts/`); PR #67 and PR #68 already merged
+
+**Prompt (normalized):** "I am working on feature 005. Read AGENTS.md and what it points to, then the 005 spec folder. The 005 backend is on main (PR #67, merged 2026-11-26) and its Deploy dev run was green (run 45866910507, commit fbc3c46); PR #68 is merged; the dev secrets exist. Tasks, in order: (1) on a new branch from the updated main, mark T028 as [x] with run 45866910507 as evidence, tick 'Built (accounts, login and JWT in core)' for 005 in Team-Plan.md, log the prompt, commit, push and open the PR; (2) check whether the web base (feature 010) exists in Frontend/apps/web, and if not follow assumption O-02 of plan.md; (3) implement the 005 frontend with /speckit-implement, phase by phase, tests first: T014–T015, T020–T021, T024, T027, running lint, typecheck, test and build. Stop after each phase for review. Do not merge anything."
+
+**Effect (task 1):** Before marking, the agent checked with the GitHub CLI that run 45866910507 ("Deploy dev", job "Deploy to dev") concluded `success` on `fbc3c46`, that its health step printed "core is UP (version fbc3c46…)", and that @rodrigomanao approved and merged PR #67, which covers every completion condition of T028. Marked T028 `[x]` in `tasks.md` (noting that PR #68 renamed `deploy-dev.yml` to `deploy.yml`, which still passes both secrets) and ticked "Built (accounts, login and JWT in `core`)" in `Team-Plan.md`. Committed, pushed on branch `005-t028-done` and opened as a pull request at the student's request; not merged.
+
+**Human review and intervention:** The student supplied the run number; review of the pull request pending. Tasks 2 and 3 are recorded in later entries.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
