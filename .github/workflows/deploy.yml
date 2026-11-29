@@ -1,26 +1,25 @@
-# Deploy (Milestone 3): continuous deployment to development and then, if the
-# development deployment is healthy, to production. Both jobs deploy the SAME commit and the SAME
-# images (built once by CI, tagged with the commit SHA).
+# Deploy (Milestone 3): continuous deployment to DEVELOPMENT only. Production is reached by a person, with
+# "Promote to production" (promote.yml, decision D-08), once the team has checked the version on the
+# development VM. Both use the SAME images, built once by CI and tagged with the commit SHA.
 #
 # Security notes (PL8):
 # - Trigger is `workflow_run` of the CI workflow, restricted to successful CI runs
-#   of a push to main (see the `if:` of each job). This is the one allowed use of
+#   of a push to main (see the `if:` of the job). This is the one allowed use of
 #   workflow_run (check-workflows.sh enforces that, and that it lives in this
 #   file): it never runs for pull requests or forks, never checks out PR code,
 #   and never reads PR text. A successful CI run means the images were already
 #   published (publish-images is a job of the CI workflow).
-# - Each job runs on the self-hosted runner of its own VM (`metro-dev`,
-#   `metro-prod`) and only ever executes code already merged into protected main.
-# - `environment:` gates each environment's secrets (DEV_DB_PASSWORD or
-#   PROD_DB_PASSWORD; CORE_JWT_PRIVATE_KEY and STAFF_SEED_ACCOUNTS, which
-#   feature 005 added, with their own values in each environment), restricts
-#   them to main and records the deployment history (RNF-17). The human
-#   approval is the pull-request review required by the ruleset on main; there
-#   is no second approval before production (environment required reviewers
-#   are not available for private repositories on our GitHub plan). Production
-#   is only reached if the development deployment passed its checks. Secrets
-#   reach the stack only through `env:` and are never echoed.
-# - Least privilege: contents read (checkout) + packages read (pull from GHCR).
+# - The job runs on the self-hosted runner of the development VM (`metro-dev`)
+#   and only ever executes code already merged into protected main.
+# - `environment: development` gates the development secrets (DEV_DB_PASSWORD,
+#   CORE_JWT_PRIVATE_KEY, STAFF_SEED_ACCOUNTS), restricts them to main and
+#   records the deployment history (RNF-17). Secrets reach the stack only
+#   through `env:` and are never echoed.
+# - The result is written on the commit as the status `deploy/development`
+#   (success or failure). promote.yml only accepts a commit whose status is
+#   success, so a version that did not pass development cannot reach production.
+# - Least privilege: contents read (checkout), packages read (pull from GHCR),
+#   statuses write (the `deploy/development` status, nothing else).
 # - Actions pinned by commit SHA; credentials not persisted.
 # - The deployment logic (recreate, automatic return to the previous version
 #   if the new one is unhealthy) lives in .github/scripts/deploy.sh and is
@@ -52,6 +51,7 @@ jobs:
     permissions:
       contents: read
       packages: read
+      statuses: write
     steps:
       - name: Check out the deployment files
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -84,48 +84,27 @@ jobs:
           STAFF_SEED_ACCOUNTS: ${{ secrets.STAFF_SEED_ACCOUNTS }}
         run: bash .github/scripts/deploy.sh deploy
 
-  prod:
-    name: Deploy to production
-    needs: dev
-    runs-on: [self-hosted, metro-prod]
-    environment: production
-    timeout-minutes: 20
-    if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push'
-    concurrency:
-      group: deploy-prod
-      cancel-in-progress: false
-    permissions:
-      contents: read
-      packages: read
-    steps:
-      - name: Check out the deployment files
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          persist-credentials: false
-
-      - name: Log in to GHCR
-        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Check this commit's images exist in GHCR
+      - name: Mark the commit as passed or failed on development
+        if: always()
         env:
-          IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          JOB_STATUS: ${{ job.status }}
         run: |
-          docker manifest inspect "ghcr.io/rodrigomanao/ads_project/core:${IMAGE_TAG}" >/dev/null
-          docker manifest inspect "ghcr.io/rodrigomanao/ads_project/web:${IMAGE_TAG}" >/dev/null
-          echo "Images for ${IMAGE_TAG} are available"
-
-      - name: Deploy
-        env:
-          METRO_ENV: prod
-          IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
-          DB_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
-          CORE_JWT_PRIVATE_KEY: ${{ secrets.CORE_JWT_PRIVATE_KEY }}
-          STAFF_SEED_ACCOUNTS: ${{ secrets.STAFF_SEED_ACCOUNTS }}
-        run: bash .github/scripts/deploy.sh deploy
+          if [ "$JOB_STATUS" = success ]; then
+            state=success; text="Healthy on the development VM; can be promoted"
+          else
+            state=failure; text="Development deployment failed; cannot be promoted"
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${REPO}/statuses/${SHA}" \
+            -d "{\"state\":\"${state}\",\"context\":\"deploy/development\",\"description\":\"${text}\",\"target_url\":\"${RUN_URL}\"}" \
+            >/dev/null
+          echo "deploy/development = ${state} for ${SHA}"
+          if [ "$state" = success ]; then
+            echo "Ready to promote \`${SHA}\`: Actions → Promote to production → Run workflow." >>"$GITHUB_STEP_SUMMARY"
+          fi
