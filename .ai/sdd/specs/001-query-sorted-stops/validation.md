@@ -89,3 +89,10 @@ At the earlier PL7 checkpoint, the ordered `core` query and migration checks pas
 - **Tests:** In `Frontend/apps/web`, `npm test` passed (7 files, 30 tests), `npm run lint` passed, `npm run typecheck` passed, and `npm run build` passed. The homepage test verifies the core client is called, the returned line is linked to its stops, and an unavailable backend is presented explicitly.
 - **Limit:** This verifies the frontend-to-client contract with mocked HTTP responses, not a live browser request to the Dockerized backend. Local Docker verification remains blocked until host port 8080 is available; no PostgreSQL-backed or browser end-to-end run was performed for T011.
 - **Dependencies:** `npm ci --ignore-scripts` restored the already-declared web dependencies before type-check/build. No dependency manifest was changed.
+
+## T012 — Bound network consultation time (2026-11-29)
+
+- **Change:** Matched the account client's five-second service timeout by passing `AbortSignal.timeout(5000)` to the `core` fetch. The same signal remains active while `response.json()` consumes the body. A timeout during either phase returns `unavailable`; malformed JSON without a timeout remains an `error`.
+- **Regression coverage:** Added tests for a fetch that stalls until its signal aborts and for a response body that stalls until timeout. Both assert the client requests the 5,000 ms timeout and resolves to `unavailable`.
+- **Verification:** In `Frontend/apps/web`, `npm test` passed (7 files, 32 tests), `npm run lint`, `npm run typecheck`, and `npm run build` all passed.
+- **Limit:** Tests simulate the signal abort; they do not depend on a live or Dockerized `core` service.

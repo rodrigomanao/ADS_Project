@@ -70,3 +70,7 @@ The public `GET /api/v1/lines` list and `GET /api/v1/lines/{lineId}/stops` opera
 The refreshed homepage from feature 005 now calls the public line-list API through the configured server-side `CORE_API_URL` and renders the feature 001 line-selection actions below the hero. The API remains public, as specified; no token or protected endpoint was introduced. The line-stops page uses the shared layout's main landmark rather than nesting another one.
 
 The web tests, lint, type-check, and production build passed after this integration. The live Docker-backed browser flow remains unverified because host port 8080 is occupied. The requirements checklist is unchanged: A-01 still needs human confirmation against the demo data, and team approval of the specification remains pending.
+
+## 2026-11-29 PR review follow-up — bounded network consultation
+
+The PR reviewer noted that a stalled `core` response could block server rendering because the network client had no timeout. The client now uses the account client's five-second timeout for both fetching and consuming the response body. Timeout in either phase is shown as service unavailability. Regression tests cover both stalled phases; see `validation.md` T012.

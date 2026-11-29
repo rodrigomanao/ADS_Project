@@ -14,6 +14,8 @@ export type CoreResult<T> =
   | { kind: "unavailable" }
   | { kind: "error" };
 
+const CORE_TIMEOUT_MS = 5000;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -49,10 +51,14 @@ async function getJson<T>(
   isExpectedShape: (value: unknown) => value is T,
 ): Promise<CoreResult<T>> {
   const baseUrl = (process.env.CORE_API_URL ?? "http://localhost:8080").replace(/\/+$/, "");
+  const timeoutSignal = AbortSignal.timeout(CORE_TIMEOUT_MS);
   let response: Response;
 
   try {
-    response = await fetch(`${baseUrl}${path}`, { cache: "no-store" });
+    response = await fetch(`${baseUrl}${path}`, {
+      cache: "no-store",
+      signal: timeoutSignal,
+    });
   } catch (error) {
     console.error("Could not reach core for a network consultation.", error);
     return { kind: "unavailable" };
@@ -72,6 +78,10 @@ async function getJson<T>(
   try {
     body = await response.json();
   } catch (error) {
+    if (timeoutSignal.aborted) {
+      console.error("Core timed out while returning a network consultation.", error);
+      return { kind: "unavailable" };
+    }
     console.error("Core returned an unreadable network response.", error);
     return { kind: "error" };
   }

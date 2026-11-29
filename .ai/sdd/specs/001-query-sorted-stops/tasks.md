@@ -1,7 +1,7 @@
 # Tasks — Ordered Stops Consultation (RF-02)
 
 **Input:** [spec.md](spec.md) and [plan.md](plan.md)  
-**Status:** T001–T011 complete; team review of the final evidence remains
+**Status:** T001–T012 complete; team review of the final evidence remains
 **Organization:** one user story, US1. The paths below are implementation areas. `Backend/services/core/` contains the Flyway migrations, ordered query, public API, and focused RF-02 tests. `Frontend/apps/web/` contains the line selector and ordered-stops view.
 
 Format: `- [ ] T### [US1] Action in path — verifiable completion condition`. T001–T003 prepare the feature; T004–T010 implement and validate US1.
@@ -28,10 +28,11 @@ Format: `- [ ] T### [US1] Action in path — verifiable completion condition`. T
 - [x] T009 [US1] Create contract and integration tests between `Frontend/apps/web/` and `Backend/services/core/` — API MVC and full-context H2 tests verify the backend contract; web tests verify the matching client contract, line selection, ordering, and distinct missing, empty, and unavailable states. Depends on T006 and T007. [FR-001, FR-002; SC-001, SC-002]
 - [x] T010 [US1] Run the acceptance scenarios from `.ai/sdd/specs/001-query-sorted-stops/spec.md` and record evidence in `.ai/sdd/specs/001-query-sorted-stops/review.md` — evidence covers the configured data, response, and passenger display; PostgreSQL-backed verification remains environment-limited because Docker is unavailable. Depends on T008 and T009. [FR-001, FR-002; SC-001, SC-002]
 - [x] T011 [US1] Connect the ordered-lines consultation to the refreshed homepage in `Frontend/apps/web/app/page.tsx` — the server-rendered page retrieves the public line list from `core` and displays each line's **View stops** action beneath the main hero; web tests verify successful data and unavailable-service states. Depends on T006 and T007. [FR-001, FR-002]
+- [x] T012 [US1] Bound public network reads to five seconds in `Frontend/apps/web/lib/core-api.ts` — one abort signal covers the request and response-body read, and a timeout in either phase maps to `unavailable`; regression tests cover a stalled fetch and a stalled response body. Depends on T011. [FR-001; RNF-04]
 
 ## Dependencies and Scope
 
-`T001 → T002`; `T003 → T004 → T005`; `{T002, T005} → T006`; `{T001, T002, T006} → T007 → T009 → T010`; `T006, T007 → T011`, with `T005 → T008 → T010`. T001–T011 are complete; the team should still review the recorded evidence and revisit A-01 if later demonstration data requires multiple sequences per line.
+`T001 → T002`; `T003 → T004 → T005`; `{T002, T005} → T006`; `{T001, T002, T006} → T007 → T009 → T010`; `T006, T007 → T011 → T012`, with `T005 → T008 → T010`. T001–T012 are complete; the team should still review the recorded evidence and revisit A-01 if later demonstration data requires multiple sequences per line.
 
 ## Parallel Opportunities
 

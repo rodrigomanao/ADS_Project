@@ -828,6 +828,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The user approved proceeding despite two reviewer-owned checklist items remaining unchecked. The user should review the integrated homepage and confirm the live Docker-backed flow; no deployment was performed.
 
+### PR-2026-11-29-13 — Bound ordered-stops API requests
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; original prompt was in English and Portuguese
+- **Tool:** GitHub Copilot CLI; exact model not recorded
+- **Context:** PR #75 review feedback on `Frontend/apps/web/lib/core-api.ts` and the account client's existing five-second timeout
+
+**Prompt (normalized):** "Apply the account client's five-second timeout to network consultations, covering both fetch and response-body reading; map timeouts to unavailable and add regression coverage for a stalled response."
+
+**Effect:** Added `AbortSignal.timeout(5000)` to public network reads and mapped timeouts during fetch or body consumption to `unavailable`. Added stalled-fetch and stalled-body tests; the web suite (32 tests), lint, type-check, and build passed. Updated feature task and validation evidence. No commit or push was made.
+
+**Human review and intervention:** The change addresses reviewer feedback on PR #75; the user should review it before the PR is updated.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

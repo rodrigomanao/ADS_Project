@@ -71,12 +71,16 @@ describe("ordered stops passenger flow", () => {
     const secondSequence = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(secondSequence.map((stop) => stop.textContent)).toEqual(["Central Station", "Harbour"]);
     expect(screen.queryByText("Museum")).not.toBeInTheDocument();
-    expect(fetchMock).toHaveBeenNthCalledWith(1, "http://localhost:8080/api/v1/lines/line-1/stops", {
-      cache: "no-store",
-    });
-    expect(fetchMock).toHaveBeenNthCalledWith(2, "http://localhost:8080/api/v1/lines/line-2/stops", {
-      cache: "no-store",
-    });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "http://localhost:8080/api/v1/lines/line-1/stops",
+      expect.objectContaining({ cache: "no-store", signal: expect.any(AbortSignal) }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "http://localhost:8080/api/v1/lines/line-2/stops",
+      expect.objectContaining({ cache: "no-store", signal: expect.any(AbortSignal) }),
+    );
   });
 
   it("distinguishes an empty line, a missing line, and an unavailable service", () => {

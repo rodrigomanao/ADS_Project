@@ -4,7 +4,7 @@ Features live in `.ai/sdd/specs/<number>-<name>/`, the location shown in the PL5
 
 | ID | Feature | Source | Status |
 |---|---|---|---|
-| 001 | [Consult a line's ordered stops](001-query-sorted-stops/spec.md) | RF-02, supported by RF-01 | T001–T011 complete; team review remains. Implementation is on `feat/001-ordered-stops`; live Docker-backed web/API verification awaits an available host port |
+| 001 | [Consult a line's ordered stops](001-query-sorted-stops/spec.md) | RF-02, supported by RF-01 | T001–T012 complete; team review remains. Implementation is on `feat/001-ordered-stops`; live Docker-backed web/API verification awaits an available host port |
 | 002 | [Milestone 2 CI/CD pipeline baseline](002-ci-cd-pipeline/spec.md) | Milestone 2; PL8; RNF-11–RNF-17 | US1, US2, US4 implemented (verification partial); US3 blocked by Q-07 |
 | 005 | [Accounts and access](005-accounts-and-access/spec.md) | RF-15, RNF-11; Q-05, TD-01 | Spec, plan, contracts and tasks merged (PR #66, 2026-11-24); O-01 to O-03 answered by assumption on 2026-11-26 (T001–T003); ready for `/speckit-implement` from T004 |
 
