@@ -1,5 +1,6 @@
 package metro.core.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -12,7 +13,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -81,6 +85,22 @@ class ApiErrorHandlerTest {
                 .andExpect(content().string(not(containsString("IllegalStateException"))));
     }
 
+    /** T029: the log keeps the exception types and stack frames, but no message that could hold a secret. */
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void unexpectedErrorIsLoggedWithoutExceptionMessages(CapturedOutput output) throws Exception {
+        mockMvc.perform(get("/test/crash").header("Authorization", TOKEN)
+                        .header(CorrelationIdFilter.HEADER, "log-check-1"))
+                .andExpect(status().isInternalServerError());
+
+        assertThat(output.getAll())
+                .contains("Unexpected error", "log-check-1")
+                .contains("java.lang.IllegalStateException")
+                .contains("Caused by: java.lang.RuntimeException")
+                .contains("FailingController.crash")
+                .doesNotContain("secret-password");
+    }
+
     /** Test-only endpoints that fail on purpose. */
     @RestController
     static class FailingController {
@@ -100,7 +120,8 @@ class ApiErrorHandlerTest {
 
         @GetMapping("/test/crash")
         String crash() {
-            throw new IllegalStateException("database password secret-password rejected");
+            throw new IllegalStateException("database password secret-password rejected",
+                    new RuntimeException("connection with password secret-password failed"));
         }
     }
 }

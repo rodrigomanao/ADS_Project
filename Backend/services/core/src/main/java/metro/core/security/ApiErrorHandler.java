@@ -1,7 +1,10 @@
 package metro.core.security;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
@@ -68,8 +71,28 @@ public class ApiErrorHandler {
             return ResponseEntity.status(status)
                     .body(new ApiError(code, title != null ? title : code, CorrelationIdFilter.of(request), null));
         }
-        LOG.error("Unexpected error, correlation id {}", CorrelationIdFilter.of(request), exception);
+        LOG.error("Unexpected error, correlation id {}{}{}", CorrelationIdFilter.of(request),
+                System.lineSeparator(), withoutMessages(exception));
         return respond(ErrorCode.INTERNAL_ERROR, request);
+    }
+
+    /**
+     * The exception chain as types and stack frames only. Exception messages are left out because they can carry
+     * passwords, tokens or connection details (FR-012; T029).
+     */
+    static String withoutMessages(Throwable exception) {
+        StringBuilder text = new StringBuilder();
+        Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Throwable current = exception; current != null && seen.add(current); current = current.getCause()) {
+            if (current != exception) {
+                text.append("Caused by: ");
+            }
+            text.append(current.getClass().getName()).append(System.lineSeparator());
+            for (StackTraceElement frame : current.getStackTrace()) {
+                text.append("\tat ").append(frame).append(System.lineSeparator());
+            }
+        }
+        return text.toString();
     }
 
     private static ResponseEntity<ApiError> respond(ErrorCode code, HttpServletRequest request) {

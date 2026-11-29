@@ -519,9 +519,109 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Effect (task 1):** Before marking, the agent checked with the GitHub CLI that run 45866910507 ("Deploy dev", job "Deploy to dev") concluded `success` on `fbc3c46`, that its health step printed "core is UP (version fbc3c46…)", and that @rodrigomanao approved and merged PR #67, which covers every completion condition of T028. Marked T028 `[x]` in `tasks.md` (noting that PR #68 renamed `deploy-dev.yml` to `deploy.yml`, which still passes both secrets) and ticked "Built (accounts, login and JWT in `core`)" in `Team-Plan.md`. Committed, pushed on branch `005-t028-done` and opened as a pull request at the student's request; not merged.
 
-**Human review and intervention:** The student supplied the run number; review of the pull request pending. Tasks 2 and 3 are recorded in later entries.
+**Human review and intervention:** The student supplied the run number; review of the pull request pending. Tasks 2 and 3 are recorded in the next entry.
 
-### PR-2026-11-28-02 — Evidence of the first deployments
+### PR-2026-11-28-03 — Web base check and 005 registration page (T014–T015)
+
+- **Date used:** 2026-11-28
+- **Text status:** tasks 2 and 3 of the prompt in PR-2026-11-28-02 (normalized there); the skill was invoked by the agent as `/speckit-implement Phase US1 frontend only (T014, T015): tests first. Stop after, run npm run lint, typecheck, test and build in Frontend/apps/web and report.`
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-implement`; Node 26 locally (the project targets Node 22)
+- **Context:** spec 005 (`plan.md` O-02, `research.md` P-06, `contracts/accounts-api.yaml`); `Frontend/apps/web` on `main`
+
+**Effect:** Task 2: `Frontend/apps/web` on `main` has only `app/layout.tsx`, `app/page.tsx` and one test; no `lib/`, no session code; no 010 spec folder. The agent therefore follows the assumed answer to O-02. Task 3, registration phase, tests first: `tests/register.test.tsx` (5 tests) failed before the page existed. Then added `app/register/page.tsx`, `RegisterForm.tsx` (client form with `useActionState`), `actions.ts` (server action calling `POST /api/v1/accounts`) and `state.ts`, plus `lib/session.ts` with `callCore` (server-side JSON call to `core`, 5 s timeout, base address from `CORE_API_URL`). `npm run lint`, `npm run typecheck`, `npm test` (2 files, 6 tests) and `npm run build` pass. T014 and T015 marked `[x]`. Not tried in a browser against a running `core`. Open point: the variable name `CORE_API_URL` and its default `http://localhost:8080` were chosen by the agent; `infra/dev/compose.yaml` does not pass it to `web` yet. Not committed by the AI.
+
+**Human review and intervention:** The student approved the phase ("Approved, continue"). Nothing committed yet.
+
+### PR-2026-11-28-04 — 005 sign-in and session pages (T020–T021)
+
+- **Date used:** 2026-11-28
+- **Text status:** verbatim (the student typed the command; earlier in the conversation the student asked to switch to European Portuguese and asked how to use Spec Kit for the next step)
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-implement`
+- **Context:** spec 005 (`plan.md`, `research.md` P-06, `contracts/access-token.md`, `contracts/accounts-api.yaml`); the registration phase from PR-2026-11-28-03
+
+**Prompt:** `/speckit-implement Fase US2 frontend apenas (T020, T021): testes primeiro. Passageiro vai para /account, staff para /staff. Pára no fim, corre npm run lint, typecheck, test e build em Frontend/apps/web e reporta.`
+
+**Effect:** Before this prompt, the agent asked which paths the "passenger area" and "staff area" should use (the spec names no path); the student chose `/account` and `/staff`, recorded as decision P-12 in `plan.md` and in T020. Tests first: `tests/login.test.tsx` (7 tests) failed before the code existed. Added the session route handlers `app/api/session/route.ts` (sign in, current user, sign out) and `app/api/session/expired/route.ts`, `app/login/page.tsx` with `LoginForm.tsx`, `app/SignOutButton.tsx`, minimal `app/account/page.tsx` and `app/staff/page.tsx`, and extended `lib/session.ts` (cookie `metro_session`, `HttpOnly`, `SameSite=Lax`, 8 h; `callCoreAsUser` adds `Authorization: Bearer` and sends a `401` through the expired-session route). Choices made by the agent and open for review: `Secure` only on HTTPS requests (the development VM is plain HTTP); the web reads the token claims without verifying the signature (services verify; `METRO_JWT_PUBLIC_KEY` is not given to `web`). `npm run lint`, `npm run typecheck`, `npm test` (3 files, 13 tests) and `npm run build` pass. T020 and T021 marked `[x]`. Not tried in a browser against a running `core`. Not committed by the AI.
+
+**Human review and intervention:** The student chose the area paths; review of this phase pending before T024.
+
+### PR-2026-11-28-05 — Manual browser test of registration and sign-in
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the pages from PR-2026-11-28-03 and PR-2026-11-28-04; `infra/dev/compose.yaml`
+
+**Prompt (normalized):** "How do I test this in the browser?" Then the student pasted a PowerShell error (`npm.ps1` blocked by the execution policy). Then: "I ran the tests in table 5 and everything matched; where do I go next?"
+
+**Effect:** The agent gave the steps to run locally: a throw-away RSA key in `%TEMP%`, a local `core` image, `db` and `core` from `infra/dev/compose.yaml` with test values, and the web with `npm run dev` and `CORE_API_URL=http://localhost:8080`; for the execution-policy error it suggested `npm.cmd` instead of changing the policy. The student ran the seven checks of the table (field errors, registration success, duplicate email in upper case, generic sign-in error, passenger to `/account` and sign-out, staff to `/staff`, expired-session route) and reported that all matched. The agent recorded this as browser evidence in T015 and T021. The agent did not run or observe these checks itself.
+
+**Human review and intervention:** Tests run by the student; result reported by the student. Then, at the student's request ("Sim, commit e push"), the work of PR-2026-11-28-03 to -05 was committed in one commit and pushed on branch `005-web-pages`; no pull request opened yet (T024 and T027 still to do).
+
+### PR-2026-11-28-06 — 005 route guard by profile (T024)
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow
+- **Context:** T024 in `tasks.md`; Next.js 16 `proxy.js` documentation in `node_modules/next/dist/docs`; `lib/session.ts`
+
+**Prompt (normalized):** the agent asked whether the web should only read the profile from the session cookie or also verify the token's signature (which would need `METRO_JWT_PUBLIC_KEY` in `web` and a change to `infra/dev/compose.yaml`). The student answered: "Only read the profile."
+
+**Effect:** Tests first: `tests/proxy.test.ts` (6 tests) failed before `proxy.ts` existed. Added `Frontend/apps/web/proxy.ts`: guards `/account` (passenger) and `/staff` (staff); no session -> `/login`; expired or malformed cookie -> `/api/session/expired`; wrong profile -> the user's own area. Choice by the agent, open for review: staff who open `/account` are sent to `/staff` (the spec only forbids passengers from opening staff pages). `npm run lint`, `npm run typecheck`, `npm test` (4 files, 19 tests) and `npm run build` pass. T024 marked `[x]`. Not tried in a browser.
+
+**Human review and intervention:** The student chose not to verify the signature in the web and approved the phase ("Approved, commit and continue, don't forget to use Spec Kit"); committed on branch `005-web-pages` at the student's request.
+
+### PR-2026-11-28-07 — 005 profile page (T027)
+
+- **Date used:** 2026-11-28
+- **Text status:** the skill was invoked by the agent, at the student's request to use Spec Kit, as `/speckit-implement Fase US4 frontend apenas (T027): testes primeiro. Pára no fim, corre npm run lint, typecheck, test e build em Frontend/apps/web e reporta.`
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-implement`
+- **Context:** T027 in `tasks.md`; `contracts/accounts-api.yaml` (`GET`/`PATCH /api/v1/accounts/me`); research.md P-08; `lib/session.ts`
+
+**Effect:** Prerequisites script run; checklist `requirements.md` 16/16 (pass); no extension hooks. Tests first: `tests/account.test.tsx` (3 tests) failed against the placeholder `/account` page. Replaced it with the profile page (reads the caller's account with the bearer token), `ProfileForm.tsx` (name editable, email read-only), the server action `actions.ts` (`PATCH` with the new name; the `400` field error is shown next to the field) and `state.ts`; moved the `isNextRedirect` helper into `lib/session.ts` so a `401` redirect is never swallowed. `npm run lint`, `npm run typecheck`, `npm test` (5 files, 22 tests) and `npm run build` pass. T027 marked `[x]`. Not tried in a browser.
+
+**Human review and intervention:** Committed on branch `005-web-pages` at the student's request ("Faça commit"), not pushed. The student then asked whether 005 can be closed; the answer is in the next entry.
+
+### PR-2026-11-28-08 — Can feature 005 be closed?
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI
+- **Context:** `tasks.md`, `quickstart.md`, `Team-Plan.md` (005 boxes), PR #69 state
+
+**Prompt (normalized):** "Commit. Can we close 005 already?"
+
+**Effect:** Committed T027 (previous entry). The agent answered no: two tasks are open, T029 (no password or token in `core` test logs) and T030 (quickstart scenarios 1 to 6 on the development deployment, `validation.md`, SC-001 time); the web pages are only on branch `005-web-pages` (pushed up to the first commit; no pull request yet); the development `web` container has no `CORE_API_URL`, so T030 cannot pass there until `infra/dev/compose.yaml` passes it (CI/CD owner); the Team-Plan boxes "Plan", "Built (register, login and profile pages)" and "Dev" are open; SC-004 stays "pending 006". It confirmed with the GitHub CLI that PR #69 (T028) is merged and approved. No file other than this log was changed.
+
+**Human review and intervention:** The student decides the order of the remaining steps.
+
+### PR-2026-11-28-09 — Web pull request and T029 log check
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI; JDK 21, Docker 28.4.0
+- **Context:** branch `005-web-pages`; T029 in `tasks.md`; `core` tests
+
+**Prompt (normalized):** "Yes, the pull request and T029."
+
+**Effect:** Pushed `005-web-pages` and opened PR #70 (the 005 web pages; the description lists the decisions to review and asks @rodrigomanao for `CORE_API_URL` in `infra/dev/compose.yaml`, which the PR does not change). T029: ran `./mvnw verify` in `Backend/services/core` (BUILD SUCCESS, 65 tests) and searched the build log and the Surefire reports for the seven literal test passwords, JWT-shaped strings, private-key PEM headers and BCrypt hashes. One match: `ApiErrorHandler` logs unexpected exceptions with their message, so the deliberate test exception text "database password secret-password rejected" is written to the log. T029 left `[ ]` with the result recorded; no code changed yet.
+
+**Human review and intervention:** The student chooses how to fix the error log.
+
+### PR-2026-11-28-10 — Unexpected errors logged without messages (T029 fix)
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker 28.4.0
+- **Context:** the T029 finding in PR-2026-11-28-09; `ApiErrorHandler`, `ApiErrorHandlerTest`
+
+**Prompt (normalized):** the agent offered two fixes (keep the stack trace without messages, or log only the type and the correlation id); the student chose "Without the message, with the stack trace."
+
+**Effect:** Test first: `ApiErrorHandlerTest.unexpectedErrorIsLoggedWithoutExceptionMessages` captures the log (Spring Boot `OutputCaptureExtension`) of a request whose exception and cause both contain a password, and requires the exception types, `Caused by:`, the failing frame and the correlation id, but not the password; the test endpoint now also throws with a cause. It failed against the old handler. `ApiErrorHandler.withoutMessages` now writes the exception chain as class names and stack frames only. A full `./mvnw verify` once failed in `LoginControllerTest` (Testcontainers PostgreSQL port refused the connection; unrelated to the change); the next full run, unchanged, gave BUILD SUCCESS with 66 tests and 0 Checkstyle violations. The T029 search over the build log and Surefire reports then found zero matches. T029 marked `[x]`. Committed and pushed to PR #70 at the student's request.
+
+**Human review and intervention:** The student chose the fix; code review in PR #70.
+
+### PR-2026-11-28-11 — Evidence of the first deployments
 
 - **Date used:** 2026-11-28
 - **Text status:** normalized summary of a working session, not a verbatim transcript
@@ -533,6 +633,109 @@ This file records the prompts used in AI-assisted work across the project, in th
 **Effect:** Recorded the evidence of Deploy #1 and #2 in `Pipeline.md` (section 9 table and the known limits of section 11), marked T023 done in spec 002, and updated the VM addresses that changed after the DEI maintenance (`Pipeline.md`, `Team-Plan.md`). The AI listed the open issues (read-only) and advised referencing #59, #60, #61 and #63 instead of closing them before the evidence existed. Nothing committed or pushed by the AI.
 
 **Human review and intervention:** The student ran the deployments, collected the evidence on the VMs and decides when to close the issues.
+### PR-2026-11-29-01 — Local stack with `make up`
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized summary of a working session, not a verbatim transcript
+- **Tool:** Claude (claude.ai), with access to the working tree on the student's Mac
+- **Context:** `Makefile`, `scripts/verify-local.sh`, `infra/dev/compose.yaml`, `README.md`, `AGENTS.md`, the 005 quickstart, the `core` and `web` Dockerfiles
+
+**Prompt (summary):** the student was testing the system locally and asked whether to test only on the development VM; the AI recommended keeping local tests for fast feedback before a pull request and pointed out that `make up` no longer worked after feature 005 (no database, no token key). The student asked to update the Makefile.
+
+**Effect:** Added `infra/local/compose.override.yaml` (builds `core` and `web` from the working tree on top of `infra/dev/compose.yaml`, native platform, `CORE_API_URL` for `web`, database on `127.0.0.1:5433`). Rewrote the `Makefile` (`up`, `down`, `reset`, `status`, `logs`, `health`, `psql`, `staff`, `clean`): on the first run it creates in `.local/` (git-ignored) a database password, an RSA key and one staff account, all local only. Updated `scripts/verify-local.sh` (Testcontainers through the Docker socket; full-stack check instead of a lone `core` container), `README.md`, `AGENTS.md` and `.gitignore`. Checked with a Docker test double (generated files, multi-line key passed intact, platform detection); **not yet run with real Docker**. Nothing committed or pushed by the AI.
+
+**Human review and intervention:** The student must run `make up` and `make verify` on the Mac before opening the pull request.
+
+### PR-2026-11-29-02 — Visual design of the sign-in, registration and staff pages
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; skill `ui-ux-pro-max:design`; headless Firefox for screenshots
+- **Context:** a hand-off note from an earlier session (not versioned); `AGENTS.md`, steering files, `Structure.md`, `Team-Plan.md`, `Pipeline.md`, the project statement; the web app on branch `005-web-pages` (PR #70); screenshots of a public-transport operator's website sent by the student as visual reference
+
+**Prompt (normalized):** first, "read all this and understand the whole project and the statement"; then "for the login, register and staff pages I want a well-made frontend design using the design skills, based on the operator's website I sent; do not commit and do not create a new branch, everything goes in the same PR"; finally the student sent the operator's logos to use and asked to delete the local hand-off folder.
+
+**Effect:** Read-only first step (no files changed); the agent reported outdated statements in `Structure.md` (Q-07 address) and `Pipeline.md` (sections 1, 8, 9). The reference site could not be fetched (bot protection), so the student sent screenshots. Added `app/globals.css` (colour, type and shape tokens; WCAG AA text contrast) and shared components in `app/ui/` (header with session-aware actions, footer, own brand mark, decorative network diagram and background tracks, password field with show/hide). Restyled `/login`, `/register`, `/staff`, `/account` and `/`; the `<main>` element moved to `layout.tsx`; sign-out moved to the header; the Nunito font is self-hosted by `next/font`. The staff page lists the five operations tasks of Q-05 as "Not available yet" with their requirement ids (a sixth tile invented by the agent was removed). The operator's logos and name were **not** used: the agent used only the visual style (amber accent, warm grey, pill headings, rounded cards, coloured lines), because a sign-in page carrying a real company's brand could pass as that company's page. Labels, ids and roles of the forms were kept, so the existing tests still apply. The local `node_modules` was incomplete (empty native binding for Vitest) and was reinstalled with `npm ci --ignore-scripts`; the lockfile did not change. Ran in `Frontend/apps/web`: `npm run lint` (0 problems), `npm run typecheck` (pass), `npm test` (5 files, 22 tests pass), `npm run build` (pass); screenshots of `/login`, `/register` (1440 px and 390 px) and `/staff` (rendered with an unsigned test cookie) checked by the agent. Not run: `make up` with `core`, a real sign-in, a screen reader.
+
+**Human review and intervention:** The student chose the visual reference and sent the screenshots; nothing was committed or pushed by the AI.
+
+### PR-2026-11-29-03 — Improved visual design and motion of the web pages
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; skills `ui-ux-pro-max:ui-ux-pro-max` (design-system and UX searches), `ui-ux-pro-max:brand` (guidance only, its scripts were not run); headless Firefox for screenshots
+- **Context:** the result of PR-2026-11-29-02 on branch `005-web-pages`; the same reference screenshots
+
+**Prompt (normalized):** "It is not bad, but I want an improved version. Remove Staff and Passenger from the navigation bar: after sign-in the site must recognise a staff member and show the Staff area button. I want cleaner, smoother animations and a site that is clearly based on the reference site but much improved."
+
+**Effect:** Removed the centre navigation; the header now shows "Sign in" and "Register" to visitors and, after sign-in, "Staff area" (staff) or "My account" (passenger) plus "Sign out", from the profile in the session cookie. Added a motion system to `app/globals.css` (ease-out curves, 160–260 ms feedback, staggered 560 ms entrances, transform/opacity/stroke only): the network map draws its lines, then its stops, then one bus travels the red line in a slow loop (SMIL `animateMotion`); background tracks draw in once; the header gains its shadow on scroll where scroll-driven animations exist; buttons lift, arrows slide, staff tiles lift on hover. `prefers-reduced-motion` shows the final state and hides the bus. New `app/ui/icons.tsx` (line icons) and `TextInput.tsx`; inputs have leading icons; the password toggle is an eye icon with the same accessible name; the note card sits on the map panel. The design-system search proposed a blue palette and the Lexend Mega font; the agent kept the amber/warm-grey palette and Nunito because they follow the reference the student chose. Ran in `Frontend/apps/web`: `npm run lint` (0 problems), `npm run typecheck` (pass), `npm test` (5 files, 22 tests pass), `npm run build` (pass); screenshots of `/login`, `/register` (1440 px), `/login` (390 px) and `/staff` checked. Headless screenshots are taken before the entrance animations end, so the staff and mobile captures were made from a copy of the HTML with animations disabled. Not run: the animations in a real browser, `make up` with `core`, a real sign-in.
+
+**Human review and intervention:** The student asked for the changes and decides on the result; nothing was committed or pushed by the AI.
+
+### PR-2026-11-29-04 — Titles without boxes and a calmer motion layer
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; skill `design-taste-frontend` (tasteskill 2.5.1, its rules only); headless Firefox for screenshots
+- **Context:** the pages of PR-2026-11-29-03 on branch `005-web-pages`
+
+**Prompt (normalized):** `/design-taste-frontend` "Improve it overall. I liked the line animation, keep it. I did not like the section titles inside boxes; I want them without boxes."
+
+**Effect:** The skill is written for marketing sites (one section per screen, photographs, its own kit and a browser gate); the agent did not copy its kit or run its gate on these application pages and applied its rules instead. Page titles are now plain large type, left-aligned, with an amber stop under them; they rise once out of a mask on load and the lead and the form follow (new `app/ui/PageIntro.tsx`); the old staggered fade on every block and the pill boxes were removed. Motion follows the skill's numbers: buttons step 1 px on hover and sink 1 px with a 0.985 scale on press (150/120/90 ms), the hover fill moves 14% toward the ink, running-text links draw an underline left to right, fields show a 3 px soft ring; the staff tiles no longer move on hover because they are not links. The network map animation was kept as it was. The note card on the map panel was removed (the notes sit under the map); the home page became a split with the title on the left and the map on the right. A first screenshot showed the home title cut by the map; the title size and the mask were fixed. Ran in `Frontend/apps/web`: `npm run lint` (0 problems), `npm run typecheck` (pass), `npm test` (5 files, 22 tests pass), `npm run build` (pass); screenshots of `/login`, `/staff`, `/` at 1440 px and `/login`, `/` at 390 px checked (captured from a copy of the HTML with animations disabled). Not run: the animations in a real browser, the skill's gate.
+
+**Human review and intervention:** The student chose to keep the line animation and to remove the boxes; nothing was committed or pushed by the AI.
+
+### PR-2026-11-29-05 — Removed the notes, the river line and one sentence
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompt was in Portuguese, with two screenshots
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** the pages of PR-2026-11-29-04 on branch `005-web-pages`
+
+**Prompt (normalized):** "Remove this [the notes under the map], remove the wave under the lines in the map box, and remove the line 'Staff accounts are created by the operator.'; the rest looks fine."
+
+**Effect:** `AuthPanel` now shows only the network diagram (marked decorative); the notes list and its styles were removed from the sign-in and registration pages; the grey river curve was removed from `NetworkMap`; the registration lead is now "It takes less than a minute." Ran in `Frontend/apps/web`: `npm run lint` (0 problems), `npm run typecheck` (pass), `npm test` (5 files, 22 tests pass), `npm run build` (pass). Not checked in a browser.
+
+**Human review and intervention:** The student pointed at the elements to remove; nothing was committed or pushed by the AI.
+
+### PR-2026-11-29-06 — Network backdrop with GSAP and a frosted-glass interface
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; GSAP 3.15.1; principles from the skills used earlier in the session (`ui-ux-pro-max`, `design-taste-frontend`, `emil-design-eng`); headless Firefox for screenshots
+- **Context:** the pages of PR-2026-11-29-05 on branch `005-web-pages`
+
+**Prompt (normalized):** "npm install gsap", then "Use it and the skills I gave you to make a better frontend. The design is not bad but it lacks the wow I wanted. Try something different. I want the navbar as a matte liquid glass."
+
+**Effect:** Added `gsap` 3.15.1 (exact version) to `Frontend/apps/web/package.json` (`npm install --save-exact --ignore-scripts`; `npm audit` reported existing advisories, not changed). New concept: an invented bus network drawn full-bleed behind every page (`app/ui/NetworkBackdrop.tsx`, in the layout, so it animates once per visit): GSAP draws the four lines, the stops appear, then one bus per line runs its route and waits at every stop; the drawing drifts a few pixels with the pointer (fine pointers only); a pause button stops the buses (WCAG 2.2.2); "reduce motion" shows the finished drawing with no movement. A veil keeps text legible over the lines. Header, forms, tiles and footer are frosted glass (`backdrop-filter` blur and saturation, a light grain, inner highlights); the header is a floating pill whose light follows the pointer (`app/ui/GlassNav.tsx`). Titles use Bricolage Grotesque (self-hosted by `next/font`) and rise word by word (letter by letter on the home page) with `aria-label` on the `h1`. Removed `AuthPanel`, `NetworkMap` and `Tracks`. Ran in `Frontend/apps/web`: `npm run lint` (0 problems), `npm run typecheck` (pass), `npm test` (5 files, 22 tests pass), `npm run build` (pass); screenshots at 1440 px and 390 px from copies of the HTML with the final drawing forced (GSAP does not run in them). A first capture showed "Signin" without a space (the space sat inside the word mask) and lines too strong behind the text; both fixed. Not run: GSAP and the glass in a real browser, `make up` with `core`.
+
+**Human review and intervention:** The student asked for the new direction; nothing was committed or pushed by the AI.
+
+### PR-2026-11-29-07 — Backdrop: no pointer drift, pen-style drawing again
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; GSAP 3.15.1
+- **Context:** `app/ui/NetworkBackdrop.tsx` from PR-2026-11-29-06
+
+**Prompt (normalized):** "I do not like the background moving when I move the mouse. I preferred the earlier line animation, drawn like a sketch. I liked the moving dots and the navbar; everything else is fine."
+
+**Effect:** Removed the pointer drift of the network drawing. The intro timeline now matches the earlier CSS drawing: each line traced in turn (1.1 s, ease-in-out, 0.15 s apart), then the stops appear in order from 0.9 s (scale 0.94 to 1, 35 ms apart) instead of in random order; the buses start after the stops, as before. Ran in `Frontend/apps/web`: `npm run lint`, `npm run typecheck`, `npm test` (22 tests pass), `npm run build` (pass). Not checked in a browser.
+
+**Human review and intervention:** The student chose what to keep and what to change; nothing was committed or pushed by the AI.
+
+### PR-2026-11-29-08 — Three-line network, real stroke lengths, hero title spacing
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompt was in Portuguese, with a screenshot of the home page and of a reference network diagram
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; GSAP 3.15.1; headless Firefox for screenshots
+- **Context:** `app/ui/NetworkBackdrop.tsx`, `app/ui/PageIntro.tsx`, `app/globals.css` from PR-2026-11-29-07
+
+**Prompt (normalized):** "The lines still appear all at once. Look how bad 'MetroIsJustABus' looks; fix it. Remove the yellow line: the network has only three lines."
+
+**Effect:** The drawing used `pathLength="1"` with a CSS dash of 1, which some browsers (likely Safari, the student's browser) do not apply to dashes, so the lines showed at once; the backdrop now measures each line with `getTotalLength()` and GSAP traces it in pixels (2.2 s each, 0.55 s apart), with the lines hidden until measured. The network now has three lines (green, blue, red) running in parallel on shared corridors with 45-degree bends and a V, after the layout of the reference diagram; the geometry and stops are invented (no station names). The hero title rose letter by letter, which broke the font's kerning and overlapped letters; it now rises by its parts (Metro, Is, Just, A, Bus) with lighter negative tracking. The footer's amber swatch was removed. Ran in `Frontend/apps/web`: `npm run lint`, `npm run typecheck`, `npm test` (22 tests pass), `npm run build` (pass); screenshots of `/` and `/login` at 1440 px with the final drawing forced. Not checked: the tracing in Safari or any real browser.
+
+**Human review and intervention:** The student reported both problems and the three-line rule; nothing was committed or pushed by the AI.
 
 ## Adding a new entry
 

@@ -30,8 +30,8 @@ Read it first, then read the files it points to before changing anything.
 
 ## Commands
 
-- `make verify` — build and test `core`, build both images, check `/health` (needs Docker).
-- `make up` / `make down` — start and stop `core` and `web` locally.
+- `make verify` — test `core`, then build and start the full local stack and check `/health` (needs Docker).
+- `make up` / `make down` — start and stop PostgreSQL, `core` and `web` locally (built from the working tree; local key and passwords in `.local/`, git-ignored). `make reset` deletes the local database.
 - `core`: `./mvnw verify` in `Backend/services/core`. `web`: `npm ci --ignore-scripts`, `npm run lint`,
   `npm test`, `npm run build` in `Frontend/apps/web`.
 

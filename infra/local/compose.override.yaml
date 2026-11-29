@@ -1,0 +1,35 @@
+# Local stack for developers (used by `make up`): the same services as
+# infra/dev/compose.yaml (the file the VMs run), but core and web are built
+# from the working tree instead of pulled from GHCR.
+#
+#   docker compose -p metro-local \
+#     -f infra/dev/compose.yaml -f infra/local/compose.override.yaml up --build
+#
+# Relative paths are resolved from infra/dev/ (the first compose file).
+# The Makefile sets IMAGE_TAG, DEV_DB_PASSWORD, CORE_JWT_PRIVATE_KEY and
+# STAFF_SEED_ACCOUNTS from files in .local/ (generated on the first run,
+# git-ignored, never the development or production secrets).
+
+services:
+  db:
+    # Lets tools on the Mac (psql, TablePlus, DBeaver) reach the database.
+    # Bound to 127.0.0.1 only. Port 5433 so it does not clash with a PostgreSQL
+    # installed on the Mac (5432); change it with LOCAL_DB_PORT=<port> make up.
+    ports:
+      - "127.0.0.1:${LOCAL_DB_PORT:-5433}:5432"
+
+  core:
+    image: metro-core:local
+    build: ../../Backend/services/core
+    # Native architecture of the machine (arm64 on Apple Silicon), set by the
+    # Makefile; the VMs keep linux/amd64 from infra/dev/compose.yaml.
+    platform: ${LOCAL_PLATFORM:-linux/amd64}
+
+  web:
+    image: metro-web:local
+    build: ../../Frontend/apps/web
+    platform: ${LOCAL_PLATFORM:-linux/amd64}
+    environment:
+      # The web calls core from server code; inside Docker, core is reached by
+      # its service name, not localhost (feature 005).
+      CORE_API_URL: http://core:8080
