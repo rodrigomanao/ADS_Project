@@ -2,7 +2,7 @@
 
 **Feature:** RF-02 · `001-query-sorted-stops`  
 **Sources:** [spec.md](spec.md), [Structure.md](../../../../Documentation/Structure.md), and `.ai/steering/`  
-**Status:** A-01 and D-01 ratified by the team on 2026-11-29; T002 contract defined; implementation pending
+**Status:** Implementation and acceptance evidence complete; reviewer sign-off remains pending
 
 ## Technical Context
 
@@ -25,16 +25,16 @@ Ticketing and notification services do not participate in this consultation. The
 - **Stop:** stable identifier and displayed name.
 - **StopOnLine:** association between a line and a stop with a **position** that determines order. The position belongs to the line's sequence, not to the stop globally or to an alphabetical sorting of names.
 
-The `core` service stores and returns this order. The interface displays the list without reordering it. T003–T005 document and implement the association and ordering query; the consultation API is defined in T002 and remains to be implemented in T006.
+The `core` service stores and returns this order. The interface displays the list without reordering it. T003–T005 implement the association and ordering query; T006 exposes the public line list and ordered-stop API, and T007 implements the passenger interface.
 
 ### PL7 T003 — Data source and position constraints
 
-- **Operational source/owner:** the project statement says operations staff maintain network information (RF-18 in `Documentation/Structure.md`); this plan assigns network data ownership to `core`. Q-08 in `Documentation/Structure.md` resolves the initial dataset as a small fictitious demonstration network delivered as seed data; no official-data import is in scope.
+- **Operational source/owner:** the project statement says operations staff maintain network information (RF-18 in `Documentation/Structure.md`); this plan assigns network data ownership to `core`. Q-08 in `Documentation/Structure.md` resolves the initial dataset as a small fictitious demonstration network delivered as seed data; V3 installs two sample lines and their stop sequences, with no official-data import in scope.
 - **Sequence entry:** each association between a line and a stop carries its own integer ordinal `position`; order is ascending by that value. Position is attached to the line-stop association, not to the stop globally.
 - **Deterministic-order constraint:** repeated positions within the same line would leave the configured order ambiguous. For this RF-02 implementation, use uniqueness of `(line_id, position)` as the minimal invariant derived from RF-02's ordered-sequence requirement. This is a provisional implementation decision, not a constraint stated by the official statement. No rule requires positions to start at 0 or 1, or to be contiguous.
 - **Identity:** T004 persists stable line and stop identifiers with the association. The query projection carries `stopId`, `stopName`, and `position`; the line ID is the query input. Do not add uniqueness on `(line_id, stop_id)`: the statement does not say a line can never visit the same stop more than once.
 
-**T004 implementation:** `Backend/services/core/src/main/resources/db/migration/V1__create_network_line_stop_sequence.sql` creates minimal `network_line`, `network_stop`, and `stop_on_line` tables. The association uses `line_id`, `stop_id`, and integer `position`, foreign keys to the line and stop records, and a primary key on `(line_id, position)`. The migration permits one stop to be associated with multiple lines and does not prevent a line from visiting the same stop at different positions. The schema was exercised against isolated H2 test databases; production datasource configuration and execution against PostgreSQL remain for application setup. The migration does not yet include the fictitious demonstration records specified by Q-08.
+**T004 implementation:** `Backend/services/core/src/main/resources/db/migration/V1__create_network_line_stop_sequence.sql` creates minimal `network_line`, `network_stop`, and `stop_on_line` tables. The association uses `line_id`, `stop_id`, and integer `position`, foreign keys to the line and stop records, and a primary key on `(line_id, position)`. The migration permits one stop to be associated with multiple lines and does not prevent a line from visiting the same stop at different positions. V3 adds two fictitious demonstration lines and their sequences as allowed by Q-08. The schema and seed were exercised against isolated H2 test databases; production PostgreSQL execution remains for environment validation.
 
 ## Interaction
 
@@ -50,7 +50,7 @@ sequenceDiagram
     Web-->>Passenger: Displays the list
 ```
 
-**Contract:** [`contracts/ordered-stops.md`](contracts/ordered-stops.md) defines the public `GET /api/v1/lines/{lineId}/stops` operation, its ordered success response, and its not-found and unavailable-service errors. RF-01 supplies the available lines; this RF-02 interaction adds a **View stops** action to each line and requests the selected line's sequence. It does not define the broader network-listing contract.
+**Contract:** [`contracts/ordered-stops.md`](contracts/ordered-stops.md) defines the public `GET /api/v1/lines/{lineId}/stops` operation, its ordered success response, and its not-found and unavailable-service errors. The same contract documents the supporting public `GET /api/v1/lines` list used by the line selector. Each list item has a **View stops** action that requests only the selected line's sequence.
 
 The web page presents the available lines as a list. Each item has a **View stops** action; activating it displays the selected line's stops in the order returned by `core`. The team ratified this interaction as D-01 on 2026-11-29.
 
@@ -70,4 +70,4 @@ The web page presents the available lines as a list. Each item has a **View stop
 
 ## Verification
 
-Verify the [spec.md](spec.md) scenarios: A–B–C retains its order, the **View stops** action displays the sequence of the chosen line, and a one-stop line displays that stop once. A missing line, an existing line with no configured stops, and a `core` failure must remain distinguishable. A-01 and D-01 are ratified; implementation and execution evidence remain pending.
+The [spec.md](spec.md) scenarios were verified: A–B–C retains its order, the **View stops** action displays the chosen line's sequence, and a one-stop line displays that stop once. A missing line, an existing line with no configured stops, and a `core` failure remain distinguishable. Execution evidence is in `validation.md`; human review of the checklist and specification approval remain pending.

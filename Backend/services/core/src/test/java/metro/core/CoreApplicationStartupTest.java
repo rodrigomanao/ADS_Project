@@ -38,6 +38,6 @@ class CoreApplicationStartupTest {
         assertThat(jdbc.sql("SELECT table_schema FROM information_schema.tables WHERE table_name = 'account'")
                 .query(String.class).list()).containsExactly("core");
         assertThat(jdbc.sql("SELECT MAX(version) FROM flyway_schema_history").query(String.class).single())
-                .isEqualTo("2");
+                .isEqualTo("3");
     }
 }

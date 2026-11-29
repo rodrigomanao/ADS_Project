@@ -633,6 +633,45 @@ This file records the prompts used in AI-assisted work across the project, in th
 **Effect:** Recorded the evidence of Deploy #1 and #2 in `Pipeline.md` (section 9 table and the known limits of section 11), marked T023 done in spec 002, and updated the VM addresses that changed after the DEI maintenance (`Pipeline.md`, `Team-Plan.md`). The AI listed the open issues (read-only) and advised referencing #59, #60, #61 and #63 instead of closing them before the evidence existed. Nothing committed or pushed by the AI.
 
 **Human review and intervention:** The student ran the deployments, collected the evidence on the VMs and decides when to close the issues.
+
+### PR-2026-11-28-12 — Plan and branch for RF-01
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized summary; original prompt was in Portuguese
+- **Tool:** GitHub Copilot CLI; exact model not recorded
+- **Context:** assigned issue #16 (RF-01), `.ai/sdd/specs/001-consulta-paragens-ordenadas/`, current repository state
+
+**Prompt (normalized):** "Suggest a way to decide the pending feature choice, plan the work for my assigned issue for functional requirement RF-01, and create a branch for that issue."
+
+**Effect:** Created branch `feat/16-rf-01-network-consultation` from `main`. Prepared an implementation plan for issue #16; no application code or issue acceptance criteria were changed.
+
+**Human review and intervention:** The student should confirm the proposed API/data contract and any access assumptions before implementation. The existing uncommitted change in `Documentation/Structure.md` was preserved.
+
+### PR-2026-11-28-13 — Identify the first steps for feature 001
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized summary; original prompt was in Portuguese
+- **Tool:** GitHub Copilot CLI; exact model not recorded
+- **Context:** `.ai/sdd/specs/001-consulta-paragens-ordenadas/tasks.md`, feature status in `.ai/sdd/specs/README.md`, current branch
+
+**Prompt (normalized):** "Tell me what I need to do to start feature 001."
+
+**Effect:** Explained that T001 (ratify A-01 and decide D-01 with the team) and T002 (define the consultation contract) are the immediate prerequisites; no feature implementation was made.
+
+**Human review and intervention:** Team decisions and the feature-branch baseline still need to be confirmed before implementation.
+
+### PR-2026-11-28-14 — Record the line-selection interaction for feature 001
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized summary; original prompt was in Portuguese
+- **Tool:** GitHub Copilot CLI; exact model not recorded
+- **Context:** user-selected line-list interaction, feature 001 specification and tasks, `Documentation/Structure.md`
+
+**Prompt (normalized):** "Adopt the suggested way for passengers to choose a line and document the feature, starting with the specification plan and tasks."
+
+**Effect:** Updated feature 001's specification, plan, tasks, validation note, and review addendum to record a line list with a **View stops** action. Updated the feature index to match current task status. A-01 remains an unratified assumption; no application code or tests were changed.
+
+**Human review and intervention:** The user selected the interaction; team ratification of D-01 and confirmation of A-01 remain pending.
 ### PR-2026-11-29-01 — Local stack with `make up`
 
 - **Date used:** 2026-11-29
@@ -749,6 +788,45 @@ This file records the prompts used in AI-assisted work across the project, in th
 **Effect:** On a new local branch `ci/promote-production` from `origin/main` (not committed or pushed by the AI): `deploy.yml` now deploys to development only and writes the commit status `deploy/development` (success or failure, `statuses: write`); new `promote.yml` (manual, from `main`, `production` environment, runner `metro-prod`) deploys the same SHA-tagged images; new `.github/scripts/promote-pick.sh` picks the newest commit on `main` that passed development, or checks a given SHA (format, on `main`, status success). Recorded decision D-08 in spec 002 `plan.md`, task T025 (`[~]`, not run on GitHub) in `tasks.md`, and rewrote the flow and approval paragraphs of `Pipeline.md` §11. Checks run: `check-workflows.sh` (4 files pass), YAML parse of the 4 workflows, ShellCheck on `promote-pick.sh`, `deploy.sh` and `check-workflows.sh` (exit 0), and `promote-pick.sh` against a stubbed GitHub API (newest passed commit chosen; a failed, a malformed and an off-main SHA refused). Not run: the workflows on GitHub or the VMs. The agent also answered that the application code never uses a VM address (only documentation does) and explained how development could be limited to the team; nothing changed for that.
 
 **Human review and intervention:** The student chose the manual promotion; D-08 still needs the team's agreement. The student commits and pushes.
+
+### PR-2026-11-29-10 — Define and complete T002 for ordered stops
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized summary; original prompt was in Portuguese
+- **Tool:** GitHub Copilot CLI; exact model not recorded
+- **Context:** feature 001 tasks, `core` structured API errors and access contract, user request about distinguishing an empty result from a missing line
+
+**Prompt (normalized):** "Document the T002 API contract and mark the task complete." The user then ratified A-01 and D-01 on behalf of the team so the T001 prerequisite could be closed.
+
+**Effect:** Added `contracts/ordered-stops.md` with the public line-stops endpoint, ordered response, `LINE_NOT_FOUND` and `SERVICE_UNAVAILABLE` errors, and explicit handling for an existing line with no stops. Marked T001 and T002 complete in `tasks.md`; updated the specification, plan, validation, review addendum, checklist, feature index, and local Spec Kit feature pointer. No application code was changed.
+
+**Human review and intervention:** The user ratified A-01 and D-01 on behalf of the team on 2026-11-29. The concrete demo seed data still needs to be checked against A-01 before feature acceptance.
+
+### PR-2026-11-29-11 — Implement ordered stops consultation
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized summary; original prompt was in Portuguese
+- **Tool:** GitHub Copilot CLI; exact model not recorded
+- **Context:** feature `001-query-sorted-stops`, tasks T006–T010, contract, and the existing `core` and web applications
+
+**Prompt (normalized):** "Now that the documentation is complete, start implementing the code to finish feature 1."
+
+**Effect:** Implemented public line-list and ordered-stop endpoints, structured not-found/unavailable errors, fictitious V3 demo data, and the passenger line-selection/stops pages. Added API, repository, migration, and web-flow tests; updated task and validation evidence. Targeted backend tests, web tests, lint, type-check, and build passed. Full backend verification was attempted but blocked because Docker was unavailable. No commit or push was made.
+
+**Human review and intervention:** The user approved proceeding despite two unchecked reviewer-owned checklist items. Human confirmation of A-01 against the demo data and team approval of the specification remain pending.
+
+### PR-2026-11-29-12 — Reconnect ordered-stops consultation to refreshed homepage
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; original prompt was in Portuguese
+- **Tool:** GitHub Copilot CLI; exact model not recorded
+- **Context:** branch `feat/001-ordered-stops` after integrating `main` (`88d4785`), feature 001 ordered-stops API, and feature 005's refreshed web homepage
+
+**Prompt (normalized):** "Update the frontend to account for the changes introduced on `main` and connect it to the backend; the backend appears to be complete."
+
+**Effect:** Connected the refreshed server-rendered homepage to the public `GET /api/v1/lines` endpoint and added line cards linking to each line's ordered stops. Added homepage success/unavailable tests, removed nested `<main>` markup from the stop page, and recorded T011 and its validation evidence. Resolved the prompt-log merge by preserving both sides' entries and assigning unique identifiers. No commit or push was made.
+
+**Human review and intervention:** The user approved proceeding despite two reviewer-owned checklist items remaining unchecked. The user should review the integrated homepage and confirm the live Docker-backed flow; no deployment was performed.
 
 ## Adding a new entry
 

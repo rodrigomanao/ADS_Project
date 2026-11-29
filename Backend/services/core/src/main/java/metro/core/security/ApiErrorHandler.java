@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -40,6 +41,13 @@ public class ApiErrorHandler {
     @ExceptionHandler(AuthenticationException.class)
     ResponseEntity<ApiError> handleUnauthenticated(HttpServletRequest request) {
         return respond(ErrorCode.UNAUTHENTICATED, request);
+    }
+
+    @ExceptionHandler(DataAccessResourceFailureException.class)
+    ResponseEntity<ApiError> handleServiceUnavailable(
+            DataAccessResourceFailureException exception, HttpServletRequest request) {
+        LOG.warn("Core data store unavailable, correlation id {}", CorrelationIdFilter.of(request), exception);
+        return respond(ErrorCode.SERVICE_UNAVAILABLE, request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

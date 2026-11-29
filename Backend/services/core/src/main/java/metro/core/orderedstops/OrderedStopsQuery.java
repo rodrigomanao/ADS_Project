@@ -3,20 +3,30 @@ package metro.core.orderedstops;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import metro.core.security.ApiException;
+import metro.core.security.ErrorCode;
+import org.springframework.stereotype.Service;
 
-/** Query for a line's stop names in their configured order. */
+/** Query for available lines and a line's stops in their configured order. */
+@Service
 public final class OrderedStopsQuery {
-    private final StopSequenceRepository repository;
+    private final NetworkRepository repository;
 
-    public OrderedStopsQuery(StopSequenceRepository repository) {
+    public OrderedStopsQuery(NetworkRepository repository) {
         this.repository = Objects.requireNonNull(repository);
     }
 
-    public List<String> findStopsForLine(String lineId) {
+    public List<NetworkLine> findLines() {
+        return repository.findAllLines();
+    }
+
+    public List<StopOnLine> findStopsForLine(String lineId) {
         Objects.requireNonNull(lineId);
+        if (!repository.existsLine(lineId)) {
+            throw new ApiException(ErrorCode.LINE_NOT_FOUND);
+        }
         return repository.findByLineId(lineId).stream()
                 .sorted(Comparator.comparingInt(StopOnLine::position))
-                .map(StopOnLine::stopName)
                 .toList();
     }
 }

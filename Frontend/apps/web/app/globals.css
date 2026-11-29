@@ -889,6 +889,47 @@ a:not(.btn, .brand):hover {
   margin-top: 6px;
 }
 
+.network-lines {
+  margin: 0 0 48px;
+}
+
+.network-lines__title {
+  margin: 0 0 18px;
+  font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+}
+
+.network-lines__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.network-lines__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  height: 100%;
+  padding: 24px;
+}
+
+.network-lines__card h3 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.network-lines__state {
+  margin: 0;
+  padding: 18px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--glass-fill-strong);
+  color: var(--ink-muted);
+}
+
 /* ---------- Footer ---------- */
 
 .site-footer {
