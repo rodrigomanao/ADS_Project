@@ -41,7 +41,7 @@ required where the code itself is needed.
 - [x] U5 Shared-database layout decided: one schema per service, shared credentials (TD-02) -> unblocks every new migration
 - [ ] U6 Platform skeleton: RabbitMQ and the API gateway (Traefik or Nginx) in `infra/dev/compose.yaml`; `ticketing` and `notification` with a Spring Boot skeleton, `/health`, Dockerfile, so CI builds and publishes them -> enables every *Built*/*Dev* box of 006 to 009
 - [ ] U7 Q-08 answered (fictitious demonstration data, 2026-11-24); seed dataset still to be delivered by @hramos08 -> unblocks 003 and the passenger pages
-- [x] U8 Production infrastructure decided: separate DEI VM `10.17.0.243` (Q-07); credentials kept outside the repository -> unblocks 013
+- [x] U8 Production infrastructure decided: separate DEI VM `metro-prod` (`10.17.0.243`, `10.17.0.202` since the DEI maintenance of 2026-11-26) (Q-07); credentials kept outside the repository -> unblocks 013
 
 ### Features
 
@@ -77,7 +77,7 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
 
 #### Accounts and tickets (`core`, `ticketing` + web) — @Gmoreira346
 - **005 accounts-and-access** [@Gmoreira346] | Start after: U2
-  - [x] Spec (PR #66, reviewed by @hramos08)  - [ ] Plan (merged in PR #66 but approved only by @hramos08; the token contract is final for implementation, see section 6)  - [ ] Built (accounts, login and JWT in `core`)  - [ ] Built (register, login and profile pages)  - [ ] Dev
+  - [x] Spec (PR #66, reviewed by @hramos08)  - [ ] Plan (merged in PR #66 but approved only by @hramos08; the token contract is final for implementation, see section 6)  - [x] Built (accounts, login and JWT in `core`) (PR #67; Deploy dev run 45866910507)  - [ ] Built (register, login and profile pages)  - [ ] Dev
 - **006 ticket-types-and-purchase** [@Gmoreira346] | Start after: U1, U6, 005 Plan
   - [ ] Spec  - [ ] Plan  - [ ] Built (API and `TicketPurchased`)  - [ ] Built (purchase and "my tickets" pages; staff ticket-type page)  - [ ] Dev
   - No payment simulation: a purchase is confirmed immediately, with an idempotency key (TD-03). Ticket types per Q-01.
@@ -342,7 +342,7 @@ Playwright test of the main flow.
     configuration; production gets the same three names in 013.
   A change to any of these goes through a pull request that also updates that plan.
 - `Pipeline.md` §4 still shows the roles proposed on 2026-11-10; it should be aligned with section 1.1.
-- Production runs on the DEI VM `10.17.0.243`. Its access credentials must stay out of the repository;
+- Production runs on the DEI VM `metro-prod` (`10.17.0.202` since 2026-11-26; DHCP address). Its access credentials must stay out of the repository;
   the deploy will use secrets of a GitHub `production` environment. The development VM `manao-vm01`
   allocation expires on 2027-02-01.
 - The decisions of 2026-11-24 were chosen for simplicity; any later change follows the constitution
