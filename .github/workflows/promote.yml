@@ -1,0 +1,81 @@
+# Promote to production (decision D-08): a person decides when a version that is running on development
+# goes to production. Deploy (deploy.yml) only reaches development; nothing reaches production without
+# this workflow being started by hand.
+#
+# Only a commit that is on main and passed the development deployment can be promoted: the development
+# job marks it with the commit status `deploy/development` = success, and .github/scripts/promote-pick.sh
+# checks that status. With an empty input, the newest such commit is promoted (what development runs
+# after a normal merge). The SAME images (tagged with the commit SHA, built once by CI) are deployed;
+# nothing is rebuilt.
+#
+# Security notes (PL8): `workflow_dispatch` can only be started by people with write access; it runs only
+# from main (`if:` below and the `production` environment's branch rule). The one free-text input, the
+# SHA, reaches the shell only through `env:` and is checked against ^[0-9a-f]{40}$ before use. Secrets
+# come from the `production` environment and reach the stack only through `env:`. Least privilege:
+# contents read (checkout), packages read (pull from GHCR), statuses read (development check).
+
+name: Promote to production
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA to promote (empty = the newest commit that passed development)
+        type: string
+        required: false
+        default: ""
+
+permissions: {}
+
+jobs:
+  promote:
+    name: Promote to production
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, metro-prod]
+    environment: production
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+      statuses: read
+    steps:
+      - name: Check out main (deployment files and history)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Choose the version that passed development
+        id: pick
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: bash .github/scripts/promote-pick.sh
+
+      - name: Log in to GHCR
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check this commit's images exist in GHCR
+        env:
+          IMAGE_TAG: ${{ steps.pick.outputs.sha }}
+        run: |
+          docker manifest inspect "ghcr.io/rodrigomanao/ads_project/core:${IMAGE_TAG}" >/dev/null
+          docker manifest inspect "ghcr.io/rodrigomanao/ads_project/web:${IMAGE_TAG}" >/dev/null
+          echo "Images for ${IMAGE_TAG} are available"
+
+      - name: Deploy to production
+        env:
+          METRO_ENV: prod
+          IMAGE_TAG: ${{ steps.pick.outputs.sha }}
+          DB_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
+          CORE_JWT_PRIVATE_KEY: ${{ secrets.CORE_JWT_PRIVATE_KEY }}
+          STAFF_SEED_ACCOUNTS: ${{ secrets.STAFF_SEED_ACCOUNTS }}
+        run: bash .github/scripts/deploy.sh deploy

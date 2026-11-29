@@ -737,6 +737,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student reported both problems and the three-line rule; nothing was committed or pushed by the AI.
 
+### PR-2026-11-29-09 — Manual promotion to production (D-08)
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; GitHub CLI; ShellCheck (Docker image `koalaman/shellcheck:stable`)
+- **Context:** `deploy.yml`, `rollback.yml`, `deploy.sh`, `check-workflows.sh`, `Pipeline.md` §11, spec 002 (`plan.md` D-07, `tasks.md`)
+
+**Prompt (normalized):** the student asked why there are two deployments and whether it is wrong that a version passing the tests goes straight to production; the agent proposed options (manual promotion, a public repository for required reviewers, more automated gates); the student chose "option A" (manual promotion) and asked whether development should be restricted to the team and where the code uses the VM's IP.
+
+**Effect:** On a new local branch `ci/promote-production` from `origin/main` (not committed or pushed by the AI): `deploy.yml` now deploys to development only and writes the commit status `deploy/development` (success or failure, `statuses: write`); new `promote.yml` (manual, from `main`, `production` environment, runner `metro-prod`) deploys the same SHA-tagged images; new `.github/scripts/promote-pick.sh` picks the newest commit on `main` that passed development, or checks a given SHA (format, on `main`, status success). Recorded decision D-08 in spec 002 `plan.md`, task T025 (`[~]`, not run on GitHub) in `tasks.md`, and rewrote the flow and approval paragraphs of `Pipeline.md` §11. Checks run: `check-workflows.sh` (4 files pass), YAML parse of the 4 workflows, ShellCheck on `promote-pick.sh`, `deploy.sh` and `check-workflows.sh` (exit 0), and `promote-pick.sh` against a stubbed GitHub API (newest passed commit chosen; a failed, a malformed and an off-main SHA refused). Not run: the workflows on GitHub or the VMs. The agent also answered that the application code never uses a VM address (only documentation does) and explained how development could be limited to the team; nothing changed for that.
+
+**Human review and intervention:** The student chose the manual promotion; D-08 still needs the team's agreement. The student commits and pushes.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
