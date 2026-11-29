@@ -521,6 +521,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student supplied the run number; review of the pull request pending. Tasks 2 and 3 are recorded in later entries.
 
+### PR-2026-11-28-02 — Evidence of the first deployments
+
+- **Date used:** 2026-11-28
+- **Text status:** normalized summary of a working session, not a verbatim transcript
+- **Tool:** Claude (claude.ai), with access to the working tree on the student's Mac and read access to the repository on GitHub
+- **Context:** screenshots of Deploy #1 and #2 in GitHub Actions and of the repository page, terminal output of `docker ps`, the state files and `/health` on both VMs
+
+**Prompt (summary):** after merging PR #68 and #69, the student asked which issues could be closed and sent the run summaries and the output from the VMs to record the evidence.
+
+**Effect:** Recorded the evidence of Deploy #1 and #2 in `Pipeline.md` (section 9 table and the known limits of section 11), marked T023 done in spec 002, and updated the VM addresses that changed after the DEI maintenance (`Pipeline.md`, `Team-Plan.md`). The AI listed the open issues (read-only) and advised referencing #59, #60, #61 and #63 instead of closing them before the evidence existed. Nothing committed or pushed by the AI.
+
+**Human review and intervention:** The student ran the deployments, collected the evidence on the VMs and decides when to close the issues.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
