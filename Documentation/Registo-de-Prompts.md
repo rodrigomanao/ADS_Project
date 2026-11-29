@@ -646,6 +646,97 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student must run `make up` and `make verify` on the Mac before opening the pull request.
 
+### PR-2026-11-29-02 — Visual design of the sign-in, registration and staff pages
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; skill `ui-ux-pro-max:design`; headless Firefox for screenshots
+- **Context:** a hand-off note from an earlier session (not versioned); `AGENTS.md`, steering files, `Structure.md`, `Team-Plan.md`, `Pipeline.md`, the project statement; the web app on branch `005-web-pages` (PR #70); screenshots of a public-transport operator's website sent by the student as visual reference
+
+**Prompt (normalized):** first, "read all this and understand the whole project and the statement"; then "for the login, register and staff pages I want a well-made frontend design using the design skills, based on the operator's website I sent; do not commit and do not create a new branch, everything goes in the same PR"; finally the student sent the operator's logos to use and asked to delete the local hand-off folder.
+
+**Effect:** Read-only first step (no files changed); the agent reported outdated statements in `Structure.md` (Q-07 address) and `Pipeline.md` (sections 1, 8, 9). The reference site could not be fetched (bot protection), so the student sent screenshots. Added `app/globals.css` (colour, type and shape tokens; WCAG AA text contrast) and shared components in `app/ui/` (header with session-aware actions, footer, own brand mark, decorative network diagram and background tracks, password field with show/hide). Restyled `/login`, `/register`, `/staff`, `/account` and `/`; the `<main>` element moved to `layout.tsx`; sign-out moved to the header; the Nunito font is self-hosted by `next/font`. The staff page lists the five operations tasks of Q-05 as "Not available yet" with their requirement ids (a sixth tile invented by the agent was removed). The operator's logos and name were **not** used: the agent used only the visual style (amber accent, warm grey, pill headings, rounded cards, coloured lines), because a sign-in page carrying a real company's brand could pass as that company's page. Labels, ids and roles of the forms were kept, so the existing tests still apply. The local `node_modules` was incomplete (empty native binding for Vitest) and was reinstalled with `npm ci --ignore-scripts`; the lockfile did not change. Ran in `Frontend/apps/web`: `npm run lint` (0 problems), `npm run typecheck` (pass), `npm test` (5 files, 22 tests pass), `npm run build` (pass); screenshots of `/login`, `/register` (1440 px and 390 px) and `/staff` (rendered with an unsigned test cookie) checked by the agent. Not run: `make up` with `core`, a real sign-in, a screen reader.
+
+**Human review and intervention:** The student chose the visual reference and sent the screenshots; nothing was committed or pushed by the AI.
+
+### PR-2026-11-29-03 — Improved visual design and motion of the web pages
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; skills `ui-ux-pro-max:ui-ux-pro-max` (design-system and UX searches), `ui-ux-pro-max:brand` (guidance only, its scripts were not run); headless Firefox for screenshots
+- **Context:** the result of PR-2026-11-29-02 on branch `005-web-pages`; the same reference screenshots
+
+**Prompt (normalized):** "It is not bad, but I want an improved version. Remove Staff and Passenger from the navigation bar: after sign-in the site must recognise a staff member and show the Staff area button. I want cleaner, smoother animations and a site that is clearly based on the reference site but much improved."
+
+**Effect:** Removed the centre navigation; the header now shows "Sign in" and "Register" to visitors and, after sign-in, "Staff area" (staff) or "My account" (passenger) plus "Sign out", from the profile in the session cookie. Added a motion system to `app/globals.css` (ease-out curves, 160–260 ms feedback, staggered 560 ms entrances, transform/opacity/stroke only): the network map draws its lines, then its stops, then one bus travels the red line in a slow loop (SMIL `animateMotion`); background tracks draw in once; the header gains its shadow on scroll where scroll-driven animations exist; buttons lift, arrows slide, staff tiles lift on hover. `prefers-reduced-motion` shows the final state and hides the bus. New `app/ui/icons.tsx` (line icons) and `TextInput.tsx`; inputs have leading icons; the password toggle is an eye icon with the same accessible name; the note card sits on the map panel. The design-system search proposed a blue palette and the Lexend Mega font; the agent kept the amber/warm-grey palette and Nunito because they follow the reference the student chose. Ran in `Frontend/apps/web`: `npm run lint` (0 problems), `npm run typecheck` (pass), `npm test` (5 files, 22 tests pass), `npm run build` (pass); screenshots of `/login`, `/register` (1440 px), `/login` (390 px) and `/staff` checked. Headless screenshots are taken before the entrance animations end, so the staff and mobile captures were made from a copy of the HTML with animations disabled. Not run: the animations in a real browser, `make up` with `core`, a real sign-in.
+
+**Human review and intervention:** The student asked for the changes and decides on the result; nothing was committed or pushed by the AI.
+
+### PR-2026-11-29-04 — Titles without boxes and a calmer motion layer
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; skill `design-taste-frontend` (tasteskill 2.5.1, its rules only); headless Firefox for screenshots
+- **Context:** the pages of PR-2026-11-29-03 on branch `005-web-pages`
+
+**Prompt (normalized):** `/design-taste-frontend` "Improve it overall. I liked the line animation, keep it. I did not like the section titles inside boxes; I want them without boxes."
+
+**Effect:** The skill is written for marketing sites (one section per screen, photographs, its own kit and a browser gate); the agent did not copy its kit or run its gate on these application pages and applied its rules instead. Page titles are now plain large type, left-aligned, with an amber stop under them; they rise once out of a mask on load and the lead and the form follow (new `app/ui/PageIntro.tsx`); the old staggered fade on every block and the pill boxes were removed. Motion follows the skill's numbers: buttons step 1 px on hover and sink 1 px with a 0.985 scale on press (150/120/90 ms), the hover fill moves 14% toward the ink, running-text links draw an underline left to right, fields show a 3 px soft ring; the staff tiles no longer move on hover because they are not links. The network map animation was kept as it was. The note card on the map panel was removed (the notes sit under the map); the home page became a split with the title on the left and the map on the right. A first screenshot showed the home title cut by the map; the title size and the mask were fixed. Ran in `Frontend/apps/web`: `npm run lint` (0 problems), `npm run typecheck` (pass), `npm test` (5 files, 22 tests pass), `npm run build` (pass); screenshots of `/login`, `/staff`, `/` at 1440 px and `/login`, `/` at 390 px checked (captured from a copy of the HTML with animations disabled). Not run: the animations in a real browser, the skill's gate.
+
+**Human review and intervention:** The student chose to keep the line animation and to remove the boxes; nothing was committed or pushed by the AI.
+
+### PR-2026-11-29-05 — Removed the notes, the river line and one sentence
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompt was in Portuguese, with two screenshots
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** the pages of PR-2026-11-29-04 on branch `005-web-pages`
+
+**Prompt (normalized):** "Remove this [the notes under the map], remove the wave under the lines in the map box, and remove the line 'Staff accounts are created by the operator.'; the rest looks fine."
+
+**Effect:** `AuthPanel` now shows only the network diagram (marked decorative); the notes list and its styles were removed from the sign-in and registration pages; the grey river curve was removed from `NetworkMap`; the registration lead is now "It takes less than a minute." Ran in `Frontend/apps/web`: `npm run lint` (0 problems), `npm run typecheck` (pass), `npm test` (5 files, 22 tests pass), `npm run build` (pass). Not checked in a browser.
+
+**Human review and intervention:** The student pointed at the elements to remove; nothing was committed or pushed by the AI.
+
+### PR-2026-11-29-06 — Network backdrop with GSAP and a frosted-glass interface
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; GSAP 3.15.1; principles from the skills used earlier in the session (`ui-ux-pro-max`, `design-taste-frontend`, `emil-design-eng`); headless Firefox for screenshots
+- **Context:** the pages of PR-2026-11-29-05 on branch `005-web-pages`
+
+**Prompt (normalized):** "npm install gsap", then "Use it and the skills I gave you to make a better frontend. The design is not bad but it lacks the wow I wanted. Try something different. I want the navbar as a matte liquid glass."
+
+**Effect:** Added `gsap` 3.15.1 (exact version) to `Frontend/apps/web/package.json` (`npm install --save-exact --ignore-scripts`; `npm audit` reported existing advisories, not changed). New concept: an invented bus network drawn full-bleed behind every page (`app/ui/NetworkBackdrop.tsx`, in the layout, so it animates once per visit): GSAP draws the four lines, the stops appear, then one bus per line runs its route and waits at every stop; the drawing drifts a few pixels with the pointer (fine pointers only); a pause button stops the buses (WCAG 2.2.2); "reduce motion" shows the finished drawing with no movement. A veil keeps text legible over the lines. Header, forms, tiles and footer are frosted glass (`backdrop-filter` blur and saturation, a light grain, inner highlights); the header is a floating pill whose light follows the pointer (`app/ui/GlassNav.tsx`). Titles use Bricolage Grotesque (self-hosted by `next/font`) and rise word by word (letter by letter on the home page) with `aria-label` on the `h1`. Removed `AuthPanel`, `NetworkMap` and `Tracks`. Ran in `Frontend/apps/web`: `npm run lint` (0 problems), `npm run typecheck` (pass), `npm test` (5 files, 22 tests pass), `npm run build` (pass); screenshots at 1440 px and 390 px from copies of the HTML with the final drawing forced (GSAP does not run in them). A first capture showed "Signin" without a space (the space sat inside the word mask) and lines too strong behind the text; both fixed. Not run: GSAP and the glass in a real browser, `make up` with `core`.
+
+**Human review and intervention:** The student asked for the new direction; nothing was committed or pushed by the AI.
+
+### PR-2026-11-29-07 — Backdrop: no pointer drift, pen-style drawing again
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; GSAP 3.15.1
+- **Context:** `app/ui/NetworkBackdrop.tsx` from PR-2026-11-29-06
+
+**Prompt (normalized):** "I do not like the background moving when I move the mouse. I preferred the earlier line animation, drawn like a sketch. I liked the moving dots and the navbar; everything else is fine."
+
+**Effect:** Removed the pointer drift of the network drawing. The intro timeline now matches the earlier CSS drawing: each line traced in turn (1.1 s, ease-in-out, 0.15 s apart), then the stops appear in order from 0.9 s (scale 0.94 to 1, 35 ms apart) instead of in random order; the buses start after the stops, as before. Ran in `Frontend/apps/web`: `npm run lint`, `npm run typecheck`, `npm test` (22 tests pass), `npm run build` (pass). Not checked in a browser.
+
+**Human review and intervention:** The student chose what to keep and what to change; nothing was committed or pushed by the AI.
+
+### PR-2026-11-29-08 — Three-line network, real stroke lengths, hero title spacing
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized; the prompt was in Portuguese, with a screenshot of the home page and of a reference network diagram
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; GSAP 3.15.1; headless Firefox for screenshots
+- **Context:** `app/ui/NetworkBackdrop.tsx`, `app/ui/PageIntro.tsx`, `app/globals.css` from PR-2026-11-29-07
+
+**Prompt (normalized):** "The lines still appear all at once. Look how bad 'MetroIsJustABus' looks; fix it. Remove the yellow line: the network has only three lines."
+
+**Effect:** The drawing used `pathLength="1"` with a CSS dash of 1, which some browsers (likely Safari, the student's browser) do not apply to dashes, so the lines showed at once; the backdrop now measures each line with `getTotalLength()` and GSAP traces it in pixels (2.2 s each, 0.55 s apart), with the lines hidden until measured. The network now has three lines (green, blue, red) running in parallel on shared corridors with 45-degree bends and a V, after the layout of the reference diagram; the geometry and stops are invented (no station names). The hero title rose letter by letter, which broke the font's kerning and overlapped letters; it now rises by its parts (Metro, Is, Just, A, Bus) with lighter negative tracking. The footer's amber swatch was removed. Ran in `Frontend/apps/web`: `npm run lint`, `npm run typecheck`, `npm test` (22 tests pass), `npm run build` (pass); screenshots of `/` and `/login` at 1440 px with the final drawing forced. Not checked: the tracing in Safari or any real browser.
+
+**Human review and intervention:** The student reported both problems and the three-line rule; nothing was committed or pushed by the AI.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageIntro from "../ui/PageIntro";
 import RegisterForm from "./RegisterForm";
 
 export const metadata: Metadata = {
@@ -8,9 +9,13 @@ export const metadata: Metadata = {
 /** Passenger registration (spec 005 US1; FR-001, FR-002). */
 export default function RegisterPage() {
   return (
-    <main>
-      <h1>Create a passenger account</h1>
-      <RegisterForm />
-    </main>
+    <div className="auth">
+      <PageIntro title="Create a passenger account">
+        It takes less than a minute.
+      </PageIntro>
+      <section className="glass glass--card auth__card enter" style={{ ["--i" as string]: 2 }} aria-label="Registration form">
+        <RegisterForm />
+      </section>
+    </div>
   );
 }

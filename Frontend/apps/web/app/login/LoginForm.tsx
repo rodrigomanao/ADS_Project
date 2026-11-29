@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { ArrowRightIcon, MailIcon } from "../ui/icons";
+import PasswordInput from "../ui/PasswordInput";
+import TextInput from "../ui/TextInput";
 
 /** Sign-in form shared by passengers and staff (A-04). Calls this app's session route, never `core`. */
 export default function LoginForm() {
@@ -36,22 +39,26 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate>
-      {error && <p role="alert">{error}</p>}
-      <p>
+    <form className="form" onSubmit={onSubmit} noValidate>
+      {error && (
+        <p role="alert" className="notice notice--error">
+          {error}
+        </p>
+      )}
+      <div className="field">
         <label htmlFor="email">Email</label>
-        <br />
-        <input id="email" name="email" type="email" autoComplete="email" />
-      </p>
-      <p>
+        <TextInput icon={<MailIcon />} id="email" name="email" type="email" autoComplete="email" required />
+      </div>
+      <div className="field">
         <label htmlFor="password">Password</label>
-        <br />
-        <input id="password" name="password" type="password" autoComplete="current-password" />
-      </p>
-      <button type="submit" disabled={pending}>
+        <PasswordInput id="password" name="password" autoComplete="current-password" required />
+      </div>
+      <button type="submit" className="btn btn--primary btn--block" disabled={pending} aria-busy={pending}>
+        {pending ? <span className="btn__spinner" aria-hidden="true" /> : null}
         Sign in
+        {pending ? null : <ArrowRightIcon />}
       </button>
-      <p>
+      <p className="form__footer">
         No account yet? <Link href="/register">Create a passenger account</Link>
       </p>
     </form>

@@ -3,19 +3,29 @@
 import { useActionState } from "react";
 import { updateName } from "./actions";
 import type { ProfileState } from "./state";
+import { MailIcon, UserIcon } from "../ui/icons";
+import TextInput from "../ui/TextInput";
 
 /** Profile form: the name is editable, the email is shown read-only (P-08). */
 export default function ProfileForm({ name, email }: { name: string; email: string }) {
   const [state, formAction, pending] = useActionState(updateName, { name, saved: false } satisfies ProfileState);
 
   return (
-    <form action={formAction} noValidate>
-      {state.formError && <p role="alert">{state.formError}</p>}
-      {state.saved && <p role="status">Your changes were saved.</p>}
-      <p>
+    <form className="form" action={formAction} noValidate>
+      {state.formError && (
+        <p role="alert" className="notice notice--error">
+          {state.formError}
+        </p>
+      )}
+      {state.saved && (
+        <p role="status" className="notice notice--success">
+          Your changes were saved.
+        </p>
+      )}
+      <div className="field">
         <label htmlFor="name">Name</label>
-        <br />
-        <input
+        <TextInput
+          icon={<UserIcon />}
           id="name"
           name="name"
           type="text"
@@ -26,18 +36,18 @@ export default function ProfileForm({ name, email }: { name: string; email: stri
           aria-describedby={state.nameError ? "name-error" : undefined}
         />
         {state.nameError && (
-          <>
-            <br />
-            <span id="name-error">{state.nameError}</span>
-          </>
+          <span id="name-error" className="field__error">
+            {state.nameError}
+          </span>
         )}
-      </p>
-      <p>
+      </div>
+      <div className="field">
         <label htmlFor="email">Email</label>
-        <br />
-        <input id="email" name="email" type="email" value={email} readOnly />
-      </p>
-      <button type="submit" disabled={pending}>
+        <TextInput icon={<MailIcon />} id="email" name="email" type="email" value={email} readOnly />
+        <span className="field__hint">Your email is your sign-in and cannot be changed.</span>
+      </div>
+      <button type="submit" className="btn btn--primary btn--block" disabled={pending} aria-busy={pending}>
+        {pending && <span className="btn__spinner" aria-hidden="true" />}
         Save
       </button>
     </form>
