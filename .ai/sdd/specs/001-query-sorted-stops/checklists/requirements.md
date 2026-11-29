@@ -2,7 +2,7 @@
 
 **Purpose**: Check the quality of [spec.md](../spec.md) before technical planning.  
 **Created**: 2026-10-27  
-**Feature**: `001-consulta-paragens-ordenadas`
+**Feature**: `001-query-sorted-stops`
 
 ## Content Quality
 
@@ -22,7 +22,8 @@
 ## Feature Readiness
 
 - [x] The main user story can be tested independently.
-- [ ] The team has confirmed D-01 and reviewed A-01 against the data to be used.
+- [x] The team ratified D-01 and accepted A-01 as the initial feature scope on 2026-11-29.
+- [ ] Verify A-01 against the concrete demonstration seed data before accepting the feature.
 - [ ] The team has approved the specification as the basis for the plan.
 
 ## Notes
