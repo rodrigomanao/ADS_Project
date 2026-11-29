@@ -68,6 +68,11 @@ services:
       PORT: "3000"
     ports:
       - "3000:3000"
+      # The DEI network lets port 80 through from the VPN but drops 3000, so
+      # browsers reach the web on http://<vm>/ (port 80). 3000 stays for the
+      # deploy check (localhost on the VM) and for local use. When the gateway
+      # (U6) exists it should own port 80 instead.
+      - "80:3000"
     depends_on:
       - core
 
