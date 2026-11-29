@@ -8,9 +8,9 @@
 | --- | --- | --- | --- |
 | FR-001 / acceptance scenario 1 / SC-001 | T005, T008; T006, T007, T009, T010 for the complete passenger journey | The selected line's displayed stops are A, B, C in configured order; consultation does not change data. | RF-02, project statement Technical Description p. 7; `Documentation/Structure.md` |
 
-**Needed path:** passenger web app → `core` consultation operation → line/stop sequence owned by `core`. Ticketing and notification are not dependencies of this scenario. D-01 (selecting a line) remains a proposed interaction; use it only as the minimal interaction needed to exercise the scenario, without treating it as an official statement requirement.
+**Needed path:** passenger web app → `core` consultation operation → line/stop sequence owned by `core`. Ticketing and notification are not dependencies of this scenario. D-01 (line list with **View stops**) and A-01 (one sequence per line) were ratified by the user on behalf of the team on 2026-11-29; they are team decisions, not requirements from the project statement.
 
-**Dependencies and readiness:** T005 depends on T004; the end-to-end journey also needs the consultation contract (T002), T006, and T007. `Backend/services/core/` contains only the provisional Maven/JUnit scaffold and test-first query seam; no persisted line/stop data, consultation API, or passenger interface is implemented. The exact API details remain unknown. No notification or unrelated project-wide design decision is needed for this scenario.
+**Dependencies and readiness:** T005 depends on T004; the end-to-end journey also needs T006 and T007. The T002 contract is documented in `contracts/ordered-stops.md`. `Backend/services/core/` contains the line/stop migration and ordered query, but the consultation API and passenger-facing selection interface remain incomplete. No notification or unrelated project-wide design decision is needed for this scenario.
 
 **PL6 artifact refinements:** none in Part 1. Existing spec, plan, tasks, and review already identify the scenario, expected order, dependencies, and pending assumptions. This file records the PL7 validation target and current execution-evidence placeholders.
 
