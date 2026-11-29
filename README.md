@@ -65,8 +65,11 @@ Requires Docker. From the repository root:
 
 ```bash
 make            # list the commands
-make verify     # build and test core (mvnw verify), build both images, check /health
-make up         # start core and web; web on http://localhost:3000, core on http://localhost:8080/health
+make verify     # test core (mvnw verify), then build and start the full stack and check /health
+make up         # start PostgreSQL, core and web from your working tree (same stack as the VMs)
+                # web on http://localhost:3000, core on http://localhost:8080/health
+make staff      # local staff sign-in (created on the first run, in .local/)
+make psql       # open the local database
 make health     # check that both answer
-make down       # stop them
+make down       # stop them (make reset also deletes the local database)
 ```

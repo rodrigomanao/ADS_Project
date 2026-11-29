@@ -621,7 +621,7 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student chose the fix; code review in PR #70.
 
-### PR-2026-11-28-02 — Evidence of the first deployments
+### PR-2026-11-28-11 — Evidence of the first deployments
 
 - **Date used:** 2026-11-28
 - **Text status:** normalized summary of a working session, not a verbatim transcript
@@ -633,6 +633,18 @@ This file records the prompts used in AI-assisted work across the project, in th
 **Effect:** Recorded the evidence of Deploy #1 and #2 in `Pipeline.md` (section 9 table and the known limits of section 11), marked T023 done in spec 002, and updated the VM addresses that changed after the DEI maintenance (`Pipeline.md`, `Team-Plan.md`). The AI listed the open issues (read-only) and advised referencing #59, #60, #61 and #63 instead of closing them before the evidence existed. Nothing committed or pushed by the AI.
 
 **Human review and intervention:** The student ran the deployments, collected the evidence on the VMs and decides when to close the issues.
+### PR-2026-11-29-01 — Local stack with `make up`
+
+- **Date used:** 2026-11-29
+- **Text status:** normalized summary of a working session, not a verbatim transcript
+- **Tool:** Claude (claude.ai), with access to the working tree on the student's Mac
+- **Context:** `Makefile`, `scripts/verify-local.sh`, `infra/dev/compose.yaml`, `README.md`, `AGENTS.md`, the 005 quickstart, the `core` and `web` Dockerfiles
+
+**Prompt (summary):** the student was testing the system locally and asked whether to test only on the development VM; the AI recommended keeping local tests for fast feedback before a pull request and pointed out that `make up` no longer worked after feature 005 (no database, no token key). The student asked to update the Makefile.
+
+**Effect:** Added `infra/local/compose.override.yaml` (builds `core` and `web` from the working tree on top of `infra/dev/compose.yaml`, native platform, `CORE_API_URL` for `web`, database on `127.0.0.1:5433`). Rewrote the `Makefile` (`up`, `down`, `reset`, `status`, `logs`, `health`, `psql`, `staff`, `clean`): on the first run it creates in `.local/` (git-ignored) a database password, an RSA key and one staff account, all local only. Updated `scripts/verify-local.sh` (Testcontainers through the Docker socket; full-stack check instead of a lone `core` container), `README.md`, `AGENTS.md` and `.gitignore`. Checked with a Docker test double (generated files, multi-line key passed intact, platform detection); **not yet run with real Docker**. Nothing committed or pushed by the AI.
+
+**Human review and intervention:** The student must run `make up` and `make verify` on the Mac before opening the pull request.
 
 ## Adding a new entry
 
