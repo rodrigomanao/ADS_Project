@@ -1,6 +1,6 @@
 # Specification Review — Ordered Stops Consultation
 
-**Status:** preliminary PL6 review completed. Team approval of A-01 and D-01 is pending; the feature has not been implemented or tested.
+**Status:** At the initial PL6 review, team approval of A-01 and D-01 was pending and the feature had not been implemented or tested. Later status updates are recorded in the dated addenda below.
 
 ## Initial Draft Versus Current Specification
 
@@ -36,8 +36,8 @@ The expected result comes from each line's configuration. If lines have variants
 
 - **Coverage:** FR-001 and FR-002 have design elements, implementation tasks, and validation tasks. Both success criteria correspond to acceptance scenarios.
 - **Dependencies:** T001 addresses D-01 and A-01. T002 defines the contract before integration; T003 resolves the data source before persistence work.
-- **Limits:** `Backend/` and `Frontend/` contain no application code yet. The paths in `tasks.md` are proposed implementation areas for PL7.
-- **Pending matters:** team approval of A-01 and D-01; data source; exact API contract. They are documented in `plan.md` and the tasks without attribution to the project statement.
+- **Limits at initial PL6 review:** `Backend/` and `Frontend/` contained no application code. The paths in `tasks.md` were proposed implementation areas for PL7.
+- **Pending matters at initial PL6 review:** team approval of A-01 and D-01; data source; exact API contract. They were documented in `plan.md` and the tasks without attribution to the project statement.
 
 ## Brief Record of AI Use
 
@@ -48,3 +48,11 @@ The normalized PL6 prompts, their effects, and human interventions are in the [p
 - **Input:** project statement, PL6 exercise sheet, `.ai/steering/` files, `Documentation/Structure.md`, earlier draft, and the user's provisional no-variants assumption.
 - **Output:** `spec.md`, `plan.md`, `tasks.md`, and this `review.md`; a quality checklist is only a Spec Kit aid.
 - **Corrections and human decisions:** the consultation object was corrected from stop to line; A-01 came from the user; D-01 remains a team proposal. Final team review and approval are pending.
+
+## 2026-11-28 Addendum
+
+The user selected a list of available lines with a **View stops** action for D-01. The specification, plan, tasks, and validation notes now describe this interaction. Team ratification of D-01 and confirmation of A-01 remain pending; this update does not claim either decision is an official project requirement.
+
+## 2026-11-29 Addendum
+
+The user, acting on behalf of the team, ratified A-01 (one sequence per line, without directions or variants) and D-01 (a line list with a **View stops** action). T001 is complete. The public ordered-stops contract is documented in `contracts/ordered-stops.md`, including the distinction between an unknown line and an existing line with an empty stop list; T002 is complete. These remain team decisions, not requirements from the project statement.
