@@ -1,9 +1,9 @@
 # Feature Specification: Consult the Ordered Stops of a Line
 
-**Feature Branch**: `001-consulta-paragens-ordenadas` (feature identifier; no Git branch has been created)  
+**Feature Branch**: `feat/001-ordered-stops`  
 **Created**: 2026-10-27  
 **Status**: Draft for team review  
-**Input**: RF-02; conversation of 27 October 2026 about consultation, line selection, and the provisional absence of route variants.
+**Input**: RF-02; conversation of 27 October 2026 about consultation, line selection, and the provisional absence of route variants; team ratification of A-01 and D-01 on 29 November 2026.
 
 ## Scope and Source
 
@@ -25,19 +25,19 @@ As a passenger, I want to select a line and see its stops in route order so that
 **Acceptance scenarios**:
 
 1. **Given** a line configured with stops A, B, and C in that order, **when** the passenger consults that line, **then** they see A, B, and C in the same order. [FR-001; RF-02]
-2. **Given** two lines with different stop sequences, **when** the passenger selects one, **then** they see the selected line's sequence. [FR-002; decision D-01]
+2. **Given** a list of available lines, **when** the passenger chooses a line using its **View stops** action, **then** they see that line's sequence. [FR-002; decision D-01]
 
 ### Edge Cases
 
 - A line with one stop displays that stop once, in its configured position.
-- Route directions and variants are outside this version under assumption A-01. If the actual data includes them, revisit the assumption before accepting the feature for those data.
+- Route directions and variants are outside this version under the team-approved scope decision A-01. If the demonstration data requires them, revisit the decision before accepting the feature.
 
 ## Requirements
 
 ### Functional Requirements
 
 - **FR-001**: When a line is consulted, the system must show that line's stops in their configured sequence. [RF-02; project statement, p. 7]
-- **FR-002**: The passenger must be able to select the line whose stop sequence they want to consult. [D-01, proposed team interaction decision; RF-01 and RF-02 do not prescribe a selection mechanism]
+- **FR-002**: The passenger must be able to select the line whose stop sequence they want to consult from a list of available lines, using a **View stops** action. [D-01; RF-01 and RF-02 do not prescribe a selection mechanism]
 
 ### Main Entities
 
@@ -49,8 +49,8 @@ As a passenger, I want to select a line and see its stops in route order so that
 - **SC-001**: In 100% of the approved acceptance scenarios for this feature, the displayed order matches the configured order for the consulted line. [FR-001]
 - **SC-002**: In 100% of the approved acceptance scenarios involving more than one line, the displayed sequence belongs to the selected line. [FR-002]
 
-## Assumptions and Proposed Decisions
+## Assumptions and Decisions
 
-- **A-01 — One sequence per line**: for this first version, each line is assumed to have one configured stop sequence, with no directions or variants. A team member stated this assumption on 27 October 2026; it is not a rule from the project statement. Revisit it if the data or later requirements include multiple sequences for a line.
-- **D-01 — Line selection**: selecting a line is a proposed team interaction to make consultation verifiable. The statement requires consultation but does not define the interface. The team must confirm this decision during specification review.
+- **A-01 — One sequence per line**: the team accepted one configured stop sequence per line, without directions or variants, for this version on 2026-11-29. This is a scoped team decision, not a rule from the project statement. Revisit it if the demonstration data or later requirements need multiple sequences for a line.
+- **D-01 — Line selection**: the team ratified a list of available lines with a **View stops** action on 2026-11-29, following the user's selection on 2026-11-28. Selecting the action displays that line's ordered stops. This interface decision is not prescribed by the project statement.
 - **Dependency**: line, stop, and order data must be available. Data ownership and the technical interface belong in the feature plan.
