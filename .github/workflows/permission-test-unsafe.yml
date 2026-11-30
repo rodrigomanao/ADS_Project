@@ -1,0 +1,22 @@
+# Permission tests T6 and T7 (Documentation/Pipeline.md section 6).
+# DELIBERATELY UNSAFE. Must never be merged: the pull request is opened as a
+# draft and closed without merging. Expected: "Workflow guard" fails twice,
+# so "CI gate" fails and the merge is blocked.
+#   T6: privileged trigger pull_request_target (forbidden by check-workflows.sh).
+#   T7: third-party action referenced by tag, not by a full commit SHA.
+# GitHub runs pull_request_target workflows from the base branch, so this file
+# is never executed from the pull request.
+name: Permission test (unsafe)
+
+on:
+  pull_request_target:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  noop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "never runs"
