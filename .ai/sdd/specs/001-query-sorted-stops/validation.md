@@ -10,7 +10,7 @@
 
 **Needed path:** passenger web app → `core` consultation operation → line/stop sequence owned by `core`. Ticketing and notification are not dependencies of this scenario. D-01 (line list with **View stops**) and A-01 (one sequence per line) were ratified by the user on behalf of the team on 2026-11-29; they are team decisions, not requirements from the project statement.
 
-**Dependencies and readiness:** T005 depends on T004; the end-to-end journey also needs T006 and T007. The T002 contract is documented in `contracts/ordered-stops.md`. `Backend/services/core/` contains the line/stop migration and ordered query, but the consultation API and passenger-facing selection interface remain incomplete. No notification or unrelated project-wide design decision is needed for this scenario.
+**Dependencies and readiness at the initial PL7 checkpoint:** T005 depended on T004; the end-to-end journey also needed T006 and T007. The T002 contract is documented in `contracts/ordered-stops.md`. The implementation and validation completed later are recorded below. No notification or unrelated project-wide design decision is needed for this scenario.
 
 **PL6 artifact refinements:** none in Part 1. Existing spec, plan, tasks, and review already identify the scenario, expected order, dependencies, and pending assumptions. This file records the PL7 validation target and current execution-evidence placeholders.
 
@@ -71,4 +71,28 @@ Working directory: `C:\DEI\MEI\ADS\ADS_Project\Backend\services\core`
 
 ## Limitations and reflection
 
-The ordered `core` query and migration checks pass in the configured test suite. The tests cover the service query and schema constraints using a repository boundary test double and H2; they do not cover a PostgreSQL runtime, the consultation API, or the passenger-facing web journey. Those remain for T006–T010 and the application setup.
+At the earlier PL7 checkpoint, the ordered `core` query and migration checks passed, but the API and passenger-facing web journey were still outstanding. The later results below record those implementation and validation steps.
+
+## T006–T010 — API and passenger flow (2026-11-29)
+
+- Added public `GET /api/v1/lines` for the selection list and `GET /api/v1/lines/{lineId}/stops` for the chosen line. A new V3 migration supplies two fictitious sample lines; the shared Central Station stop has a line-specific position.
+- **Core command:** `./mvnw -B -ntp -Dtest=OrderedStopsQueryTest,JdbcNetworkRepositoryTest,LinesControllerTest,StopOnLineMigrationTest test`, plus `./mvnw -B -ntp -Dtest=OrderedStopsApiIntegrationTest test`
+- **Core result:** 16 feature tests passed across the focused runs, with 0 failures and 0 errors. Coverage includes configured ordering, one stop, two line sequences, existing empty line versus missing line, public access, response shape, correlation ID, database resource failure, and both routes through the real H2-backed application.
+- **Web commands:** `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build` in `Frontend/apps/web`.
+- **Web result:** 8 tests passed; lint, type-check, and production build passed. The flow tests cover the line list links, per-line API path, preserved sequence order, and distinct empty, missing, and unavailable states. The web tests use contract-shaped HTTP fixtures; no live-browser test against a running core service was run.
+- **Full core verification attempt:** `./mvnw -B -ntp verify` was blocked by the environment because Testcontainers could not find a valid Docker environment. PostgreSQL-backed test execution was not completed; H2 migration and repository tests passed.
+- **Checklist/review:** the implementation supplies concrete single-sequence demo data, but the checklist is reviewer-owned and remains unchanged. Human review is still required to confirm A-01 against that data and approve the specification as the plan baseline.
+
+## T011 — Reconnect the consultation to the refreshed homepage (2026-11-29)
+
+- **Change:** The homepage now keeps the hero and account actions introduced by feature 005, then server-renders the available lines using `getLines()` and `CORE_API_URL`. Each line links to its ordered-stops page. The compose configurations set `CORE_API_URL=http://core:8080`, so the web container calls the backend by its service name. The line page no longer nests a second `<main>` inside the layout's main landmark.
+- **Tests:** In `Frontend/apps/web`, `npm test` passed (7 files, 30 tests), `npm run lint` passed, `npm run typecheck` passed, and `npm run build` passed. The homepage test verifies the core client is called, the returned line is linked to its stops, and an unavailable backend is presented explicitly.
+- **Limit:** This verifies the frontend-to-client contract with mocked HTTP responses, not a live browser request to the Dockerized backend. Local Docker verification remains blocked until host port 8080 is available; no PostgreSQL-backed or browser end-to-end run was performed for T011.
+- **Dependencies:** `npm ci --ignore-scripts` restored the already-declared web dependencies before type-check/build. No dependency manifest was changed.
+
+## T012 — Bound network consultation time (2026-11-29)
+
+- **Change:** Matched the account client's five-second service timeout by passing `AbortSignal.timeout(5000)` to the `core` fetch. The same signal remains active while `response.json()` consumes the body. A timeout during either phase returns `unavailable`; malformed JSON without a timeout remains an `error`.
+- **Regression coverage:** Added tests for a fetch that stalls until its signal aborts and for a response body that stalls until timeout. Both assert the client requests the 5,000 ms timeout and resolves to `unavailable`.
+- **Verification:** In `Frontend/apps/web`, `npm test` passed (7 files, 32 tests), `npm run lint`, `npm run typecheck`, and `npm run build` all passed.
+- **Limit:** Tests simulate the signal abort; they do not depend on a live or Dockerized `core` service.

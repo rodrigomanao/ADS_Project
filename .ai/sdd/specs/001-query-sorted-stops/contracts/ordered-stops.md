@@ -6,6 +6,18 @@
 **Requirements:** RF-02; FR-001, FR-002; feature 005 FR-006  
 **Access:** public; no bearer token required
 
+## Available lines
+
+The passenger web application uses this supporting `RF-01` operation to populate the line-selection list:
+
+```http
+GET /api/v1/lines
+```
+
+Return `200 OK` with an array of lines, each containing `lineId` and `designation`. An empty array means no
+lines are currently available. The response order has no functional meaning. The initial fictitious records
+are installed by the `core` seed migration.
+
 ## Request
 
 ```http

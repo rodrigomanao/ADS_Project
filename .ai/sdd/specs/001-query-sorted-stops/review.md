@@ -56,3 +56,21 @@ The user selected a list of available lines with a **View stops** action for D-0
 ## 2026-11-29 Addendum
 
 The user, acting on behalf of the team, ratified A-01 (one sequence per line, without directions or variants) and D-01 (a line list with a **View stops** action). T001 is complete. The public ordered-stops contract is documented in `contracts/ordered-stops.md`, including the distinction between an unknown line and an existing line with an empty stop list; T002 is complete. These remain team decisions, not requirements from the project statement.
+
+## 2026-11-29 Implementation Addendum
+
+The public `GET /api/v1/lines` list and `GET /api/v1/lines/{lineId}/stops` operation are implemented in `core`. Flyway V3 adds two fictitious demonstration lines with distinct sequences and a shared stop, consistent with Q-08 and the one-sequence-per-line scope. The web application fetches the list on the home page and each selected line's stops on its own page; the UI preserves the API order.
+
+**Acceptance evidence:** `OrderedStopsQueryTest` covers A–B–C, a one-stop line, two independent line sequences, and an existing empty line. `JdbcNetworkRepositoryTest` applies all three migrations to fresh H2 databases and verifies the seeded sequences and existence check. `LinesControllerTest` verifies the public API shape, ordering, `404 LINE_NOT_FOUND`, `200` with an empty array, and structured `503 SERVICE_UNAVAILABLE`. `OrderedStopsApiIntegrationTest` exercises both public routes through the real repository and Flyway-seeded H2 database. Web tests verify the line links, selected-line API path, returned order, and distinct empty/missing/unavailable states; the web-side HTTP responses are contract fixtures, not a live-browser test.
+
+**Validation limits:** targeted core tests and web tests, lint, type-check, and production build passed. Full `./mvnw -B -ntp verify` was attempted but could not complete because Testcontainers could not find a Docker environment; PostgreSQL-backed execution is therefore unverified here. The specification quality checklist still has two reviewer-owned items unchecked: team approval of the specification and final human confirmation of A-01 against the demo data.
+
+## 2026-11-29 Homepage integration after merging `main`
+
+The refreshed homepage from feature 005 now calls the public line-list API through the configured server-side `CORE_API_URL` and renders the feature 001 line-selection actions below the hero. The API remains public, as specified; no token or protected endpoint was introduced. The line-stops page uses the shared layout's main landmark rather than nesting another one.
+
+The web tests, lint, type-check, and production build passed after this integration. The live Docker-backed browser flow remains unverified because host port 8080 is occupied. The requirements checklist is unchanged: A-01 still needs human confirmation against the demo data, and team approval of the specification remains pending.
+
+## 2026-11-29 PR review follow-up — bounded network consultation
+
+The PR reviewer noted that a stalled `core` response could block server rendering because the network client had no timeout. The client now uses the account client's five-second timeout for both fetching and consuming the response body. Timeout in either phase is shown as service unavailability. Regression tests cover both stalled phases; see `validation.md` T012.

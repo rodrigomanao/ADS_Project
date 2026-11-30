@@ -52,7 +52,7 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
 
 #### Existing
 - **001 consulta-paragens-ordenadas** [@hramos08] | Start after: H3
-  - [ ] Spec (T001: A-01 and D-01 still to be ratified)  - [ ] Plan (T002 contract missing)  - [ ] Built (T004/T005 done; T006 to T010 open, including the web page T007)  - [ ] Dev
+  - [x] Spec (T001: A-01 and D-01 ratified)  - [x] Plan (T002 contract defined)  - [x] Built (T004–T010 implemented and tested; PostgreSQL verification awaits Docker)  - [ ] Dev
 - **002 ci-cd-pipeline** [@rodrigomanao] | Start after: none
   - [x] Spec  - [x] Plan  - [ ] Built (T006 permission tests, T016 failed-deploy exercise, T017, T018 open)  - [x] Dev (DEI VM, commit `26de864`, 2026-11-16)
 

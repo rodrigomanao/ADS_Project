@@ -1,182 +1,290 @@
 "use client";
 
 import gsap from "gsap";
-import { useEffect, useRef, useState } from "react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { SHAPES, VIEW, decorativeStops, wayAlong, type Point } from "./network-geometry";
+import { setNetworkState, useNetworkState } from "./network-store";
+
+gsap.registerPlugin(ScrollTrigger);
 
 /**
- * The bus network drawn behind every page: three lines that run side by side on shared sections, like a
- * schematic network map. The geometry and the stops are invented; it illustrates the product and is not
- * network data (that comes from feature 003).
+ * The bus network drawn behind every page (shapes in `network-geometry.ts`).
  *
- * Motion (GSAP, once per visit because the layout persists across navigations): the lines are traced one
- * after the other like a pen on paper, the stops appear in order, then one bus per line runs its route and
- * waits a moment at every stop. The drawing never follows the pointer. With "reduce motion" the finished
- * drawing is shown and nothing moves; the buses can also be paused with the button (WCAG 2.2.2).
+ * Motion (GSAP):
+ * - Once per visit (the layout persists across navigations) the lines are traced one after the other like
+ *   a pen on paper, the stops appear in order, then one bus per line runs its route and waits a moment at
+ *   every stop.
+ * - On the home page the map section registers a frame. While the page scrolls towards it, the whole
+ *   drawing shrinks from full screen into that frame, the page around it clears, the lines that carry no
+ *   data fade out and every other line draws back to its first and last stop, like a printed map. On the
+ *   way, the decorative stops and buses cross-fade into the real stops from `core` and buses that stop at
+ *   them; at the top of the page the drawing is exactly the decorative one.
+ * With "reduce motion" the finished drawing is shown, nothing travels, and the drawing jumps into the
+ * frame instead of shrinking.
  */
-type Point = [number, number];
-
-const VIEW = { w: 1440, h: 900 };
-
-// Centre lines of the shared corridors (45-degree bends). Ends lie outside the view.
-const WEST: Point = [-60, 140];
-const HUB: Point = [320, 520];
-const NORTH: Point = [900, -60];
-const SOUTH_A: Point = [440, 640];
-const SOUTH_B: Point = [960, 640];
-const VALLEY: Point = [1150, 830];
-const EAST: Point = [1520, 460];
-
-/** Lines and the side of the corridor each one runs on (positive: right of its direction of travel). */
-const LINES: { id: string; colour: string; path: Point[]; side: number }[] = [
-  { id: "green", colour: "var(--line-green)", path: [WEST, HUB, NORTH], side: -1 },
-  { id: "blue", colour: "var(--line-blue)", path: [WEST, HUB, SOUTH_A, SOUTH_B, VALLEY, EAST], side: 1 },
-  { id: "red", colour: "var(--line-red)", path: [EAST, VALLEY, SOUTH_B, SOUTH_A, HUB, NORTH], side: 1 },
-];
-
-const GAP = 8; // half the distance between two lines that share a corridor
-const STOP_SPACING = 120;
-
-const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1]];
-const add = (a: Point, b: Point): Point => [a[0] + b[0], a[1] + b[1]];
-const scale = (a: Point, k: number): Point => [a[0] * k, a[1] * k];
-const unit = (a: Point): Point => scale(a, 1 / Math.hypot(a[0], a[1]));
-const normal = (from: Point, to: Point): Point => {
-  const [dx, dy] = unit(sub(to, from));
-  return [-dy, dx];
-};
-
-/** The polyline moved sideways by `d`, with mitred corners so parallel lines stay parallel. */
-function offset(points: Point[], d: number): Point[] {
-  return points.map((point, i) => {
-    const before = i > 0 ? normal(points[i - 1], point) : null;
-    const after = i < points.length - 1 ? normal(point, points[i + 1]) : null;
-    if (!before) return add(point, scale(after as Point, d));
-    if (!after) return add(point, scale(before, d));
-    const mitre = unit(add(before, after));
-    const cos = mitre[0] * before[0] + mitre[1] * before[1];
-    return add(point, scale(mitre, d / cos));
-  });
-}
-
-const inView = ([x, y]: Point) => x >= 10 && x <= VIEW.w - 10 && y >= 10 && y <= VIEW.h - 10;
-const round = ([x, y]: Point): Point => [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
-
-/** Stops in route order: evenly spaced along every segment, bends included. */
-function stopsOf(points: Point[], hubIndex: number) {
-  const stops: { point: Point; hub: boolean }[] = [];
-  points.forEach((point, i) => {
-    if (i > 0) {
-      const from = points[i - 1];
-      const count = Math.max(1, Math.round(Math.hypot(...sub(point, from)) / STOP_SPACING));
-      for (let k = 1; k < count; k += 1) stops.push({ point: add(from, scale(sub(point, from), k / count)), hub: false });
-    }
-    stops.push({ point, hub: i === hubIndex });
-  });
-  return stops.filter((stop) => inView(stop.point)).map((stop) => ({ ...stop, point: round(stop.point) }));
-}
-
-const ROUTES = LINES.map((line) => {
-  const points = offset(line.path, line.side * GAP);
-  return { ...line, d: `M${points.map((p) => round(p).join(" ")).join(" L")}`, stops: stopsOf(points, line.path.indexOf(HUB)) };
-});
+const stopKey = (shapeId: string, [x, y]: Point) => `${shapeId}-${x},${y}`;
 
 export default function NetworkBackdrop() {
+  const stage = useRef<HTMLDivElement>(null);
   const root = useRef<SVGSVGElement>(null);
-  const buses = useRef<gsap.core.Timeline | null>(null);
-  const [paused, setPaused] = useState(false);
-  const [moving, setMoving] = useState(false);
+  const introDone = useRef(false);
+  const { layout, frame, selected } = useNetworkState();
 
+  // Decorative stops (always) and the real stops from `core` (home page, shown as the map forms).
+  const decor = useMemo(() => SHAPES.map((shape) => decorativeStops(shape)), []);
+  const data = useMemo(() => {
+    const interchanges = new Set(layout?.stops.filter((stop) => stop.interchange).map((stop) => stop.stopId) ?? []);
+    return SHAPES.map((shape) => {
+      const line = layout?.lines.find((placed) => placed.shapeId === shape.id);
+      return (line?.stops ?? []).map((stop, i, all) => ({
+        point: stop.point,
+        hub: interchanges.has(stop.stopId),
+        stopId: stop.stopId,
+        // The way to the next stop along the line, corners included, for the bus.
+        way: i < all.length - 1 ? wayAlong(shape.points, stop.s, all[i + 1].s) : undefined,
+      }));
+    });
+  }, [layout]);
+  const firstLineOf = (stopId: string) => layout?.lines.find((line) => line.stops.some((stop) => stop.stopId === stopId))?.shapeId;
+  const emptyShapes = useMemo(
+    () => new Set(layout ? SHAPES.filter((shape) => !layout.lines.some((line) => line.shapeId === shape.id)).map((shape) => shape.id) : []),
+    [layout],
+  );
+
+  // Intro: trace the lines, then show the stops.
   useEffect(() => {
     const svg = root.current;
     if (!svg) return;
     const media = gsap.matchMedia();
     media.add("(prefers-reduced-motion: no-preference)", () => {
       const lines = gsap.utils.toArray<SVGPathElement>(".bd-line", svg);
-      const stops = gsap.utils.toArray<SVGCircleElement>(".bd-stop", svg);
-      const busNodes = gsap.utils.toArray<SVGGElement>(".bd-bus", svg);
-
       // Real lengths in pixels, so the dash trick behaves the same in every browser (Safari included).
       lines.forEach((line) => {
         const length = line.getTotalLength();
         gsap.set(line, { strokeDasharray: length, strokeDashoffset: length, opacity: 1 });
       });
-      gsap.set(stops, { opacity: 0, scale: 0.9, transformOrigin: "50% 50%" });
-
-      const all = gsap.timeline({ paused: true });
-      busNodes.forEach((bus, index) => {
-        const route = ROUTES[index].stops.map((stop) => stop.point);
-        const trip = gsap.timeline({ repeat: -1, yoyo: true, delay: index * 0.7 });
-        gsap.set(bus, { x: route[0][0], y: route[0][1] });
-        route.slice(1).forEach((point, step) => {
-          const distance = Math.hypot(...sub(point, route[step]));
-          trip.to(bus, { x: point[0], y: point[1], duration: distance / 110, ease: "sine.inOut" });
-          trip.to({}, { duration: 0.5 });
-        });
-        all.add(trip, 0);
+      const intro = gsap.timeline({
+        delay: 0.25,
+        onComplete: () => {
+          introDone.current = true;
+          // Stops that were replaced while the lines were drawn (data arriving) are shown now.
+          gsap.to(svg.querySelectorAll(".bd-stop"), { opacity: 1, duration: 0.35, ease: "power3.out", stagger: 0.02 });
+        },
       });
-      buses.current = all;
-
-      // Traced like a pen: one line after the other, then the stops in route order.
-      const intro = gsap.timeline({ delay: 0.25 });
-      lines.forEach((line, index) => {
-        intro.to(line, { strokeDashoffset: 0, duration: 2.2, ease: "power1.inOut" }, index * 0.55);
-      });
-      intro
-        .to(stops, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out", stagger: 0.03 }, 1.4)
-        .to(busNodes, { opacity: 1, duration: 0.5, ease: "power2.out" })
-        .add(() => {
-          all.play();
-          setMoving(true);
-        }, "<");
+      lines.forEach((line, index) => intro.to(line, { strokeDashoffset: 0, duration: 2.2, ease: "power1.inOut" }, index * 0.55));
+      intro.to(".bd-stop", { opacity: 1, duration: 0.3, ease: "power3.out", stagger: 0.03 }, 1.4);
     });
-    return () => {
-      media.revert();
-      buses.current = null;
-    };
+    return () => media.revert();
   }, []);
 
-  function toggle() {
-    const timeline = buses.current;
-    if (!timeline) return;
-    timeline.paused(!paused);
-    setPaused(!paused);
-  }
+  // Stops that appear later (the real stops arriving on the home page) fade in once the intro is over.
+  useEffect(() => {
+    const svg = root.current;
+    if (!svg || !introDone.current) return;
+    gsap.to(svg.querySelectorAll(".bd-data .bd-stop"), { opacity: 1, duration: 0.35, ease: "power3.out", stagger: 0.02, overwrite: true });
+  }, [data]);
+
+  // Buses, one per line, waiting a moment at every stop: the decorative ones (as at the top of every page)
+  // and, on the home page, the ones running between the real stops. Each set is rebuilt when its stops change.
+  useBuses(root, introDone, "decor", decor);
+  useBuses(root, introDone, "data", data);
+
+  // Home page: shrink the drawing into the map's frame as the page scrolls towards it.
+  useEffect(() => {
+    const box = stage.current;
+    const svg = root.current;
+    if (!box || !svg) return;
+    if (!frame) {
+      box.style.removeProperty("clip-path");
+      box.style.removeProperty("--map");
+      box.style.removeProperty("--dot");
+      svg.style.removeProperty("transform");
+      setNetworkState({ ready: false });
+      return;
+    }
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Lines with data, with their full length and the part between their terminal stops.
+    const trims = (layout?.lines ?? []).flatMap((line) => {
+      const path = svg.querySelector<SVGPathElement>(`.bd-line[data-shape="${line.shapeId}"]`);
+      return path ? [{ path, length: path.getTotalLength(), span: line.span }] : [];
+    });
+    const ease = gsap.parseEase("power2.inOut");
+    let target = 0;
+    let shown = -1;
+    const trigger = ScrollTrigger.create({
+      trigger: frame,
+      start: "top 92%",
+      end: "center 55%",
+      onUpdate: (self) => (target = self.progress),
+      onRefresh: (self) => (target = self.progress),
+    });
+    target = trigger.progress;
+    let last = "";
+
+    const apply = () => {
+      shown = reduce ? (target >= 0.5 ? 1 : 0) : shown < 0 ? target : shown + (target - shown) * 0.14;
+      if (Math.abs(target - shown) < 0.0005) shown = target;
+      const e = ease(shown);
+      const rect = frame.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const cover = Math.max(vw / VIEW.w, vh / VIEW.h);
+      const k = 1 + (rect.width / VIEW.w / cover - 1) * e;
+      const dx = e * (rect.left + rect.width / 2 - vw / 2);
+      const dy = e * (rect.top + rect.height / 2 - vh / 2);
+      const key = `${e.toFixed(4)}|${rect.top.toFixed(1)}|${vw}|${vh}`;
+      if (key === last) return;
+      last = key;
+      svg.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${k})`;
+      box.style.clipPath = `inset(${e * rect.top}px ${e * (vw - rect.right)}px ${e * (vh - rect.bottom)}px ${e * rect.left}px round ${e * 28}px)`;
+      box.style.setProperty("--map", e.toFixed(4));
+      // Stops and buses keep a readable size when the drawing gets small (a phone's map is a quarter scale).
+      // Capped, so the many stops of a long line do not merge into a dashed line on a small screen.
+      box.style.setProperty("--dot", Math.min(1.6, Math.max(1, 0.62 / (cover * k))).toFixed(3));
+      // Draw each line back to its terminal stops (after the intro has finished tracing it).
+      if (introDone.current || reduce) {
+        for (const { path, length, span } of trims) {
+          const from = span[0] * e;
+          const to = length - (length - Math.min(span[1], length)) * e;
+          path.style.strokeDasharray = `0 ${from} ${Math.max(0, to - from)} ${length}`;
+          path.style.strokeDashoffset = "0";
+        }
+      }
+      setNetworkState({ ready: e > 0.985 });
+    };
+    gsap.ticker.add(apply);
+    apply();
+    return () => {
+      gsap.ticker.remove(apply);
+      trigger.kill();
+      box.style.removeProperty("clip-path");
+      box.style.removeProperty("--map");
+      box.style.removeProperty("--dot");
+      svg.style.removeProperty("transform");
+      for (const { path, length } of trims) {
+        path.style.strokeDasharray = `${length}`;
+        path.style.strokeDashoffset = "0";
+      }
+      setNetworkState({ ready: false });
+    };
+  }, [frame, layout]);
 
   return (
     <>
-      <svg ref={root} className="backdrop" viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-        {ROUTES.map((line) => (
-          <path key={line.id} className="bd-line" d={line.d} stroke={line.colour} />
-        ))}
-        {ROUTES.flatMap((line) =>
-          line.stops.map(({ point, hub }) => (
-            <circle
-              key={`${line.id}-${point.join(",")}`}
-              className="bd-stop"
-              cx={point[0]}
-              cy={point[1]}
-              r={hub ? 7 : 4.5}
-              fill="#ffffff"
-              stroke={hub ? "var(--ink)" : "none"}
-              strokeWidth={hub ? 3 : 0}
+      <div ref={stage} className="backdrop-stage" aria-hidden="true">
+        <svg ref={root} className="backdrop" viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} preserveAspectRatio="xMidYMid slice" focusable="false">
+          {[...SHAPES].reverse().map((shape) => (
+            <path
+              key={shape.id}
+              data-shape={shape.id}
+              className={`bd-line${emptyShapes.has(shape.id) ? " bd-line--empty" : ""}`}
+              d={shape.d}
+              stroke={shape.colour}
             />
-          )),
-        )}
-        {ROUTES.map((line) => (
-          <g key={line.id} className="bd-bus">
-            <circle r="12" fill="#ffffff" stroke={line.colour} strokeWidth="5" />
-            <circle r="4" fill={line.colour} />
+          ))}
+          <g className="bd-decor">
+            {SHAPES.flatMap((shape, index) =>
+              decor[index].map(({ point, hub }) => (
+                <circle
+                  key={stopKey(shape.id, point)}
+                  className="bd-stop"
+                  cx={point[0]}
+                  cy={point[1]}
+                  r={hub ? 7 : 4.5}
+                  fill="#ffffff"
+                  stroke={hub ? "var(--ink)" : "none"}
+                  strokeWidth={hub ? 3 : 0}
+                />
+              )),
+            )}
+            {SHAPES.map((shape) => (
+              <Bus key={shape.id} colour={shape.colour} />
+            ))}
           </g>
-        ))}
-      </svg>
-      <div className="veil" aria-hidden="true" />
-      {moving && (
-        <button type="button" className="glass motion-toggle" aria-pressed={paused} aria-label="Pause background animation" onClick={toggle}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            {paused ? <path d="M8 5v14l11-7Z" fill="currentColor" /> : <path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor" />}
-          </svg>
-        </button>
-      )}
+          <g className="bd-data">
+            {SHAPES.flatMap((shape, index) =>
+              data[index].map(({ point, hub, stopId }) => (
+                <circle
+                  key={stopKey(shape.id, point)}
+                  className={`bd-stop${stopId === selected && firstLineOf(stopId) === shape.id ? " is-selected" : ""}`}
+                  cx={point[0]}
+                  cy={point[1]}
+                  r={hub ? 7 : 4.5}
+                  fill="#ffffff"
+                  stroke={hub ? "var(--ink)" : "none"}
+                  strokeWidth={hub ? 3 : 0}
+                />
+              )),
+            )}
+            {SHAPES.map((shape) => (
+              <Bus key={shape.id} colour={shape.colour} />
+            ))}
+          </g>
+        </svg>
+        <div className="veil" />
+      </div>
     </>
   );
+}
+
+function Bus({ colour }: { colour: string }) {
+  return (
+    <g className="bd-bus">
+      <g className="bd-bus__body">
+        <circle r="12" fill="#ffffff" stroke={colour} strokeWidth="5" />
+        <circle r="4" fill={colour} />
+      </g>
+    </g>
+  );
+}
+
+type Stop = { point: Point; hub: boolean; way?: Point[] };
+
+/** One bus per shape of a set ("decor" or "data"), shuttling along its stops and waiting at each. */
+function useBuses(root: RefObject<SVGSVGElement | null>, introDone: RefObject<boolean>, set: "decor" | "data", stops: Stop[][]) {
+  useEffect(() => {
+    const svg = root.current;
+    if (!svg) return;
+    const media = gsap.matchMedia();
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.utils.toArray<SVGGElement>(`.bd-${set} .bd-bus`, svg).forEach((bus, index) => {
+        const route = (stops[index] ?? []).map((stop) => stop.point);
+        if (route.length < 2) {
+          gsap.set(bus, { opacity: 0 });
+          return;
+        }
+        gsap.set(bus, { x: route[0][0], y: route[0][1] });
+        const trip = gsap.timeline({ repeat: -1, yoyo: true, delay: index * 0.7, paused: true });
+        (stops[index] ?? []).slice(0, -1).forEach((stop, step) => {
+          // Follow the line between two stops, bends included, easing in and out of each stop.
+          const way = stop.way ?? [stop.point, route[step + 1]];
+          const lengths = way.slice(1).map((p, i) => Math.hypot(p[0] - way[i][0], p[1] - way[i][1]));
+          const total = lengths.reduce((sum, length) => sum + length, 0);
+          const travel = { d: 0 };
+          trip.to(travel, {
+            d: total,
+            duration: Math.max(0.35, total / 110),
+            ease: "sine.inOut",
+            onUpdate: () => {
+              let left = travel.d;
+              let i = 0;
+              while (i < lengths.length - 1 && left > lengths[i]) left -= lengths[i++];
+              const t = lengths[i] ? Math.min(1, left / lengths[i]) : 1;
+              gsap.set(bus, { x: way[i][0] + (way[i + 1][0] - way[i][0]) * t, y: way[i][1] + (way[i + 1][1] - way[i][1]) * t });
+            },
+          });
+          trip.to({}, { duration: 0.6 });
+        });
+        // The first time, the buses wait for the lines to be drawn.
+        const start = () => {
+          gsap.to(bus, { opacity: 1, duration: 0.5, ease: "power2.out" });
+          trip.play();
+        };
+        if (introDone.current) start();
+        else gsap.delayedCall(3.6, start);
+      });
+    });
+    return () => media.revert();
+  }, [root, introDone, set, stops]);
 }

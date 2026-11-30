@@ -1,8 +1,8 @@
 # Tasks — Ordered Stops Consultation (RF-02)
 
 **Input:** [spec.md](spec.md) and [plan.md](plan.md)  
-**Status:** T001–T005 complete; T006–T010 remain  
-**Organization:** one user story, US1. The paths below are implementation areas. `Backend/services/core/` contains the Flyway migration, ordered query, and focused RF-02 tests. The public consultation API and passenger-facing line selection remain to be implemented.
+**Status:** T001–T012 complete; team review of the final evidence remains
+**Organization:** one user story, US1. The paths below are implementation areas. `Backend/services/core/` contains the Flyway migrations, ordered query, public API, and focused RF-02 tests. `Frontend/apps/web/` contains the line selector and ordered-stops view.
 
 Format: `- [ ] T### [US1] Action in path — verifiable completion condition`. T001–T003 prepare the feature; T004–T010 implement and validate US1.
 
@@ -19,20 +19,22 @@ Format: `- [ ] T### [US1] Action in path — verifiable completion condition`. T
 
 - [x] T004 [US1] Create the persisted line–stop association with a position and its migration in `Backend/services/core/` — two lines can share a stop while maintaining their own positions. Depends on T003. [FR-001]
 - [x] T005 [US1] Implement the query in `Backend/services/core/` that returns a line's stops in ascending position — A–B–C is returned as A–B–C, including the one-stop case. Depends on T004. [FR-001; scenario 1]
-- [ ] T006 [US1] Expose public `GET /api/v1/lines/{lineId}/stops` in `Backend/services/core/` — permit the route in `SecurityConfig`, check line existence separately from the stop query, and map `LINE_NOT_FOUND`/`SERVICE_UNAVAILABLE` to the contract's structured errors. Depends on T002 and T005. [FR-001; feature 005 FR-006]
-- [ ] T007 [US1] Present available lines as a list with a **View stops** action and display the selected line's response without reordering it in `Frontend/apps/web/` — the action shows only the chosen line's configured sequence. Depends on T001, T002, and T006. [FR-002; scenario 2]
+- [x] T006 [US1] Expose public `GET /api/v1/lines/{lineId}/stops` and the supporting line list in `Backend/services/core/` — permit both GET routes in `SecurityConfig`, check line existence separately from the stop query, and map `LINE_NOT_FOUND`/`SERVICE_UNAVAILABLE` to the contract's structured errors. Verified by MVC contract tests. Depends on T002 and T005. [FR-001; feature 005 FR-006]
+- [x] T007 [US1] Present available lines as a list with a **View stops** action and display the selected line's response without reordering it in `Frontend/apps/web/` — verified that each action requests and displays only its chosen line's sequence, with explicit missing-line and unavailable states. Depends on T001, T002, and T006. [FR-002; scenario 2]
 
 ## Phase 3 — Validate US1
 
-- [ ] T008 [US1] Complete coverage in `Backend/services/core/` for A–B–C, a one-stop line, and positions belonging to two different lines — tests prove results match configured data. Depends on T005. [FR-001; SC-001]
-- [ ] T009 [US1] Create contract and integration tests between `Frontend/apps/web/` and `Backend/services/core/` — selecting either of two lines displays only its sequence; a missing line is distinct from an existing line with no stops; service unavailability is not shown as a valid sequence. Depends on T006 and T007. [FR-001, FR-002; SC-001, SC-002]
-- [ ] T010 [US1] Run the acceptance scenarios from `.ai/sdd/specs/001-query-sorted-stops/spec.md` and record evidence in `.ai/sdd/specs/001-query-sorted-stops/review.md` — the team can verify correspondence between configured data, the response, and the display. Depends on T008 and T009. [FR-001, FR-002; SC-001, SC-002]
+- [x] T008 [US1] Complete coverage in `Backend/services/core/` for A–B–C, a one-stop line, and positions belonging to two different lines — query and migration tests prove results match configured data. Depends on T005. [FR-001; SC-001]
+- [x] T009 [US1] Create contract and integration tests between `Frontend/apps/web/` and `Backend/services/core/` — API MVC and full-context H2 tests verify the backend contract; web tests verify the matching client contract, line selection, ordering, and distinct missing, empty, and unavailable states. Depends on T006 and T007. [FR-001, FR-002; SC-001, SC-002]
+- [x] T010 [US1] Run the acceptance scenarios from `.ai/sdd/specs/001-query-sorted-stops/spec.md` and record evidence in `.ai/sdd/specs/001-query-sorted-stops/review.md` — evidence covers the configured data, response, and passenger display; PostgreSQL-backed verification remains environment-limited because Docker is unavailable. Depends on T008 and T009. [FR-001, FR-002; SC-001, SC-002]
+- [x] T011 [US1] Connect the ordered-lines consultation to the refreshed homepage in `Frontend/apps/web/app/page.tsx` — the server-rendered page retrieves the public line list from `core` and displays each line's **View stops** action beneath the main hero; web tests verify successful data and unavailable-service states. Depends on T006 and T007. [FR-001, FR-002]
+- [x] T012 [US1] Bound public network reads to five seconds in `Frontend/apps/web/lib/core-api.ts` — one abort signal covers the request and response-body read, and a timeout in either phase maps to `unavailable`; regression tests cover a stalled fetch and a stalled response body. Depends on T011. [FR-001; RNF-04]
 
 ## Dependencies and Scope
 
-`T001 → T002`; `T003 → T004 → T005`; `{T002, T005} → T006`; `{T001, T002, T006} → T007 → T009 → T010`, with `T005 → T008 → T010`. T001–T005 are complete; if future demonstration data contradicts A-01, revisit the model before accepting the feature. The first vertical delivery is complete US1 only after T010.
+`T001 → T002`; `T003 → T004 → T005`; `{T002, T005} → T006`; `{T001, T002, T006} → T007 → T009 → T010`; `T006, T007 → T011 → T012`, with `T005 → T008 → T010`. T001–T012 are complete; the team should still review the recorded evidence and revisit A-01 if later demonstration data requires multiple sequences per line.
 
 ## Parallel Opportunities
 
-- T008 can proceed after T005 independently of T006/T007, within the ratified one-sequence-per-line scope.
+- T008 was completed independently after T005, within the ratified one-sequence-per-line scope.
 - T006 depends on T002 and T005; T007 depends on T001, T002, and T006. T009 and T010 remain sequential after those implementation and validation tasks.

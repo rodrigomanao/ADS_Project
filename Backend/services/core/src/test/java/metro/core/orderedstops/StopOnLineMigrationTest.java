@@ -17,16 +17,16 @@ class StopOnLineMigrationTest {
         String url = migrateFreshSchema();
 
         try (Connection connection = DriverManager.getConnection(url, "sa", "")) {
-            insertLine(connection, "line-1");
-            insertLine(connection, "line-2");
-            insertStop(connection, "stop-a");
-            insertStop(connection, "stop-b");
-            insertAssociation(connection, "line-1", 1, "stop-a");
-            insertAssociation(connection, "line-1", 2, "stop-b");
-            insertAssociation(connection, "line-2", 1, "stop-b");
+            insertLine(connection, "migration-line-1");
+            insertLine(connection, "migration-line-2");
+            insertStop(connection, "migration-stop-a");
+            insertStop(connection, "migration-stop-b");
+            insertAssociation(connection, "migration-line-1", 1, "migration-stop-a");
+            insertAssociation(connection, "migration-line-1", 2, "migration-stop-b");
+            insertAssociation(connection, "migration-line-2", 1, "migration-stop-b");
 
-            assertEquals(2, countAssociations(connection, "line-1"));
-            assertEquals(1, countAssociations(connection, "line-2"));
+            assertEquals(2, countAssociations(connection, "migration-line-1"));
+            assertEquals(1, countAssociations(connection, "migration-line-2"));
         }
     }
 
@@ -35,13 +35,13 @@ class StopOnLineMigrationTest {
         String url = migrateFreshSchema();
 
         try (Connection connection = DriverManager.getConnection(url, "sa", "")) {
-            insertLine(connection, "line-1");
-            insertStop(connection, "stop-a");
-            insertStop(connection, "stop-b");
-            insertAssociation(connection, "line-1", 1, "stop-a");
+            insertLine(connection, "migration-line-1");
+            insertStop(connection, "migration-stop-a");
+            insertStop(connection, "migration-stop-b");
+            insertAssociation(connection, "migration-line-1", 1, "migration-stop-a");
 
             assertThrows(SQLException.class,
-                    () -> insertAssociation(connection, "line-1", 1, "stop-b"));
+                    () -> insertAssociation(connection, "migration-line-1", 1, "migration-stop-b"));
         }
     }
 
