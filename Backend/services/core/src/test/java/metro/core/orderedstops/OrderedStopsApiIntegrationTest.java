@@ -37,19 +37,23 @@ class OrderedStopsApiIntegrationTest {
     void seededLinesAndStopsAreAvailableThroughThePublicApi() throws Exception {
         mockMvc.perform(get("/api/v1/lines"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[0].lineId").value("line-1"))
-                .andExpect(jsonPath("$[1].lineId").value("line-2"));
+                .andExpect(jsonPath("$[1].lineId").value("line-2"))
+                .andExpect(jsonPath("$[2].lineId").value("line-3"));
 
         mockMvc.perform(get("/api/v1/lines/line-1/stops"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.stops[0].name").value("Central Station"))
-                .andExpect(jsonPath("$.stops[1].name").value("Museum"))
-                .andExpect(jsonPath("$.stops[2].name").value("University"));
+                .andExpect(jsonPath("$.stops.length()").value(31))
+                .andExpect(jsonPath("$.stops[0].name").value("República"))
+                .andExpect(jsonPath("$.stops[1].name").value("Mercado"))
+                .andExpect(jsonPath("$.stops[30].name").value("Serpins"));
 
-        mockMvc.perform(get("/api/v1/lines/line-2/stops"))
+        mockMvc.perform(get("/api/v1/lines/line-3/stops"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.stops.length()").value(2))
-                .andExpect(jsonPath("$.stops[0].name").value("Central Station"))
-                .andExpect(jsonPath("$.stops[1].name").value("Harbour"));
+                .andExpect(jsonPath("$.stops.length()").value(9))
+                .andExpect(jsonPath("$.stops[0].name").value("Coimbra-B"))
+                .andExpect(jsonPath("$.stops[4].name").value("Aeminium"))
+                .andExpect(jsonPath("$.stops[8].name").value("República"));
     }
 }

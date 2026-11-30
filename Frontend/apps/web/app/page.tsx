@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { getLines } from "../lib/core-api";
 import { HomePageContent } from "./HomePageContent";
+import NetworkMapSection from "./NetworkMapSection";
 import { ArrowRightIcon } from "./ui/icons";
 import { RisingTitle } from "./ui/PageIntro";
 
@@ -28,6 +29,7 @@ export default async function HomePage() {
           </Link>
         </div>
       </section>
+      <NetworkMapSection />
       <HomePageContent result={result} />
     </>
   );

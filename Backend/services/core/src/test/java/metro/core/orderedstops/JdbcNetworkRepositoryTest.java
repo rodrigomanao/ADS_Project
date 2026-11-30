@@ -29,15 +29,28 @@ class JdbcNetworkRepositoryTest {
 
     @Test
     void readsSeededLinesAndTheirConfiguredStopPositions() {
-        assertThat(repository.findAllLines())
-                .containsExactly(new NetworkLine("line-1", "Line 1"), new NetworkLine("line-2", "Line 2"));
+        assertThat(repository.findAllLines()).containsExactly(
+                new NetworkLine("line-1", "República – Serpins"),
+                new NetworkLine("line-2", "Coimbra-B – Serpins"),
+                new NetworkLine("line-3", "Coimbra-B – República"));
 
         assertThat(repository.findByLineId("line-1"))
+                .hasSize(31)
                 .extracting(StopOnLine::stopName)
-                .containsExactly("Central Station", "Museum", "University");
+                .startsWith("República", "Mercado", "Câmara", "Loja de Cidadão", "Portagem")
+                .endsWith("Casal de Santo António", "Serpins");
         assertThat(repository.findByLineId("line-2"))
+                .hasSize(32)
                 .extracting(StopOnLine::stopName)
-                .containsExactly("Central Station", "Harbour");
+                .startsWith("Coimbra-B", "Casa do Sal", "Açude", "Arnado", "Aeminium", "Portagem")
+                .endsWith("Serpins");
+        assertThat(repository.findByLineId("line-3"))
+                .extracting(StopOnLine::stopName)
+                .containsExactly("Coimbra-B", "Casa do Sal", "Açude", "Arnado", "Aeminium",
+                        "Loja de Cidadão", "Câmara", "Mercado", "República");
+        assertThat(repository.findByLineId("line-3"))
+                .extracting(StopOnLine::position)
+                .containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9);
     }
 
     @Test

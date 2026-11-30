@@ -191,13 +191,30 @@ a:not(.btn, .brand):hover {
 
 /* ---------- Network backdrop ---------- */
 
-.backdrop {
+/*
+ * The drawing sits on a fixed stage behind the page. On the home page NetworkBackdrop shrinks it into the
+ * map's frame while the page scrolls: it sets the stage's clip-path, the drawing's transform and `--map`
+ * (0 = full screen, 1 = inside the frame), which fades the veil and hides the lines that carry no data.
+ * The map has no box around it: the lines sit on the page itself.
+ */
+.backdrop-stage {
+  --map: 0;
   position: fixed;
   inset: 0;
   z-index: -2;
+  pointer-events: none;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  pointer-events: none;
+  /* On a tall screen the "slice" drawing is wider than the svg box; let it overflow so the parts at the
+     sides are still there when the drawing shrinks into the map (the stage's clip-path does the cropping). */
+  overflow: visible;
+  transform-origin: 50% 50%;
+  will-change: transform;
 }
 
 .bd-line {
@@ -208,48 +225,47 @@ a:not(.btn, .brand):hover {
   opacity: 0; /* shown by the GSAP intro once each line's length is known */
 }
 
+.bd-line--empty {
+  stroke-opacity: calc(1 - var(--map));
+}
+
 .bd-stop {
   opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(var(--dot, 1));
+  transition: transform 220ms var(--ease-out);
+}
+
+.bd-stop.is-selected {
+  transform: scale(calc(var(--dot, 1) * 1.8));
 }
 
 .bd-bus {
   opacity: 0;
 }
 
+.bd-bus__body {
+  transform: scale(var(--dot, 1));
+}
+
+/* At the top of the page the decorative stops and buses; inside the map the real ones. */
+.bd-decor {
+  opacity: calc(1 - var(--map));
+}
+
+.bd-data {
+  opacity: var(--map);
+}
+
 /* Softens the drawing where the titles and forms sit, so text never fights the lines. */
 .veil {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: -1;
-  pointer-events: none;
+  opacity: calc(1 - var(--map));
   background:
     radial-gradient(ellipse 62% 58% at 28% 50%, rgb(251 250 247 / 94%) 35%, rgb(251 250 247 / 0%) 75%),
     linear-gradient(180deg, rgb(251 250 247 / 40%), rgb(251 250 247 / 0%) 30%);
-}
-
-.motion-toggle {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  color: var(--ink);
-  cursor: pointer;
-  transition: transform var(--dur-press) var(--ease-out);
-}
-
-.motion-toggle svg {
-  width: 18px;
-  height: 18px;
-}
-
-.motion-toggle:active {
-  transform: scale(0.94);
 }
 
 /* ---------- Header: a floating frosted bar ---------- */
@@ -917,8 +933,337 @@ a:not(.btn, .brand):hover {
 }
 
 .network-lines__card h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   margin: 0;
   font-size: 1.35rem;
+}
+
+.network-lines__swatch {
+  width: 26px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+/* ---------- An opened line, on top of the page ---------- */
+
+.line-dialog {
+  width: min(1040px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: visible;
+}
+
+.line-dialog::backdrop {
+  background: rgb(251 250 247 / 55%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: fade 300ms var(--ease-out) both;
+}
+
+.line-dialog.is-closing::backdrop {
+  opacity: 0;
+  transition: opacity 300ms var(--ease);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.line-dialog__panel {
+  display: grid;
+  gap: 18px;
+  max-height: calc(100dvh - 32px);
+  padding: 28px 30px;
+  overflow: auto;
+  background: rgb(255 255 255 / 92%);
+}
+
+.line-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.line-dialog__head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  letter-spacing: -0.03em;
+}
+
+.line-dialog__head .network-lines__swatch {
+  width: 34px;
+  height: 10px;
+}
+
+.line-dialog__more {
+  justify-self: start;
+}
+
+/* ---------- The whole route of a line with its stops ---------- */
+
+@keyframes route-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes route-stop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.9);
+  }
+}
+
+.line-route {
+  display: grid;
+  gap: 8px;
+  animation: rise-in 320ms var(--ease-out) 120ms both;
+}
+
+.line-route__summary {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.line-route__stops {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--count, 1), minmax(96px, 1fr));
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+
+/* The line itself, from the first stop to the last, drawn from left to right. */
+.line-route__stops::before {
+  content: "";
+  position: absolute;
+  top: 128px;
+  /* From the centre of the first stop's column to the centre of the last one's. */
+  left: calc(100% / (2 * var(--count, 1)));
+  right: calc(100% / (2 * var(--count, 1)));
+  height: 10px;
+  border-radius: 5px;
+  background: var(--line);
+  transform-origin: left center;
+  animation: route-draw 700ms var(--ease-out) 200ms both;
+}
+
+.line-route__stops > li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  grid-template-rows: 118px 30px auto;
+  min-width: 96px;
+  padding-bottom: 8px;
+}
+
+.line-route__dot {
+  grid-row: 2;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  margin-top: 6px;
+  border: 4px solid var(--line);
+  border-radius: 50%;
+  background: #ffffff;
+  animation: route-stop 320ms var(--ease-out) both;
+  animation-delay: calc(450ms + var(--n, 0) * 70ms);
+}
+
+.line-route__dot--interchange {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px #ffffff;
+}
+
+/* Names lean along the line, as on a printed route map. */
+.line-route__name {
+  grid-row: 1;
+  align-self: end;
+  justify-self: start;
+  margin-left: calc(50% - 6px);
+  font-weight: 800;
+  white-space: nowrap;
+  transform: rotate(-38deg);
+  transform-origin: left bottom;
+  animation: rise-in 320ms var(--ease-out) both;
+  animation-delay: calc(480ms + var(--n, 0) * 70ms);
+}
+
+.line-route__also {
+  grid-row: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  animation: rise-in 320ms var(--ease-out) both;
+  animation-delay: calc(520ms + var(--n, 0) * 70ms);
+}
+
+.line-route__also span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.line-route__also span::before {
+  content: "";
+  width: 10px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+/* On a phone the route runs down the card instead. */
+@media (max-width: 640px) {
+  .line-route__stops {
+    grid-template-columns: 1fr;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    gap: 6px;
+    overflow: visible;
+  }
+
+  .line-route__stops::before {
+    top: 14px;
+    bottom: 14px;
+    left: 13px;
+    right: auto;
+    width: 8px;
+    height: auto;
+    transform-origin: center top;
+    animation-name: route-draw-down;
+  }
+
+  .line-route__stops > li {
+    grid-template-columns: 34px 1fr;
+    grid-template-rows: auto auto;
+    justify-items: start;
+    align-items: center;
+    column-gap: 10px;
+    min-width: 0;
+    padding: 4px 0;
+  }
+
+  .line-route__dot {
+    grid-row: 1;
+    grid-column: 1;
+    justify-self: center;
+    margin: 0;
+  }
+
+  .line-route__name {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+    margin: 0;
+    transform: none;
+  }
+
+  .line-route__also {
+    grid-row: 2;
+    grid-column: 2;
+    justify-content: start;
+  }
+}
+
+/* A long line staggers only its first stops in, so no stop waits more than about a second. */
+.line-route--long .line-route__dot {
+  animation-delay: calc(450ms + min(var(--n, 0), 10) * 50ms);
+}
+
+.line-route--long .line-route__name {
+  animation-delay: calc(480ms + min(var(--n, 0), 10) * 50ms);
+}
+
+.line-route--long .line-route__also {
+  animation-delay: calc(520ms + min(var(--n, 0), 10) * 50ms);
+}
+
+/* A long line runs top to bottom, scrolling inside the panel (the list keeps its full height, so the
+   line drawn beside it runs from the first stop to the last). */
+.line-route--long .line-route__scroll {
+  max-height: min(56dvh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.line-route--long .line-route__stops {
+  grid-template-columns: 1fr;
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  gap: 6px;
+  overflow: visible;
+}
+
+.line-route--long .line-route__stops::before {
+  top: 14px;
+  bottom: 14px;
+  left: 13px;
+  right: auto;
+  width: 8px;
+  height: auto;
+  transform-origin: center top;
+  animation-name: route-draw-down;
+}
+
+.line-route--long .line-route__stops > li {
+  grid-template-columns: 34px 1fr;
+  grid-template-rows: auto auto;
+  justify-items: start;
+  align-items: center;
+  column-gap: 10px;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.line-route--long .line-route__dot {
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: center;
+  margin: 0;
+}
+
+.line-route--long .line-route__name {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: center;
+  margin: 0;
+  transform: none;
+}
+
+.line-route--long .line-route__also {
+  grid-row: 2;
+  grid-column: 2;
+  justify-content: start;
+}
+
+@keyframes route-draw-down {
+  from {
+    transform: scaleY(0);
+  }
 }
 
 .network-lines__state {
@@ -928,6 +1273,308 @@ a:not(.btn, .brand):hover {
   border-radius: var(--radius-md);
   background: var(--glass-fill-strong);
   color: var(--ink-muted);
+}
+
+/* ---------- Home: network map ---------- */
+
+.network-map {
+  margin: 24px 0 120px;
+}
+
+.network-map__head {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.network-map__head h2 {
+  margin: 0;
+  font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+  letter-spacing: -0.03em;
+}
+
+.network-map__head p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.network-map__body {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+
+/* The drawing lands here; the frame is invisible, so the lines sit on the page itself. */
+.network-map__frame {
+  position: relative;
+  aspect-ratio: 1440 / 900;
+}
+
+.map-stops {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-stops > li {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 200ms var(--ease-out),
+    visibility 0s linear 200ms;
+}
+
+.is-ready .map-stops > li {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 360ms var(--ease-out) calc(var(--n, 0) * 60ms),
+    visibility 0s;
+}
+
+.map-stop {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (pointer: coarse) {
+  .map-stop {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* A ring that grows around the stop on hover, focus and when chosen. */
+.map-stop::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 160ms var(--ease),
+    transform 220ms var(--ease-out);
+}
+
+.map-stop[aria-pressed="true"]::before,
+.map-stop:focus-visible::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .map-stop:hover::before {
+    opacity: 0.6;
+    transform: scale(0.9);
+  }
+
+  .map-stop:hover .map-stop__label {
+    color: var(--accent-ink);
+  }
+}
+
+.map-stop:active::before {
+  transform: scale(0.85);
+}
+
+.map-stop:focus-visible {
+  box-shadow: none;
+}
+
+/* Names as on a printed network map: small, with a white halo so they read over the lines. */
+.map-stop__label {
+  position: absolute;
+  top: 50%;
+  padding: 1px 4px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px var(--bg),
+    0 0 3px var(--bg),
+    0 0 2px var(--bg);
+  transition:
+    background-color 160ms var(--ease),
+    color 160ms var(--ease);
+}
+
+/* Diagonals going up to the right: name on the right. */
+.map-stop--right .map-stop__label {
+  left: calc(50% + 12px);
+  transform: translateY(-50%);
+}
+
+/* Diagonals going down to the right: name on the left. */
+.map-stop--left .map-stop__label {
+  right: calc(50% + 12px);
+  transform: translateY(-50%);
+}
+
+/* Flat stretches: the name leans above the line. */
+.map-stop--up .map-stop__label {
+  left: calc(50% + 2px);
+  top: auto;
+  bottom: calc(50% + 12px);
+  transform: rotate(-40deg);
+  transform-origin: left bottom;
+}
+
+.map-stop--interchange .map-stop__label {
+  font-weight: 800;
+}
+
+.map-stop[aria-pressed="true"] .map-stop__label {
+  background: var(--ink);
+  color: #ffffff;
+  text-shadow: none;
+}
+
+/* The stop card, beside the map like a station sign. */
+.station-card {
+  min-height: 280px;
+  padding: 28px 26px;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(6px);
+  }
+}
+
+.station-card__content {
+  display: grid;
+  gap: 10px;
+  animation: card-in 260ms var(--ease-out) both;
+}
+
+.station-card__eyebrow,
+.station-card__label {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.station-card__label {
+  margin-top: 10px;
+}
+
+.station-card h3 {
+  margin: 0;
+  font-size: clamp(1.6rem, 2.4vw, 2.1rem);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.station-card__hint,
+.station-card__empty {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.station-card__lines {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.station-card__lines li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgb(255 255 255 / 70%);
+}
+
+.station-card__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.station-card__chip::before {
+  content: "";
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.station-card__position {
+  justify-self: end;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+}
+
+.station-card__lines a {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  font-size: 0.9rem;
+}
+
+.station-card__lines a svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 200ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .station-card__lines a:hover svg {
+    transform: translateX(3px);
+  }
+}
+
+@media (max-width: 900px) {
+  .network-map__body {
+    grid-template-columns: 1fr;
+  }
+
+  .station-card {
+    order: 2;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .map-stop__label {
+    display: none;
+  }
+
+  .map-stop[aria-pressed="true"] .map-stop__label {
+    display: block;
+  }
 }
 
 /* ---------- Footer ---------- */
