@@ -906,6 +906,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student ran T2, T4 and T9 and confirmed them; The student chose to keep the shared `CODEOWNERS` (option explained by the agent: T3 and T5 then do not apply, and any member can approve CI/CD and `CODEOWNERS` changes), so T3 and T5 are recorded as not applicable and T006 as done; T016, T024 and T025 were then run with the student's merges and checks on the VM; production was never changed during the tests. The student commits and pushes.
 
+### PR-2026-11-30-02 — Official Maven Wrapper and Dependabot for npm and Maven (002 T017, T018)
+
+- **Date used:** 2026-11-30
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Docker (`maven:3.9.11-eclipse-temurin-21` to generate the wrapper, `eclipse-temurin:21-jdk` to run it)
+- **Context:** `002-ci-cd-pipeline/tasks.md` (T017, T018), `.github/dependabot.yml`, `Backend/services/core/mvnw`, `.github/scripts/build-component.sh`
+
+**Prompt (normalized):** "Let's do the first one (T017 and T018) and then the second (feature 008). Paulo is busy with other projects, so I can do 007 for him since it is linked to mine; tell me the issues I have to assign to myself."
+
+**Effect:** `core` now uses the official Apache Maven Wrapper 3.3.4 (`only-script`: `mvnw` and `mvnw.cmd`, no JAR), still Maven 3.9.11; `maven-wrapper.properties` pins `distributionSha256Sum` (the archive's SHA-512 was first checked against the one published on Maven Central). `dependabot.yml` adds npm (`Frontend/apps/web`) and Maven (`Backend/services/core`), one grouped pull request per ecosystem per month. Ran: `./mvnw -B -ntp verify` in `eclipse-temurin:21-jdk` (78 tests, 0 failures, Checkstyle, BUILD SUCCESS); the wrapper with a wrong checksum stops with "Failed to validate Maven distribution SHA-256"; the YAML parses. Not run: Dependabot on GitHub. T017 and T018 marked done.
+
+**Human review and intervention:** The student commits and pushes. Taking over feature 007 from @Paulo71092 changes `Team-Plan.md` and needs Paulo's and the team's agreement; not recorded yet.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

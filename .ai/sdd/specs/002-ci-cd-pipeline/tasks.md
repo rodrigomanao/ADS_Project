@@ -34,8 +34,8 @@ Format: `- [ ] T### [US#] Action in path — completion condition`.
 
 ## Phase 5 — Polish
 
-- [ ] T017 Replace the team-written `mvnw` with the official Maven Wrapper (`mvn wrapper:wrapper -Dtype=only-script`) and add `mvnw.cmd`. [FR-002]
-- [ ] T018 Add npm and Maven ecosystems to `.github/dependabot.yml` (grouped, monthly). [RNF-11]
+- [x] T017 (2026-11-30: generated with `maven-wrapper-plugin` 3.3.4, `-Dtype=only-script`, Maven 3.9.11; `distributionSha256Sum` pinned after checking the archive's SHA-512 against Maven Central; `./mvnw -B -ntp verify` in `eclipse-temurin:21-jdk`: 78 tests, BUILD SUCCESS; a wrong checksum is rejected) Replace the team-written `mvnw` with the official Maven Wrapper (`mvn wrapper:wrapper -Dtype=only-script`) and add `mvnw.cmd`. [FR-002]
+- [x] T018 (2026-11-30: npm for `Frontend/apps/web` and Maven for `Backend/services/core`, one grouped pull request per ecosystem per month; YAML parses; not yet seen running on GitHub) Add npm and Maven ecosystems to `.github/dependabot.yml` (grouped, monthly). [RNF-11]
 
 - [x] T019 Add a root `Makefile` (`verify`, `build`, `up`, `down`, `health`, `logs`, `clean`) for running the system locally — `make help` lists the targets; `make -n up` shows the expected commands. [developer convenience]
 
