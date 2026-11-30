@@ -19,10 +19,6 @@ COPY --from=build --chown=app:app /src/app.jar app.jar
 USER app
 ENV PORT=8080
 EXPOSE 8080
-# DELIBERATELY BROKEN for the recovery test (002 T016, T024; Documentation/Pipeline.md).
-# The health check asks for a path that does not exist, so the container never becomes
-# healthy: CI still passes, the development deployment fails and deploy.sh must start the
-# previous version again. Reverted by the next pull request. Never promote this commit.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
-  CMD wget -qO- "http://127.0.0.1:${PORT}/health-broken" > /dev/null || exit 1
+  CMD wget -qO- "http://127.0.0.1:${PORT}/health" > /dev/null || exit 1
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
