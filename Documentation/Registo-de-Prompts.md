@@ -893,6 +893,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student chose to change Q-08 and supplied the diagram; the team and @hramos08 (owner of 001 and of `V3`) still have to agree. Local databases that already ran the old `V3` must be reset (`make reset`) because the migration's checksum changed. The student commits and pushes.
 
+### PR-2026-11-30-01 — Next steps for CI/CD and recording permission tests T2, T4, T9 (002)
+
+- **Date used:** 2026-11-30
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; `gh` CLI (read-only queries)
+- **Context:** `Team-Plan.md`, `002-ci-cd-pipeline/tasks.md`, `Pipeline.md` §5, §6, §9 and §11, `.github/scripts/deploy.sh`, `rollback.yml`, the active ruleset and the review history of PRs #73 and #74
+
+**Prompt (normalized):** "Does PR #75 close any issue?", "What can I do now, apart from this PR?", "Explain how to do the recovery demonstration and the permission tests", "I had already checked T2, T9 and T4.", "Prepare T6, T7 and T8", "Shouldn't I also test the rollback?" The agent found that PR #75 links no issue (suggested `Closes #17`, `Refs #16`), that the ruleset of T005 has been active since 2026-11-10, proposed a plan for T006, T016 and T024 (break the core image's health check, not the code, so CI passes and the deployment fails), and noted that T3 and T5 cannot run as written because `CODEOWNERS` lists all five members on every path since 2026-11-17.
+
+**Effect:** `Pipeline.md` §6: results of T2 (checked by the student), T4 (PR #74) and T9 (PR #73) recorded from the GitHub review history; then T1 and T10, run by the student from the terminal and pasted into the session (the first T1 attempt was rejected by git as non-fast-forward because the local `main` was stale, so it was repeated after a fetch). The agent prepared the T6/T7 and T8 test files in the git-ignored `.local/permission-tests/` and checked them locally (the guard reports both violations; gitleaks with `.gitleaks.toml` finds the fake key); the student opened draft PRs #76 and #77 and closed them without merging; results T6 to T8 recorded. T024 second part: the student ran the Rollback workflow on development twice and pasted the VM output; recorded in `Pipeline.md` §11 and §9. `tasks.md` of 002: T005 done, T006 and T024 partly done. Then the recovery test: the agent prepared branch `test/t016-broken-health` (the `core` image `HEALTHCHECK` asks for `/health-broken`, with a comment that it is deliberate); the student committed it, opened PR #78 and merged it after a review; the agent followed the CI and Deploy runs with `gh` and read the deploy log (failure and automatic return to `e3c99a5`); the student pasted the VM output, ran *Promote to production* with the broken SHA (refused) and merged the revert, PR #79 (deploy green). Recorded in `Pipeline.md` §11; T016, T024 and T025 marked done.
+
+**Human review and intervention:** The student ran T2, T4 and T9 and confirmed them; The student chose to keep the shared `CODEOWNERS` (option explained by the agent: T3 and T5 then do not apply, and any member can approve CI/CD and `CODEOWNERS` changes), so T3 and T5 are recorded as not applicable and T006 as done; T016, T024 and T025 were then run with the student's merges and checks on the VM; production was never changed during the tests. The student commits and pushes.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
