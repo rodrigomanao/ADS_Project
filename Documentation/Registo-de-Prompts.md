@@ -904,7 +904,7 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Effect:** `Pipeline.md` §6: results of T2 (checked by the student), T4 (PR #74) and T9 (PR #73) recorded from the GitHub review history; then T1 and T10, run by the student from the terminal and pasted into the session (the first T1 attempt was rejected by git as non-fast-forward because the local `main` was stale, so it was repeated after a fetch). The agent prepared the T6/T7 and T8 test files in the git-ignored `.local/permission-tests/` and checked them locally (the guard reports both violations; gitleaks with `.gitleaks.toml` finds the fake key); the student opened draft PRs #76 and #77 and closed them without merging; results T6 to T8 recorded. T024 second part: the student ran the Rollback workflow on development twice and pasted the VM output; recorded in `Pipeline.md` §11 and §9. `tasks.md` of 002: T005 done, T006 and T024 partly done.
 
-**Human review and intervention:** The student ran T2, T4 and T9 and confirmed them; T3 and T5 wait for a team decision on `CODEOWNERS`; T016 and the first part of T024 (a failed deployment) are not run yet. The student commits and pushes.
+**Human review and intervention:** The student ran T2, T4 and T9 and confirmed them; The student chose to keep the shared `CODEOWNERS` (option explained by the agent: T3 and T5 then do not apply, and any member can approve CI/CD and `CODEOWNERS` changes), so T3 and T5 are recorded as not applicable and T006 as done; T016 and the first part of T024 (a failed deployment) are not run yet. The student commits and pushes.
 
 ## Adding a new entry
 

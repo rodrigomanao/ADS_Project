@@ -11,7 +11,7 @@ Format: `- [ ] T### [US#] Action in path — completion condition`.
 - [x] T003 [US4] Create `.github/CODEOWNERS` with at least two owners per path, including workflows and itself — checked by reading. `@hramos08` added as third owner of the pipeline paths on 2026-11-10. [FR-009]
 - [x] T004 [US4] Create `.github/rulesets/main-protection.json` — valid JSON. [FR-009]
 - [x] T005 [US4] (checked 2026-11-30: ruleset `main-protection` active since 2026-11-10, no bypass actors; Actions workflow permissions read-only, Actions cannot approve pull requests; all members have write access) Import the ruleset and set Actions permissions on GitHub (`Pipeline.md` §5) — ruleset active on `main`. Needs the first green `CI gate`. [FR-009]
-- [~] T006 [US4] (2026-11-30: T1, T2, T4, T6 to T10 as expected; T3 and T5 cannot run while every member owns every path in `CODEOWNERS`, pending a team decision; results in `Pipeline.md` §6) Run permission tests T1–T10 and record results in `Pipeline.md` §6 — all give the expected result. Depends on T005. [SC-004]
+- [x] T006 [US4] (2026-11-30: T1, T2, T4, T6 to T10 as expected; T3 and T5 not applicable, because every member owns every path in `CODEOWNERS` and that shared ownership was kept; results in `Pipeline.md` §6) Run permission tests T1–T10 and record results in `Pipeline.md` §6 — all give the expected result. Depends on T005. [SC-004]
 
 ## Phase 2 — US1: Verify every change
 
