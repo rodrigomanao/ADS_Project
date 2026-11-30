@@ -893,6 +893,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student chose to change Q-08 and supplied the diagram; the team and @hramos08 (owner of 001 and of `V3`) still have to agree. Local databases that already ran the old `V3` must be reset (`make reset`) because the migration's checksum changed. The student commits and pushes.
 
+### PR-2026-11-30-01 — Next steps for CI/CD and recording permission tests T2, T4, T9 (002)
+
+- **Date used:** 2026-11-30
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; `gh` CLI (read-only queries)
+- **Context:** `Team-Plan.md`, `002-ci-cd-pipeline/tasks.md`, `Pipeline.md` §5, §6, §9 and §11, `.github/scripts/deploy.sh`, `rollback.yml`, the active ruleset and the review history of PRs #73 and #74
+
+**Prompt (normalized):** "Does PR #75 close any issue?", "What can I do now, apart from this PR?", "Explain how to do the recovery demonstration and the permission tests", "I had already checked T2, T9 and T4." The agent found that PR #75 links no issue (suggested `Closes #17`, `Refs #16`), that the ruleset of T005 has been active since 2026-11-10, proposed a plan for T006, T016 and T024 (break the core image's health check, not the code, so CI passes and the deployment fails), and noted that T3 and T5 cannot run as written because `CODEOWNERS` lists all five members on every path since 2026-11-17.
+
+**Effect:** `Pipeline.md` §6: results of T2 (checked by the student), T4 (PR #74) and T9 (PR #73) recorded from the GitHub review history; then T1 and T10, run by the student from the terminal and pasted into the session (the first T1 attempt was rejected by git as non-fast-forward because the local `main` was stale, so it was repeated after a fetch). No other file changed.
+
+**Human review and intervention:** The student ran T2, T4 and T9 and confirmed them; T3, T5 to T8, T016 and T024 are not run yet. The student commits and pushes.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

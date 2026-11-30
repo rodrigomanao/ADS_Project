@@ -99,16 +99,16 @@ Run with an account that is **not** a code owner of the touched path, or with th
 
 | # | Action | Expected result | Result |
 |---|---|---|---|
-| T1 | Push a commit directly to `main`. | Rejected: changes must be made through a pull request. | _not run_ |
-| T2 | Open a PR that edits `.github/workflows/ci.yml`; author approves own PR. | Merge blocked: code-owner review required, author's approval does not count. | _not run_ |
+| T1 | Push a commit directly to `main`. | Rejected: changes must be made through a pull request. | **As expected** (2026-11-30, @rodrigomanao, repository admin): a fast-forward push of an empty commit to `main` was declined with `GH013`: "Changes must be made through a pull request" and "Required status check \"CI gate\" is expected". The ruleset has no bypass actors, so it applies to the admin too. |
+| T2 | Open a PR that edits `.github/workflows/ci.yml`; author approves own PR. | Merge blocked: code-owner review required, author's approval does not count. | **As expected** (checked by @rodrigomanao before 2026-11-30): GitHub does not let the author approve their own PR, and the merge stays blocked until another member approves. |
 | T3 | Same PR approved by a user who is not a code owner of `/.github/`. | Merge still blocked. | _not run_ |
-| T4 | Same PR approved by `@rodrigomanao`, `@Gmoreira346` or `@hramos08` (not the author), CI gate green. | Merge allowed. | _not run_ |
+| T4 | Same PR approved by `@rodrigomanao`, `@Gmoreira346` or `@hramos08` (not the author), CI gate green. | Merge allowed. | **As expected** (2026-11-29): PR #74 (edits `.github/workflows/deploy.yml`, `promote.yml`, `.github/scripts/promote-pick.sh`), author @rodrigomanao, approved by @hramos08 with CI gate green, then merged. |
 | T5 | PR that edits `.github/CODEOWNERS` approved by a backend-only owner. | Merge blocked. | _not run_ |
 | T6 | PR that adds a workflow using `pull_request_target`. | *Workflow guard* fails, so *CI gate* fails and the merge is blocked. | _not run_ |
 | T7 | PR that adds `uses: actions/checkout@v4` (unpinned). | *Workflow guard* fails. | _not run_ |
 | T8 | PR that commits a fake secret. | *Secret scan* fails. | _not run_ |
-| T9 | Push a new commit after approval. | Approval dismissed; a new review is needed. | _not run_ |
-| T10 | Force push to `main`, delete `main`. | Rejected. | _not run_ |
+| T9 | Push a new commit after approval. | Approval dismissed; a new review is needed. | **As expected** (2026-11-29): PR #73, approved by @hramos08 at 01:47 UTC; new commits pushed at 03:23 and 03:30 dismissed that approval, and a new approval (@Gmoreira346, 11:49) was needed before the merge. |
+| T10 | Force push to `main`, delete `main`. | Rejected. | **As expected** (2026-11-30, @rodrigomanao): `git push --force origin origin/main~1:main` was declined with `GH013`: "Cannot force-push to this branch" and "Changes must be made through a pull request". `git push origin --delete main` was refused by GitHub itself ("refusing to delete the current branch"), because `main` is the default branch; the ruleset's `deletion` rule was therefore not the check exercised. |
 
 The guard script (T6, T7) was checked locally against a deliberately bad workflow and reported all four violations; the workflow YAML parses; and `build-component.sh` prints its "no manifest yet" notice for the current components. The GitHub behaviour (T1–T5, T8–T10) is untested.
 
