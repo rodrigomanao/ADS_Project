@@ -1,6 +1,9 @@
 # Keeps dependencies up to date through reviewed pull requests (RNF-11, 002 T018).
 # Updates are grouped into ONE pull request per ecosystem per month to avoid notification noise.
 # Every update still goes through CI and a code-owner review like any other change.
+# npm: only minor and patch updates are proposed. Major versions (TypeScript, ESLint, @types/node,
+# which must follow the Node.js version of the image) change behaviour and are upgraded by hand
+# in their own pull request (the first grouped npm PR, #84, failed on TypeScript 7 and ESLint 10).
 version: 2
 updates:
   # Pinned action SHAs in .github/workflows.
@@ -26,11 +29,17 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "deps(web)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
-  # Backend services built with Maven. Add a directory here when a service gets its pom.xml.
+  # Backend services built with Maven, in one pull request so they keep the same Spring Boot
+  # version. Add a directory here when a service gets its pom.xml.
   - package-ecosystem: maven
     directories:
       - /Backend/services/core
+      - /Backend/services/ticketing
+      - /Backend/services/notification
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
@@ -38,4 +47,4 @@ updates:
       maven:
         patterns: ["*"]
     commit-message:
-      prefix: "deps(core)"
+      prefix: "deps(backend)"
