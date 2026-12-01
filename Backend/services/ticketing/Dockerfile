@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1
 # Multi-stage image for the ticketing service (same layout as core).
 
-# Same Maven version as .mvn/wrapper/maven-wrapper.properties.
-FROM maven:3.9.11-eclipse-temurin-21 AS build
+# Same Maven version as .mvn/wrapper/maven-wrapper.properties. Dependabot updates the wrapper but not
+# this line: change both together.
+FROM maven:3.10.2-eclipse-temurin-21 AS build
 WORKDIR /src
 # Resolve dependencies in a separate layer so source changes do not re-download them.
 COPY pom.xml checkstyle.xml ./
