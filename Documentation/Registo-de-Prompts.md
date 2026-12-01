@@ -906,6 +906,19 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student ran T2, T4 and T9 and confirmed them; The student chose to keep the shared `CODEOWNERS` (option explained by the agent: T3 and T5 then do not apply, and any member can approve CI/CD and `CODEOWNERS` changes), so T3 and T5 are recorded as not applicable and T006 as done; T016, T024 and T025 were then run with the student's merges and checks on the VM; production was never changed during the tests. The student commits and pushes.
 
+### PR-2026-11-30-02 — Start planning network and timetables (003)
+
+- **Date used:** 2026-11-30
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** GitHub Copilot CLI; exact model not recorded
+- **Context:** feature 003 is assigned to @hramos08 in `Team-Plan.md`; PR #75 is merged; Q-08 currently has a proposed real Metro Mondego network change pending team agreement
+
+**Prompt (normalized):** "We decided to use three real lines and obtain their timetables from the official website. Create a branch to start planning."
+
+**Effect:** Created branch `feat/003-network-and-timetables` from `main` (`a35a583`). After the user confirmed the three lines, official source links, weekdays/Saturdays/Sundays and holidays, and both directions, created the feature 003 specification, checklist, research, data model, public/staff contracts, quickstart, and technical plan; amended Q-08 in `Structure.md`; updated U7 and feature status references in `Team-Plan.md`; and indexed feature 003 in `.ai/sdd/specs/README.md`. The user approved superseding A-01; updated the feature 001 specification and v2 stops contract, and recorded that its existing one-direction implementation and validation remain incomplete for the expanded scope. The official page and both PDFs were checked: the suburban document has six pages with both directions and the three service-day categories; the urban document has one page with its service-day categories. PDF metadata dates are 2026-11-16 and 2026-11-09, but no effective date was identified; exact row mapping and effective date must be confirmed before importing the data. The planning script initially selected feature 001 when run on `main`; after switching to the feature branch and updating `.specify/feature.json`, setup completed against feature 003.
+
+**Human review and intervention:** The user reports the team's decision, confirmed the three proposed routes, official timetable sources, service-day categories, and both directions, and approved revising A-01 to give each published direction its own ordered stop sequence. The user also approved updating the affected feature 001 specification and contract. The specification checklist passed; the technical plan and design artifacts were created. No implementation or tests were run; the official trip data and effective date still need human confirmation before import, and the U4 event contract remains a prerequisite for schedule-change publication.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

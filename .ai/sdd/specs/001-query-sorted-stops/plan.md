@@ -2,11 +2,11 @@
 
 **Feature:** RF-02 · `001-query-sorted-stops`  
 **Sources:** [spec.md](spec.md), [Structure.md](../../../../Documentation/Structure.md), and `.ai/steering/`  
-**Status:** Implementation and acceptance evidence complete; reviewer sign-off remains pending
+**Status:** Original single-sequence scope implemented; direction-specific extension approved and pending design and implementation in feature 003
 
 ## Technical Context
 
-The passenger chooses a line from the available-line list using its **View stops** action, then sees the line's stops in configured order. The team ratified this D-01 interaction and the A-01 scope (one sequence per line, without directions or variants) on 2026-11-29. These are team decisions, not requirements from the project statement. RF-01 supplies available lines; this feature consults the chosen line's sequence.
+The passenger chooses a line from the available-line list using its **View stops** action, selects a published direction, then sees that direction's stops in configured order. The team ratified D-01 on 2026-11-29 and superseded A-01 on 2026-11-30, approving one sequence per published direction. These are team decisions, not requirements from the project statement. The original implementation below covers only one sequence per line; feature 003 must define the compatible extension.
 
 | Aspect | Proposal | Source |
 |---|---|---|
@@ -23,13 +23,14 @@ Ticketing and notification services do not participate in this consultation. The
 
 - **Line:** stable identifier and passenger-readable designation.
 - **Stop:** stable identifier and displayed name.
-- **StopOnLine:** association between a line and a stop with a **position** that determines order. The position belongs to the line's sequence, not to the stop globally or to an alphabetical sorting of names.
+- **Direction:** a published travel direction for a line, with passenger-readable origin and destination labels.
+- **StopOnLine:** association between a line, direction, and stop with a **position** that determines order. The position belongs to the line-direction sequence, not to the stop globally or to an alphabetical sorting of names.
 
-The `core` service stores and returns this order. The interface displays the list without reordering it. T003–T005 implement the association and ordering query; T006 exposes the public line list and ordered-stop API, and T007 implements the passenger interface.
+The `core` service stores and returns this order. The interface displays the list without reordering it. The current schema and implementation do not yet include a direction identifier; feature 003 must design a forward-only migration and compatible direction-aware API before the revised scope is considered implemented.
 
 ### PL7 T003 — Data source and position constraints
 
-- **Operational source/owner:** the project statement says operations staff maintain network information (RF-18 in `Documentation/Structure.md`); this plan assigns network data ownership to `core`. Q-08 in `Documentation/Structure.md` resolves the initial dataset as a small fictitious demonstration network delivered as seed data; V3 installs two sample lines and their stop sequences, with no official-data import in scope.
+- **Operational source/owner:** the project statement says operations staff maintain network information (RF-18 in `Documentation/Structure.md`); this plan assigns network data ownership to `core`. At the time this initial plan was written, Q-08 selected fictitious demonstration data. That source decision was superseded on 2026-11-30 by the official Metro Mondego data decision recorded in `Documentation/Structure.md` §4.2.
 - **Sequence entry:** each association between a line and a stop carries its own integer ordinal `position`; order is ascending by that value. Position is attached to the line-stop association, not to the stop globally.
 - **Deterministic-order constraint:** repeated positions within the same line would leave the configured order ambiguous. For this RF-02 implementation, use uniqueness of `(line_id, position)` as the minimal invariant derived from RF-02's ordered-sequence requirement. This is a provisional implementation decision, not a constraint stated by the official statement. No rule requires positions to start at 0 or 1, or to be contiguous.
 - **Identity:** T004 persists stable line and stop identifiers with the association. The query projection carries `stopId`, `stopName`, and `position`; the line ID is the query input. Do not add uniqueness on `(line_id, stop_id)`: the statement does not say a line can never visit the same stop more than once.
@@ -44,15 +45,15 @@ sequenceDiagram
     participant Web as Frontend/apps/web
     participant Core as Backend/services/core
     Passenger->>Web: Opens available-line list (RF-01)
-    Passenger->>Web: Selects "View stops" for a line
-    Web->>Core: GET /api/v1/lines/{lineId}/stops
+    Passenger->>Web: Selects "View stops" and a direction
+    Web->>Core: GET /api/v2/lines/{lineId}/stops?directionId=...
     Core-->>Web: Ordered stops or structured error
     Web-->>Passenger: Displays the list
 ```
 
-**Contract:** [`contracts/ordered-stops.md`](contracts/ordered-stops.md) defines the public `GET /api/v1/lines/{lineId}/stops` operation, its ordered success response, and its not-found and unavailable-service errors. The same contract documents the supporting public `GET /api/v1/lines` list used by the line selector. Each list item has a **View stops** action that requests only the selected line's sequence.
+**Contract:** [`contracts/ordered-stops.md`](contracts/ordered-stops.md) now defines the target v2 direction-aware line list and stop-order operations, including their success responses and errors. The existing v1 implementation does not yet fulfill this target; feature 003 owns its design and implementation.
 
-The web page presents the available lines as a list. Each item has a **View stops** action; activating it displays the selected line's stops in the order returned by `core`. The team ratified this interaction as D-01 on 2026-11-29.
+The web page presents the available lines as a list. Each item has a **View stops** action; the passenger then selects an available direction and sees its stops in the order returned by `core`. The team ratified the line-selection interaction as D-01 on 2026-11-29.
 
 **Failures:** an unknown line ID returns `404 LINE_NOT_FOUND`; a temporary inability to serve returns `503 SERVICE_UNAVAILABLE`. The frontend treats transport failures or gateway `5xx` responses as unavailable, never as an empty successful list. A known line with no configured stops is distinct from a missing line and returns `200` with an empty `stops` array. The operation is public under feature 005, FR-006. It does not change data and needs no distributed compensation or event.
 
@@ -60,14 +61,14 @@ The web page presents the available lines as a list. Each item has a **View stop
 
 | ID | Decision or question | Rationale / effect |
 |---|---|---|
-| A-01 | One sequence per line in this version, without directions or variants | Ratified by the team on 2026-11-29, based on the bounded RF-02 scope; revisit if the demonstration data requires directions or variants. This is not prescribed by the project statement. |
+| A-01 | One ordered sequence per published direction | Approved by the team on 2026-11-30, superseding the 2026-11-29 one-sequence-per-line decision. This is not prescribed by the project statement. |
 | D-01 | Show available lines in a list; each line has a **View stops** action that displays its ordered stops | Selected by the user on 2026-11-28 and ratified by the team on 2026-11-29. This is not prescribed by the project statement. |
 | D-02 | `core` returns an already ordered list | It owns the network data; the interface need not reconstruct the order. |
 | D-03 | Synchronous consultation | The response is requested at consultation time; event-based communication is not justified. |
 | D-04 | Position is an integer ordinal unique within a line; start value and gaps remain unspecified | Minimal invariant to keep each line's configured sequence unambiguous; provisional implementation decision derived from RF-02, not an official statement rule. |
-| Q-01 | Exact line/stop values and sequence for the fictitious demonstration dataset | Q-08 resolves the source and format to team-created seed data; the records still need to be prepared and checked against the ratified one-sequence-per-line scope. |
+| Q-01 | Exact direction IDs, stop sequences, and official timetable entries | Q-08 selects official Metro Mondego sources; feature 003 must verify their current contents and define the direction identifiers and data representation. |
 | Q-02 | API route, payload, and errors | Resolved in [`contracts/ordered-stops.md`](contracts/ordered-stops.md); T006 implements the contract. |
 
 ## Verification
 
-The [spec.md](spec.md) scenarios were verified: A–B–C retains its order, the **View stops** action displays the chosen line's sequence, and a one-stop line displays that stop once. A missing line, an existing line with no configured stops, and a `core` failure remain distinguishable. Execution evidence is in `validation.md`; human review of the checklist and specification approval remain pending.
+The original [spec.md](spec.md) scenarios were verified: A–B–C retains its order, the **View stops** action displays the chosen line's sequence, and a one-stop line displays that stop once. A missing line, an existing line with no configured stops, and a `core` failure remain distinguishable. This evidence does not verify the direction-specific extension approved on 2026-11-30; see `validation.md`.

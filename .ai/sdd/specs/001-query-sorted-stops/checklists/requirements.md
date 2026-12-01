@@ -22,10 +22,10 @@
 ## Feature Readiness
 
 - [x] The main user story can be tested independently.
-- [x] The team ratified D-01 and accepted A-01 as the initial feature scope on 2026-11-29.
-- [ ] Verify A-01 against the concrete demonstration seed data before accepting the feature.
+- [x] The team revised A-01 on 2026-11-30: each published direction has its own ordered stop sequence.
+- [ ] Verify the direction-specific seed data and API against the official network and timetable sources before accepting the expanded feature.
 - [ ] The team has approved the specification as the basis for the plan.
 
 ## Notes
 
-The unchecked items require human decisions and review; they are not hidden specification defects. This checklist evaluates documentation quality only. It does not claim that the feature has been implemented or tested.
+The unchecked items require human decisions and review; they are not hidden specification defects. This checklist evaluates documentation quality only. The original implementation and evidence cover one sequence per line; the direction-specific extension is not yet implemented or tested.

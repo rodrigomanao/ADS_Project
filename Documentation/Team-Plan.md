@@ -5,7 +5,8 @@ Q-01 to Q-08), the [project statement](Automated_Software_Development_Project_Co
 the [steering files](../.ai/steering/), the [constitution](Constituicao.md),
 [Pipeline.md](Pipeline.md) and the repository as it is on `main` (commit `4a1c37e`).
 Status on 2026-11-24: the constitution is ratified, ownership is confirmed by the team, and the open
-questions Q-01 to Q-08 are answered in [Structure.md](Structure.md) §4.1. Dates are still estimates.
+questions Q-01 to Q-08 were answered in [Structure.md](Structure.md) §4.1. Q-08 was amended by the
+team decision in §4.2 on 2026-11-30. Dates are still estimates.
 
 Deadlines from the statement: **Milestone 2, 2026-11-17** (basic CI/CDE/CD pipeline deploying to
 development, done), **Final delivery, 2026-12-11** (system operational in production, evidence and
@@ -40,7 +41,7 @@ required where the code itself is needed.
 - [ ] U4 Event contracts agreed: `DisruptionCreated`, `ScheduleChanged`, `TicketPurchased`, `TicketValidated`, `OccupancyChanged` (name, version, producer, consumers, id, timestamp, fields, delivery semantics, per `conventions.md`) -> unblocks 004, 008, 009
 - [x] U5 Shared-database layout decided: one schema per service, shared credentials (TD-02) -> unblocks every new migration
 - [ ] U6 Platform skeleton: RabbitMQ and the API gateway (Traefik or Nginx) in `infra/dev/compose.yaml`; `ticketing` and `notification` with a Spring Boot skeleton, `/health`, Dockerfile, so CI builds and publishes them -> enables every *Built*/*Dev* box of 006 to 009
-- [ ] U7 Q-08 answered (fictitious demonstration data, 2026-11-24); seed dataset still to be delivered by @hramos08 -> unblocks 003 and the passenger pages
+- [ ] U7 Q-08 amended (three real Metro Mondego lines and official timetables, 2026-11-30); verified seed dataset still to be delivered by @hramos08 -> unblocks 003 and the passenger pages
 - [x] U8 Production infrastructure decided: separate DEI VM `metro-prod` (`10.17.0.243`, `10.17.0.202` since the DEI maintenance of 2026-11-26) (Q-07); credentials kept outside the repository -> unblocks 013
 
 ### Features
@@ -52,7 +53,7 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
 
 #### Existing
 - **001 consulta-paragens-ordenadas** [@hramos08] | Start after: H3
-  - [x] Spec (T001: A-01 and D-01 ratified)  - [x] Plan (T002 contract defined)  - [x] Built (T004–T010 implemented and tested; PostgreSQL verification awaits Docker)  - [ ] Dev
+  - [x] Spec (D-01 ratified; A-01 superseded on 2026-11-30)  - [x] Plan (initial T002 contract; direction-aware v2 contract added for 003)  - [x] Built (original one-sequence scope implemented; direction extension pending in 003)  - [ ] Dev
 - **002 ci-cd-pipeline** [@rodrigomanao] | Start after: none
   - [x] Spec  - [x] Plan  - [ ] Built (T006 permission tests, T016 failed-deploy exercise, T017, T018 open)  - [x] Dev (DEI VM, commit `26de864`, 2026-11-16)
 
@@ -64,7 +65,7 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
 #### Network and history (`core` + web) — @hramos08
 - **003 network-and-timetables** [@hramos08] | Start after: 001 Plan, U7
   - [ ] Spec  - [ ] Plan  - [ ] Built (API)  - [ ] Built (passenger pages: network, lines, timetables)  - [ ] Built (staff pages: network and timetable maintenance)  - [ ] Dev
-  - RF-01, RF-03, RF-04, network part of RF-18. Timetable variations by day or condition must be defined in the spec, not assumed; timetable changes follow Q-06.
+  - RF-01, RF-03, RF-04, network part of RF-18. The specification defines weekdays, Saturdays, Sundays/holidays, both directions, and the official sources. A-01 was superseded on 2026-11-30; the feature 003 plan defines the direction-aware extension to feature 001's data and API. Timetable changes follow Q-06.
 - **011 history** [@hramos08] | Start after: 004 Built, 007 Built
   - [ ] Spec (scope per TD-06)  - [ ] Plan  - [ ] Built (API)  - [ ] Built (staff history page; passenger "my history")  - [ ] Dev
 
@@ -215,7 +216,7 @@ marked done); these interim artifacts let people start in parallel and must be d
 | Event contracts for the five events in `tech-stack.md` | producers: @MikeCelos (`DisruptionCreated`), @hramos08 (`ScheduleChanged`), @Gmoreira346 (`TicketPurchased`), @Paulo71092 (`TicketValidated`), @rodrigomanao (`OccupancyChanged`) | consumers | Nov 26 |
 | RabbitMQ and gateway in Compose; `ticketing` and `notification` skeletons building in CI | @Paulo71092 with service owners; CI matrix and deploy by @rodrigomanao | @Gmoreira346, @Paulo71092, @rodrigomanao, @MikeCelos | Nov 26 |
 | Web foundation: layout, generated clients, route guard (010) | @rodrigomanao | every feature owner | Nov 27 |
-| Seed network and timetable data (fictitious, per Q-08) | @hramos08 | everyone | Nov 27 |
+| Seed network and timetable data (real Metro Mondego lines and official schedules, per amended Q-08) | @hramos08 | everyone | Nov 27 |
 | Q-03 notification channel and production infrastructure (U8) decided (done, 2026-11-24) | @Gmoreira346 | 009, 013 | Nov 24 |
 
 ## 3. Timeline
@@ -249,9 +250,9 @@ Playwright test of the main flow.
 | Window | Task | Requirements | Validation to include |
 | --- | --- | --- | --- |
 | Nov 24 - 25 | Housekeeping H3: merge or close `PL7`; 001 T002 contract | RF-02 | 001 tests green in CI |
-| Nov 25 - 26 | **003 spec/plan:** lines, stops, timetables, trips, day-type variations, passenger and staff pages; fictitious seed data (Q-08) | RF-01, 03, 04, 18 | Seed data reviewed by the team |
+| Nov 25 - 26 | **003 spec/plan:** lines, stops, timetables, trips, service-day variations, both directions, passenger and staff pages; official Metro Mondego sources (amended Q-08) | RF-01, 03, 04, 18 | Source entries and seed data reviewed by the team |
 | Nov 26 | Event contract `ScheduleChanged` | RNF-02 | Contract review by @MikeCelos |
-| Nov 26 - Dec 1 | **001 build** (T006 API, T007 page) and **003 build:** API, passenger network and timetable pages, staff maintenance pages | RF-01 to 04, 18 | Integration tests with Testcontainers PostgreSQL; weekday/weekend timetables; E2E consultation |
+| Nov 26 - Dec 1 | **001 build** (T006 API, T007 page) and **003 build:** API, passenger network and timetable pages, staff maintenance pages | RF-01 to 04, 18 | Integration tests with Testcontainers PostgreSQL; official schedules across the specified service days and directions; E2E consultation |
 | Dec 1 - 4 | **011 spec/plan/build:** history API and staff history page; passenger "my history" | RF-21, RNF-07 | Retrieval tests |
 | Dec 1 - 7 | **012 coordination:** targets per TD-05, component-down and duplicate scenarios, collect each owner's tests into one suite | RNF-03 to 06, 09, 10, 12 | Results recorded as evidence, not claims |
 | Dec 7 - 10 | Fixes, review backlog, report sections on domain and data model, defense preparation | | |

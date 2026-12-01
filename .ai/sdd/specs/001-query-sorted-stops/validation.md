@@ -96,3 +96,10 @@ At the earlier PL7 checkpoint, the ordered `core` query and migration checks pas
 - **Regression coverage:** Added tests for a fetch that stalls until its signal aborts and for a response body that stalls until timeout. Both assert the client requests the 5,000 ms timeout and resolves to `unavailable`.
 - **Verification:** In `Frontend/apps/web`, `npm test` passed (7 files, 32 tests), `npm run lint`, `npm run typecheck`, and `npm run build` all passed.
 - **Limit:** Tests simulate the signal abort; they do not depend on a live or Dockerized `core` service.
+
+## 2026-11-30 Direction-specific scope decision
+
+The team approved a distinct ordered stop sequence for each published direction, superseding the
+one-sequence-per-line assumption used by the tests above. Those tests remain valid for the original
+behavior but do not validate direction selection or direction-specific stop order. Feature 003 must
+specify and add that coverage; no such tests have been run yet.

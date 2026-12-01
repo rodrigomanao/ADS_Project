@@ -71,6 +71,13 @@ The refreshed homepage from feature 005 now calls the public line-list API throu
 
 The web tests, lint, type-check, and production build passed after this integration. The live Docker-backed browser flow remains unverified because host port 8080 is occupied. The requirements checklist is unchanged: A-01 still needs human confirmation against the demo data, and team approval of the specification remains pending.
 
+## 2026-11-30 Direction-specific scope decision
+
+The team superseded A-01 and approved one ordered stop sequence per published direction. The revised
+specification and v2 stops contract now record this scope. The existing implementation and execution
+evidence still cover only one sequence per line; feature 003 must plan the compatible data, API, and
+passenger-page extension. No direction-specific implementation or validation is claimed here.
+
 ## 2026-11-29 PR review follow-up — bounded network consultation
 
 The PR reviewer noted that a stalled `core` response could block server rendering because the network client had no timeout. The client now uses the account client's five-second timeout for both fetching and consuming the response body. Timeout in either phase is shown as service unavailability. Regression tests cover both stalled phases; see `validation.md` T012.
