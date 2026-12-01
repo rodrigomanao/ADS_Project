@@ -1,4 +1,5 @@
-# Stack of one MetroIsJustABus environment (db, core, web).
+# Stack of one MetroIsJustABus environment: PostgreSQL, RabbitMQ, core, ticketing, notification,
+# web and the Nginx gateway (U6, 2026-11-30).
 # Used on both VMs (Milestone 3): development (`metro-dev`, runner label
 # `metro-dev`) and production (`metro-prod`, runner label `metro-prod`).
 # .github/scripts/deploy.sh starts it with the project name `metro-<env>`
@@ -14,13 +15,19 @@
 #                           (feature 005, plan P-03); core does not start without it
 #   STAFF_SEED_ACCOUNTS   - secret: staff accounts created at startup, "email:name:password;..."
 #                           (feature 005, plan P-07); may be empty
+#   RABBITMQ_PASSWORD     - secret: password of the RabbitMQ user `metro` (U6)
+#   METRO_JWT_PUBLIC_KEY  - variable: public key matching CORE_JWT_PRIVATE_KEY, for the services
+#                           that verify tokens (contracts/access-token.md of feature 005); may be empty
+#   GATEWAY_PORT          - optional: host port of the gateway (default 80)
 #
 # Local use without the pipeline (generate your own key; never commit it):
-#   IMAGE_TAG=<sha> DEV_DB_PASSWORD=<pwd> CORE_JWT_PRIVATE_KEY="$(cat key.pem)" \
+#   IMAGE_TAG=<sha> DEV_DB_PASSWORD=<pwd> RABBITMQ_PASSWORD=<pwd> CORE_JWT_PRIVATE_KEY="$(cat key.pem)" \
 #     docker compose -f infra/dev/compose.yaml up -d
+# (or simply `make up`, which builds from the working tree and generates local secrets in .local/).
 #
-# Only the components that exist today are listed (core, web). Add
-# ticketing and notification here when they have code and a Dockerfile.
+# Public entry point: the gateway on port 80 (web at /, services at /api/<service>/). core keeps
+# port 8080 for the deployment check and for /health from the DEI network; web keeps 3000 for the
+# deployment check. ticketing, notification, RabbitMQ and PostgreSQL publish no port on the VM.
 
 name: metro-dev
 
@@ -60,6 +67,59 @@ services:
       db:
         condition: service_healthy
 
+  rabbitmq:
+    # Message broker for the domain events (tech-stack.md). The management UI (15672) is not
+    # published; reach it with an SSH tunnel to the VM if needed.
+    image: rabbitmq:4.1-management-alpine
+    restart: unless-stopped
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: metro
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}
+    volumes:
+      - metro-rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # ticketing and notification (U6 skeletons): only /health so far. The settings below are for
+  # the features that add the database (own schema, TD-02), RabbitMQ and token verification;
+  # Spring ignores them until then. No port is published: they are reached through the gateway.
+  ticketing:
+    image: ghcr.io/rodrigomanao/ads_project/ticketing:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    platform: linux/amd64
+    environment: &service-environment
+      PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/metro
+      SPRING_DATASOURCE_USERNAME: metro
+      SPRING_DATASOURCE_PASSWORD: ${DEV_DB_PASSWORD:?set DEV_DB_PASSWORD}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: metro
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}
+      METRO_JWT_PUBLIC_KEY: ${METRO_JWT_PUBLIC_KEY:-}
+      CORE_API_URL: http://core:8080
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  notification:
+    image: ghcr.io/rodrigomanao/ads_project/notification:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    platform: linux/amd64
+    environment: *service-environment
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
   web:
     image: ghcr.io/rodrigomanao/ads_project/web:${IMAGE_TAG:?set IMAGE_TAG}
     restart: unless-stopped
@@ -68,14 +128,30 @@ services:
       PORT: "3000"
       CORE_API_URL: http://core:8080
     ports:
+      # Only for the deployment check (localhost on the VM) and local use; browsers come through
+      # the gateway on port 80 (the DEI network drops 3000 from the VPN).
       - "3000:3000"
-      # The DEI network lets port 80 through from the VPN but drops 3000, so
-      # browsers reach the web on http://<vm>/ (port 80). 3000 stays for the
-      # deploy check (localhost on the VM) and for local use. When the gateway
-      # (U6) exists it should own port 80 instead.
-      - "80:3000"
     depends_on:
       - core
 
+  gateway:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${GATEWAY_PORT:-80}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/gateway/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    # Started after web, so web has released port 80 (it held it before U6) when the
+    # gateway takes it. ticketing and notification are not required (see nginx.conf).
+    depends_on:
+      web:
+        condition: service_healthy
+
 volumes:
   metro-db-data:
+  metro-rabbitmq-data:

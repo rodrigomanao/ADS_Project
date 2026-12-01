@@ -43,7 +43,8 @@ the backend contracts.
   (Q-03, decided 2026-11-24)
 
 ### Infrastructure
-- **API Gateway:** Traefik or Nginx
+- **API Gateway:** Nginx (chosen 2026-11-30 for U6 over Traefik: a static, readable
+  configuration in `infra/dev/gateway/nginx.conf`, and no access to the Docker socket)
 - **Message broker:** RabbitMQ (AMQP)
 - **API contracts:** OpenAPI with `springdoc-openapi` and generated TypeScript 
 clients
@@ -104,7 +105,7 @@ OpenAPI documents the contracts and supports generated TypeScript clients for
 type-safe frontend integration.
 
 ### Why an API Gateway?
-Traefik or Nginx provides a single entry point for the web application, routing
+Nginx (Traefik was the alternative) provides a single entry point for the web application, routing
 requests to internal services while centralizing concerns such as TLS termination
 and traffic management.
 

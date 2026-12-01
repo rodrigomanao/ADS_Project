@@ -52,4 +52,6 @@ jobs:
           DB_PASSWORD: ${{ inputs.target == 'prod' && secrets.PROD_DB_PASSWORD || secrets.DEV_DB_PASSWORD }}
           CORE_JWT_PRIVATE_KEY: ${{ secrets.CORE_JWT_PRIVATE_KEY }}
           STAFF_SEED_ACCOUNTS: ${{ secrets.STAFF_SEED_ACCOUNTS }}
+          RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
+          METRO_JWT_PUBLIC_KEY: ${{ vars.METRO_JWT_PUBLIC_KEY }}
         run: bash .github/scripts/deploy.sh rollback
