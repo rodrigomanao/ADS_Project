@@ -79,7 +79,8 @@ The project statement does not answer the questions below. **None of the possibl
 TD-01 to TD-07 (team decisions) to an AI agent with the instruction "keep it simple", and approved the result; Q-07
 (production) and Q-08 were answered by the student directly. These are team decisions, not
 requirements of the project statement. Prices, capacities and other values below are fictitious
-demonstration data that staff can change (RF-18).
+demonstration data that staff can change (RF-18), except for the network and timetable data covered by
+the amended Q-08 decision in §4.2.
 
 | ID | Decision | Impact |
 |---|---|---|
@@ -90,8 +91,8 @@ demonstration data that staff can change (RF-18).
 | Q-05 | Two profiles: **passenger** and **staff**. Every staff member may perform every operations task (network, timetables, disruptions, ticket types, validation activity, occupancy). Staff accounts are created by seed data, not by self-registration. | RNF-11 access by profile; no finer operator roles. |
 | Q-06 | Timetable changes apply only to service days after the change; trips of the current day keep their timetable, and same-day changes are made as disruptions. Previous timetable versions are kept. A change publishes `ScheduleChanged`, which notifies subscribers of the affected lines, stops and trips. | RF-18, RF-20, RNF-07. |
 | Q-07 | **Resolved.** Development: DEI VM `manao-vm01` (see `Pipeline.md` §8). Production: a separate DEI VM, private address `10.17.0.243`, provided on 2026-11-24. Its access credentials are not stored in the repository. | RNF-14: separate development and production environments. |
-| Q-08 | **Resolved.** Fictitious demonstration data: a small network of invented lines, stops, timetables and trips, delivered as seed data with the migrations. | Removes licensing questions; seed data drives tests and the demo. |
-| Q-08 (change proposed 2026-11-29, pending team agreement) | The network seed (feature 001, migration `V3`) uses the three lines and stop names of the Metro Mondego network diagram supplied by @rodrigomanao: República – Serpins, Coimbra-B – Serpins, Coimbra-B – República (36 stops; Alto de São João left out because the diagram shows it under construction and the model has no stop status). Timetables and trips stay fictitious. Chosen by @rodrigomanao on 2026-11-29 so the demo shows a realistic network. | Station names are public; the licensing concern of the original answer should be confirmed by the team. Changes the seed and its two tests in `core` (feature owner: @hramos08). |
+| Q-08 | **Original decision, superseded on 2026-11-30.** Fictitious demonstration data: a small network of invented lines, stops, timetables and trips, delivered as seed data with the migrations. | Original decision; see §4.2 for the amended source and scope. |
+| Q-08 (proposal from 2026-11-29, superseded on 2026-11-30) | The network seed (feature 001, migration `V3`) uses the three lines and stop names of the Metro Mondego network diagram supplied by @rodrigomanao: República – Serpins, Coimbra-B – Serpins, Coimbra-B – República (36 stops; Alto de São João left out because the diagram shows it under construction and the model has no stop status). The proposal retained fictitious timetables. | Incorporated into the 2026-11-30 decision in §4.2; the official timetable source and day/direction scope are now recorded there. |
 | TD-01 | **Accounts:** `core` owns passenger and staff accounts and login, and issues a signed JWT with the user id and profile. `ticketing` and `notification` verify the token locally with `core`'s public key, so they keep working when `core` is down. | Account owner for 005; no synchronous call per request. |
 | TD-02 | **Shared database:** one PostgreSQL database with one schema per service (`core`, `ticketing`, `notification`). Flyway runs per service on its own schema. All services use the same database credentials (`DEV_DB_PASSWORD` in development), as in the 2026-11-10 rationale; the table-ownership rule is enforced by review, not by database rights. | Closes the item pending in `tech-stack.md`. |
 | TD-03 | **Purchase:** no payment simulation. A purchase is confirmed immediately and records the price paid; the request carries an idempotency key so a retry never creates a second ticket. | RF-09, RNF-05; no payment component. |
@@ -99,6 +100,14 @@ demonstration data that staff can change (RF-18).
 | TD-05 | **Targets:** under normal load (10 concurrent users for 15 minutes), 95% of consultations answer in under 2 s and 95% of validations in under 1 s (RNF-09). Passenger consultation availability is at least 99.5% in each calendar month of production, measured by monitoring; after a simulated failure is introduced, the affected service recovers within 15 minutes (RNF-10). | Measurable targets for 012 and 013. |
 | TD-06 | **History (RF-21, RNF-07):** keep, without deletion during the project, validations, ticket state changes, disruptions and their changes, timetable versions, subscriptions and notifications. Staff can consult them; passengers see their own tickets, validations and notifications. | Scope of 011. |
 | TD-07 | RF-05 and RF-19 describe the same requirement and are treated as one; both identifiers stay valid and are cited together. | Avoids duplicate work in 004. |
+
+### 4.2 Decision of 2026-11-30
+
+**Source:** Team decision reported by @hramos08 on 2026-11-30. This changes Q-08; it is a team decision, not a requirement of the project statement.
+
+| ID | Decision | Impact |
+|---|---|---|
+| Q-08 | **Resolved; supersedes the 2026-11-24 answer and 2026-11-29 proposal.** Use the three real Metro Mondego lines República–Serpins, Coimbra-B–Serpins, and Coimbra-B–República. Use the operator's official timetable publications for weekdays, Saturdays, Sundays/holidays, and both directions. The sources are the [official travel schedules page](https://www.metromondego.pt/pt/viajar#schedules), the [suburban section timetable](https://files.metromondego.pt/metro-mondego/1794840984_hkfcW5SYrxSdYMnBtTId), and the [urban section timetable and frequencies](https://files.metromondego.pt/metro-mondego/1794841061_0fAmyT1SG9YSoT8AY8At). | Replaces fictitious network and timetable data for features 001 and 003. The team also superseded feature 001's A-01 on 2026-11-30, approving one stop sequence per published direction. Feature 003 plans the data/API extension; exact source-row mapping and the initial effective service date must be confirmed before import. |
 
 ## 5. Initial Component Breakdown
 

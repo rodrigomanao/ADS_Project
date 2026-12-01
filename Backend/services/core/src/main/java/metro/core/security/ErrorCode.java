@@ -10,6 +10,8 @@ public enum ErrorCode {
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "Some fields are missing or invalid."),
     EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT, "This email is already registered."),
     LINE_NOT_FOUND(HttpStatus.NOT_FOUND, "The requested line does not exist."),
+    DIRECTION_NOT_FOUND(HttpStatus.NOT_FOUND, "The requested direction does not belong to this line."),
+    INVALID_SERVICE_DAY_TYPE(HttpStatus.BAD_REQUEST, "The requested service-day category is not supported."),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error. Please try again later.");
 

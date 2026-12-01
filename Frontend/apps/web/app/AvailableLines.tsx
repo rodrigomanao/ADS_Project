@@ -29,11 +29,14 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.
 export function AvailableLines({ result }: Props) {
   const { lines: network } = useNetworkState();
   const [open, setOpen] = useState<string | null>(null);
+  const [openDirection, setOpenDirection] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLElement>(null);
   const opener = useRef<HTMLAnchorElement | null>(null);
   const fromCard = useRef<Flip.FlipState | null>(null);
+  const switcher = useRef<HTMLDivElement>(null);
+
 
   // Opening: show the dialog, then grow the panel out of the card it came from.
   useLayoutEffect(() => {
@@ -49,6 +52,21 @@ export function AvailableLines({ result }: Props) {
       Flip.from(state, { targets: panel.current, duration: 0.55, ease: "power3.inOut", absolute: true });
     }
   }, [open]);
+
+  // The direction switch: a pill in the line's colour slides under the chosen direction. Declared after the
+  // effect that opens the dialog: a closed dialog has no layout, so measuring first gave a pill of size 0.
+  useLayoutEffect(() => {
+    const group = switcher.current;
+    const chosen = group?.querySelector<HTMLElement>('button[aria-pressed="true"]');
+    if (!group || !chosen) return;
+    group.style.setProperty("--pill-x", `${chosen.offsetLeft}px`);
+    group.style.setProperty("--pill-y", `${chosen.offsetTop}px`);
+    group.style.setProperty("--pill-w", `${chosen.offsetWidth}px`);
+    group.style.setProperty("--pill-h", `${chosen.offsetHeight}px`);
+    // No slide on the first placement, only when the passenger switches.
+    const frame = requestAnimationFrame(() => group.classList.add("is-ready"));
+    return () => cancelAnimationFrame(frame);
+  }, [open, openDirection]);
 
   if (result.kind !== "success" || result.data.length === 0) {
     const message =
@@ -74,12 +92,23 @@ export function AvailableLines({ result }: Props) {
     );
   }
 
+  // Opens the line in its first direction; the dialog lets the passenger switch direction. A line without
+  // directions (older data) is shown with its whole-line stops.
   const show = (event: MouseEvent<HTMLAnchorElement>, lineId: string) => {
-    if (!network?.some((line) => line.lineId === lineId) || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    const line = network?.find((item) => item.lineId === lineId);
+    const directionId = line?.directions?.[0]?.directionId ?? null;
+    const loaded = directionId === null ? (line?.stops.length ?? 0) > 0 : true;
+    if (
+      !loaded ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey
+    ) return;
     event.preventDefault();
     opener.current = event.currentTarget;
     const card = event.currentTarget.closest<HTMLElement>("[data-flip-id]");
     if (card) fromCard.current = Flip.getState(card);
+    setOpenDirection(directionId);
     setOpen(lineId);
   };
 
@@ -92,18 +121,31 @@ export function AvailableLines({ result }: Props) {
       box?.removeAttribute("open");
       setClosing(false);
       setOpen(null);
+      setOpenDirection(null);
       opener.current?.focus();
     };
     if (!panel.current || !card || reducedMotion()) return finish();
     setClosing(true);
     const state = Flip.getState(panel.current);
-    Flip.from(state, { targets: card, duration: 0.45, ease: "power3.inOut", absolute: true, onComplete: finish });
+    // zIndex: the card flies back over the cards next to it, not behind them.
+    Flip.from(state, { targets: card, duration: 0.45, ease: "power3.inOut", absolute: true, zIndex: 40, onComplete: finish });
     gsap.to(panel.current, { opacity: 0, duration: 0.2, ease: "power2.out" });
   };
 
   const openIndex = result.data.findIndex((line) => line.lineId === open);
   const openLine = openIndex >= 0 ? result.data[openIndex] : null;
-  const detail = network?.find((item) => item.lineId === open) ?? null;
+  const dataLine = network?.find((item) => item.lineId === open) ?? null;
+  const detail =
+    openDirection === null
+      ? dataLine && dataLine.stops.length > 0
+        ? dataLine
+        : null
+      : (dataLine?.directions?.find((direction) => direction.directionId === openDirection) ?? null);
+  const selectedLine = dataLine && detail ? { ...dataLine, stops: detail.stops } : null;
+  const loadedLine = (lineId: string) => {
+    const line = network?.find((item) => item.lineId === lineId);
+    return Boolean(line && ((line.directions?.length ?? 0) > 0 || line.stops.length > 0));
+  };
 
   return (
     <section className="network-lines" aria-labelledby="available-lines-heading">
@@ -112,7 +154,6 @@ export function AvailableLines({ result }: Props) {
       </h2>
       <ul className="network-lines__list">
         {result.data.map((line, index) => {
-          const loaded = network?.some((item) => item.lineId === line.lineId);
           return (
             <li key={line.lineId} style={{ "--line": colourOf(index) } as CSSProperties}>
               <article
@@ -124,9 +165,11 @@ export function AvailableLines({ result }: Props) {
                   <span className="network-lines__swatch" aria-hidden="true" />
                   {line.designation}
                 </h3>
+                {/* One action per line; the direction is chosen inside the dialog (or on the stops page
+                    without JavaScript). */}
                 <Link
                   aria-label={`View stops for ${line.designation}`}
-                  aria-haspopup={loaded ? "dialog" : undefined}
+                  aria-haspopup={loadedLine(line.lineId) ? "dialog" : undefined}
                   className="btn btn--outline"
                   href={`/lines/${encodeURIComponent(line.lineId)}/stops`}
                   onClick={(event) => show(event, line.lineId)}
@@ -151,7 +194,7 @@ export function AvailableLines({ result }: Props) {
           if (event.target === dialog.current) hide();
         }}
       >
-        {openLine && detail && (
+        {openLine && detail && selectedLine && (
           <article
             ref={panel}
             className="glass glass--card line-dialog__panel"
@@ -167,7 +210,23 @@ export function AvailableLines({ result }: Props) {
                 Close
               </button>
             </header>
-            <LineRoute id={`route-${openLine.lineId}`} line={detail} network={network ?? []} />
+            {(dataLine?.directions?.length ?? 0) > 1 && (
+              <div ref={switcher} className="line-dialog__directions" role="group" aria-label="Direction">
+                <span className="line-dialog__pill" aria-hidden="true" />
+                {dataLine!.directions!.map((direction) => (
+                  <button
+                    key={direction.directionId}
+                    type="button"
+                    aria-label={`${direction.originLabel} to ${direction.destinationLabel}`}
+                    aria-pressed={direction.directionId === openDirection}
+                    onClick={() => setOpenDirection(direction.directionId)}
+                  >
+                    To {direction.destinationLabel}
+                  </button>
+                ))}
+              </div>
+            )}
+            <LineRoute key={openDirection ?? "line"} id={`route-${openLine.lineId}`} line={selectedLine} network={network ?? []} />
           </article>
         )}
       </dialog>

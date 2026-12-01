@@ -110,19 +110,23 @@ export default function NetworkBackdrop() {
       return path ? [{ path, length: path.getTotalLength(), span: line.span }] : [];
     });
     const ease = gsap.parseEase("power2.inOut");
-    let target = 0;
     let shown = -1;
-    const trigger = ScrollTrigger.create({
-      trigger: frame,
-      start: "top 92%",
-      end: "center 55%",
-      onUpdate: (self) => (target = self.progress),
-      onRefresh: (self) => (target = self.progress),
-    });
-    target = trigger.progress;
+    // Once the drawing sits in the frame it stays there while the page scrolls; it only grows back when
+    // the page is scrolled most of the way back up to the hero.
+    let docked = false;
+    const UNDOCK = 0.35;
+    const trigger = ScrollTrigger.create({ trigger: frame, start: "top 92%", end: "center 55%" });
+    // The browser restores the scroll position after a reload without a scroll event: measure again.
+    const remeasure = () => ScrollTrigger.refresh();
+    window.addEventListener("load", remeasure);
     let last = "";
 
     const apply = () => {
+      // Read the progress every frame instead of waiting for a scroll event (reload, restored position).
+      const raw = trigger.progress;
+      if (raw >= 0.999) docked = true;
+      else if (raw < UNDOCK) docked = false;
+      const target = docked ? 1 : raw;
       shown = reduce ? (target >= 0.5 ? 1 : 0) : shown < 0 ? target : shown + (target - shown) * 0.14;
       if (Math.abs(target - shown) < 0.0005) shown = target;
       const e = ease(shown);
@@ -133,7 +137,8 @@ export default function NetworkBackdrop() {
       const k = 1 + (rect.width / VIEW.w / cover - 1) * e;
       const dx = e * (rect.left + rect.width / 2 - vw / 2);
       const dy = e * (rect.top + rect.height / 2 - vh / 2);
-      const key = `${e.toFixed(4)}|${rect.top.toFixed(1)}|${vw}|${vh}`;
+      const trimmed = introDone.current || reduce;
+      const key = `${e.toFixed(4)}|${rect.top.toFixed(1)}|${vw}|${vh}|${trimmed}`;
       if (key === last) return;
       last = key;
       svg.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${k})`;
@@ -143,7 +148,7 @@ export default function NetworkBackdrop() {
       // Capped, so the many stops of a long line do not merge into a dashed line on a small screen.
       box.style.setProperty("--dot", Math.min(1.6, Math.max(1, 0.62 / (cover * k))).toFixed(3));
       // Draw each line back to its terminal stops (after the intro has finished tracing it).
-      if (introDone.current || reduce) {
+      if (trimmed) {
         for (const { path, length, span } of trims) {
           const from = span[0] * e;
           const to = length - (length - Math.min(span[1], length)) * e;
@@ -157,6 +162,7 @@ export default function NetworkBackdrop() {
     apply();
     return () => {
       gsap.ticker.remove(apply);
+      window.removeEventListener("load", remeasure);
       trigger.kill();
       box.style.removeProperty("clip-path");
       box.style.removeProperty("--map");

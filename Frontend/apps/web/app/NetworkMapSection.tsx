@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { StationDepartures } from "./StationDepartures";
 import { layoutNetwork, VIEW, type DataLine } from "./ui/network-geometry";
 import { setNetworkState, useNetworkState } from "./ui/network-store";
 
@@ -9,8 +10,9 @@ type Load = { kind: "loading" } | { kind: "ready"; lines: DataLine[] } | { kind:
 /**
  * The network map on the home page (feature 001, RF-01, RF-02). The drawing behind the page shrinks into
  * this section's frame as the page scrolls (`NetworkBackdrop`); then every stop from `core` can be chosen,
- * and the card shows which lines serve it and where it sits on each line, with a link to that line's
- * ordered stops. Nothing here is invented: names, lines and order come from `/api/network`.
+ * and the card shows the lines that serve it and its next departures at the local time of Portugal, with a
+ * link to all the timetables. Nothing here is invented: names, lines and order come from `/api/network`,
+ * the times from the official timetables in `core` (`/api/departures`).
  */
 export default function NetworkMapSection() {
   const frame = useRef<HTMLDivElement>(null);
@@ -18,6 +20,7 @@ export default function NetworkMapSection() {
   const { ready, selected } = useNetworkState();
   const layout = useMemo(() => (load.kind === "ready" ? layoutNetwork(load.lines) : null), [load]);
   const stop = layout?.stops.find((item) => item.stopId === selected) ?? null;
+  const colours = useMemo(() => Object.fromEntries((layout?.lines ?? []).map((line) => [line.lineId, line.colour])), [layout]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,18 +63,15 @@ export default function NetworkMapSection() {
           ) : stop ? (
             <div key={stop.stopId} className="station-card__content">
               <p className="station-card__eyebrow">Stop</p>
-              <h3>{stop.name}</h3>
-              <p className="station-card__label">Lines serving this stop</p>
-              <ul className="station-card__lines">
+              <h3 className={stop.name.length > 16 ? "is-long" : undefined}>{stop.name}</h3>
+              <ul className="station-card__tips" aria-label="Lines serving this stop">
                 {stop.lines.map((line) => (
-                  <li key={line.lineId} style={{ "--line": line.colour } as CSSProperties}>
-                    <span className="station-card__chip">{line.designation}</span>
-                    <span className="station-card__position">
-                      Stop {line.position} of {line.count}
-                    </span>
+                  <li key={line.lineId} title={line.designation} style={{ "--line": line.colour } as CSSProperties}>
+                    <span className="visually-hidden">{line.designation}</span>
                   </li>
                 ))}
               </ul>
+              <StationDepartures key={stop.stopId} stopId={stop.stopId} colours={colours} />
             </div>
           ) : (
             <div key="empty" className="station-card__content">

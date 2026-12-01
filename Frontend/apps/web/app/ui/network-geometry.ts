@@ -23,6 +23,12 @@ const GAP = 8; // half the distance between two lines that share a corridor
 const STOP_SPACING = 120; // decorative stops, when no network data is shown
 const EDGE = 70; // keep data stops this far inside the view
 const TERMINAL = 26; // the line runs this far past its first and last stop on the map
+const SLOT = 44; // room per stop for a group of stops that no corridor of the drawing matches
+// The first and last stops sit this much further in than the drawing's edge, so the stops of two lines
+// that end together face each other across the corridor instead of both touching the edge.
+const END_INSET = 2 * GAP;
+// Lines that start at the west end start this much later: that end of the map is beside the stop card.
+const WEST_LEAD = 110;
 
 const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1]];
 const add = (a: Point, b: Point): Point => [a[0] + b[0], a[1] + b[1]];
@@ -131,6 +137,28 @@ export function wayAlong(points: Point[], from: number, to: number): Point[] {
   return from <= to ? way : way.reverse();
 }
 
+/**
+ * Moves the last stop before the bottom of a V of the shape (a corner lower than both neighbours) onto the
+ * tip, spreading the stops before and after it evenly again, so one stop sits on the tip instead of two
+ * stops squeezing round it. The first and last positions do not move.
+ */
+function snapToValley(target: Shape, positions: number[]): number[] {
+  if (positions.length < 3) return positions;
+  const corners = cornersOf(target.points);
+  const valleys = target.base
+    .map((point, i) => ({ point, s: corners[i] }))
+    .filter(({ point }, i) => i > 0 && i < target.base.length - 1 && point[1] > target.base[i - 1][1] && point[1] > target.base[i + 1][1]);
+  const first = positions[0];
+  const step = positions[1] - first;
+  const valley = valleys.find(({ s }) => s > first && s < positions[positions.length - 1]);
+  if (!valley || step <= 0) return positions;
+  const last = positions[positions.length - 1];
+  const k = Math.min(positions.length - 2, Math.max(1, Math.floor((valley.s - first) / step)));
+  return positions.map((_, i) =>
+    i <= k ? first + (i * (valley.s - first)) / k : valley.s + ((i - k) * (last - valley.s)) / (positions.length - 1 - k),
+  );
+}
+
 /** The angle of the shape at a position: "flat", "down" (towards the lower right) or "up" (towards the upper right). */
 function slopeAt(points: Point[], s: number): "flat" | "down" | "up" {
   const a = pointAt(points, Math.max(0, s - 6));
@@ -141,7 +169,13 @@ function slopeAt(points: Point[], s: number): "flat" | "down" | "up" {
 }
 
 export type DataStop = { stopId: string; name: string };
-export type DataLine = { lineId: string; designation: string; stops: DataStop[] };
+export type DataDirection = {
+  directionId: string;
+  originLabel: string;
+  destinationLabel: string;
+  stops: DataStop[];
+};
+export type DataLine = { lineId: string; designation: string; stops: DataStop[]; directions?: DataDirection[] };
 
 export type PlacedLine = {
   lineId: string;
@@ -156,8 +190,8 @@ export type PlacedStop = {
   stopId: string;
   name: string;
   point: Point;
-  /** Where the name goes: above the line (leaning), or to its left or right. */
-  label: "up" | "left" | "right";
+  /** Where the name goes: above the line (leaning), below it, or to its left or right. */
+  label: "up" | "down" | "left" | "right";
   /** True where lines that share the stop part ways (the junction of the drawing). */
   interchange: boolean;
   lines: { lineId: string; designation: string; colour: string; position: number; count: number }[];
@@ -169,7 +203,9 @@ export type NetworkLayout = { lines: PlacedLine[]; stops: PlacedStop[] };
  *
  * 1. The line with the most stops goes first. Its stops are grouped by the other lines that also serve
  *    them, and each group is spread over the part of the shape that runs beside those lines; so the stop
- *    where lines part ways lands on the junction of the drawing.
+ *    where lines part ways lands on the junction of the drawing. A group that no part matches (stops
+ *    served by this line alone between two shared stretches, such as Aeminium between Arnado and
+ *    Portagem) gets room at the border of the neighbouring parts.
  * 2. Every other line puts the stops it shares with lines already placed at the nearest point of its own
  *    shape (so a shared stop sits in one place), and spreads its other stops evenly between those.
  * If the groups of step 1 do not match the drawing, that line's stops are simply spread evenly.
@@ -178,8 +214,10 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
   const entries = data.slice(0, SHAPES.length).map((line, index) => {
     const target = SHAPES[index];
     const samples = samplesOf(target.points).filter((sample) => inView(sample.point, EDGE));
-    const start = samples.length ? samples[0].s : 0;
-    const end = samples.length ? samples[samples.length - 1].s : 0;
+    const inner = samples.filter((sample) => inView(sample.point, EDGE + END_INSET));
+    const lead = target.base[0] === WEST ? WEST_LEAD : 0;
+    const start = inner.length ? inner[0].s + lead : 0;
+    const end = inner.length ? inner[inner.length - 1].s : 0;
     return { line, index, target, samples, start, end, positions: [] as number[] };
   });
   const servedBy = new Map<string, Set<number>>();
@@ -213,9 +251,24 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
       else groups.push({ key: k, count: 1 });
     });
     let cursor = 0;
-    const matched = groups.map((group) => {
-      while (cursor < merged.length && merged[cursor].key !== group.key) cursor += 1;
-      return cursor < merged.length ? merged[cursor++] : null;
+    const matched: ({ from: number; to: number } | null)[] = groups.map((group) => {
+      let look = cursor;
+      while (look < merged.length && merged[look].key !== group.key) look += 1;
+      if (look === merged.length) return null;
+      cursor = look + 1;
+      return { from: merged[look].from, to: merged[look].to };
+    });
+    // Unmatched groups between two matched ones: room carved from both sides of the border between them.
+    matched.forEach((part, g) => {
+      if (part) return;
+      const before = matched.slice(0, g).reverse().find(Boolean);
+      const after = matched.slice(g + 1).find(Boolean);
+      if (!before || !after) return;
+      const border = (before.to + after.from) / 2;
+      const half = ((groups[g].count + 1) * SLOT) / 2;
+      matched[g] = { from: border - half, to: border + half };
+      before.to = Math.min(before.to, border - half);
+      after.from = Math.max(after.from, border + half);
     });
     if (matched.every(Boolean) && groups.length > 0) {
       groups.forEach((group, g) => {
@@ -226,7 +279,7 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
         // the end of the previous part (the junction) is not repeated.
         const positions =
           g === 0 ? (group.count === 1 ? [to] : even(group.count, from, to)) : Array.from({ length: group.count }, (_, i) => from + ((i + 1) * (to - from)) / group.count);
-        first.positions.push(...positions);
+        first.positions.push(...snapToValley(first.target, positions));
       });
     } else {
       first.positions = even(first.line.stops.length, first.start, first.end);
@@ -306,12 +359,41 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
       stops.set(stop.stopId, entry);
     });
   });
-  return {
-    lines: placed,
-    stops: [...stops.values()].map(({ points, ...stop }) => {
-      const point = round(scale(points.reduce((sum, p) => add(sum, p), [0, 0] as Point), 1 / points.length));
-      // Lines that share a stop part ways at the junction of the drawing.
-      return { ...stop, point, interchange: stop.lines.length > 1 && distance(point, HUB) < 34 };
-    }),
-  };
+  // A stop is an interchange where two lines that serve it part ways: on one of them, the stop before or
+  // after it is not served by the other.
+  const stopsOf = new Map(placed.map((line) => [line.lineId, line.stops.map((stop) => stop.stopId)]));
+  const partsWays = (stopId: string, lineIds: string[]) =>
+    lineIds.some((a) =>
+      lineIds.some((b) => {
+        if (a === b) return false;
+        const own = stopsOf.get(a)!;
+        const other = new Set(stopsOf.get(b));
+        const i = own.indexOf(stopId);
+        return [own[i - 1], own[i + 1]].some((next) => next !== undefined && !other.has(next));
+      }),
+    );
+  const result = [...stops.values()].map(({ points, ...stop }) => {
+    const point = round(scale(points.reduce((sum, p) => add(sum, p), [0, 0] as Point), 1 / points.length));
+    return { ...stop, point, interchange: stop.lines.length > 1 && partsWays(stop.stopId, stop.lines.map((line) => line.lineId)) };
+  });
+  const byId = new Map(result.map((stop) => [stop.stopId, stop]));
+  placed.forEach((line) => {
+    let afterInterchange = false;
+    line.stops.forEach((placedStop, i) => {
+      const stop = byId.get(placedStop.stopId)!;
+      // At the bottom of a V the name goes below the tip, clear of both arms.
+      const before = line.stops[i - 1] && byId.get(line.stops[i - 1].stopId)!;
+      const after = line.stops[i + 1] && byId.get(line.stops[i + 1].stopId)!;
+      if (stop.label === "up" && before && after && before.point[1] < stop.point[1] - 5 && after.point[1] < stop.point[1] - 5) {
+        stop.label = "down";
+      }
+      // Going down from an interchange, the names of the shared stops that follow it move to the other side
+      // of the lines, leaning above them like the names of the flat stretch they lead to, so they do not
+      // stack under the names around the junction.
+      if (stop.interchange) afterInterchange = true;
+      else if (stop.label !== "left" && stop.label !== "right") afterInterchange = false;
+      else if (afterInterchange && stop.label === "left" && stop.lines.length > 1) stop.label = "up";
+    });
+  });
+  return { lines: placed, stops: result };
 }
