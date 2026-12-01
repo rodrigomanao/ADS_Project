@@ -29,6 +29,7 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.
 export function AvailableLines({ result }: Props) {
   const { lines: network } = useNetworkState();
   const [open, setOpen] = useState<string | null>(null);
+  const [openDirection, setOpenDirection] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -74,12 +75,19 @@ export function AvailableLines({ result }: Props) {
     );
   }
 
-  const show = (event: MouseEvent<HTMLAnchorElement>, lineId: string) => {
-    if (!network?.some((line) => line.lineId === lineId) || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  const show = (event: MouseEvent<HTMLAnchorElement>, lineId: string, directionId: string) => {
+    const line = network?.find((item) => item.lineId === lineId);
+    if (
+      !line?.directions?.some((direction) => direction.directionId === directionId) ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey
+    ) return;
     event.preventDefault();
     opener.current = event.currentTarget;
     const card = event.currentTarget.closest<HTMLElement>("[data-flip-id]");
     if (card) fromCard.current = Flip.getState(card);
+    setOpenDirection(directionId);
     setOpen(lineId);
   };
 
@@ -92,6 +100,7 @@ export function AvailableLines({ result }: Props) {
       box?.removeAttribute("open");
       setClosing(false);
       setOpen(null);
+      setOpenDirection(null);
       opener.current?.focus();
     };
     if (!panel.current || !card || reducedMotion()) return finish();
@@ -103,7 +112,9 @@ export function AvailableLines({ result }: Props) {
 
   const openIndex = result.data.findIndex((line) => line.lineId === open);
   const openLine = openIndex >= 0 ? result.data[openIndex] : null;
-  const detail = network?.find((item) => item.lineId === open) ?? null;
+  const dataLine = network?.find((item) => item.lineId === open) ?? null;
+  const detail = dataLine?.directions?.find((direction) => direction.directionId === openDirection) ?? null;
+  const selectedLine = dataLine && detail ? { ...dataLine, stops: detail.stops } : null;
 
   return (
     <section className="network-lines" aria-labelledby="available-lines-heading">
@@ -112,7 +123,6 @@ export function AvailableLines({ result }: Props) {
       </h2>
       <ul className="network-lines__list">
         {result.data.map((line, index) => {
-          const loaded = network?.some((item) => item.lineId === line.lineId);
           return (
             <li key={line.lineId} style={{ "--line": colourOf(index) } as CSSProperties}>
               <article
@@ -124,15 +134,30 @@ export function AvailableLines({ result }: Props) {
                   <span className="network-lines__swatch" aria-hidden="true" />
                   {line.designation}
                 </h3>
-                <Link
-                  aria-label={`View stops for ${line.designation}`}
-                  aria-haspopup={loaded ? "dialog" : undefined}
-                  className="btn btn--outline"
-                  href={`/lines/${encodeURIComponent(line.lineId)}/stops`}
-                  onClick={(event) => show(event, line.lineId)}
-                >
-                  View stops
-                </Link>
+                {line.directions.length > 0 ? (
+                  <ul className="network-lines__directions">
+                    {line.directions.map((direction) => {
+                      const directionLoaded = network
+                        ?.find((item) => item.lineId === line.lineId)
+                        ?.directions?.some((item) => item.directionId === direction.directionId);
+                      return (
+                        <li key={direction.directionId}>
+                          <Link
+                            aria-label={`View stops from ${direction.originLabel} to ${direction.destinationLabel} for ${line.designation}`}
+                            aria-haspopup={directionLoaded ? "dialog" : undefined}
+                            className="btn btn--outline"
+                            href={`/lines/${encodeURIComponent(line.lineId)}/stops?directionId=${encodeURIComponent(direction.directionId)}`}
+                            onClick={(event) => show(event, line.lineId, direction.directionId)}
+                          >
+                            View stops from {direction.originLabel} to {direction.destinationLabel}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="network-lines__state">No directions are currently available.</p>
+                )}
               </article>
             </li>
           );
@@ -151,7 +176,7 @@ export function AvailableLines({ result }: Props) {
           if (event.target === dialog.current) hide();
         }}
       >
-        {openLine && detail && (
+        {openLine && detail && selectedLine && (
           <article
             ref={panel}
             className="glass glass--card line-dialog__panel"
@@ -167,7 +192,7 @@ export function AvailableLines({ result }: Props) {
                 Close
               </button>
             </header>
-            <LineRoute id={`route-${openLine.lineId}`} line={detail} network={network ?? []} />
+            <LineRoute id={`route-${openLine.lineId}`} line={selectedLine} network={network ?? []} />
           </article>
         )}
       </dialog>

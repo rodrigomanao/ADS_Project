@@ -31,8 +31,8 @@ Successful response:
     {
       "tripId": "trip-001",
       "stops": [
-        { "stopId": "stop-a", "scheduledTime": "06:00", "dayOffset": 0 },
-        { "stopId": "stop-b", "scheduledTime": "06:20", "dayOffset": 0 }
+        { "stopId": "stop-a", "name": "Stop A", "scheduledTime": "06:00", "dayOffset": 0 },
+        { "stopId": "stop-b", "name": "Stop B", "scheduledTime": "06:20", "dayOffset": 0 }
       ]
     }
   ]
@@ -40,6 +40,7 @@ Successful response:
 ```
 
 The returned trip and stop order is authoritative. `scheduledTime` is local network time; `dayOffset` identifies the calendar day relative to the selected service day. A valid line, direction, and service-day category with no published service returns `200 OK` with `"trips": []`.
+The selected version is the one effective on the current service date in the Europe/Lisbon network context. When no timetable version is effective for that date and category, the response has an empty `trips` array and omits `source`; when a source-backed version exists but publishes no trips, its `source` is returned with an empty array.
 
 ## Staff maintenance
 

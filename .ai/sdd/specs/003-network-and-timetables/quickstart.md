@@ -8,6 +8,8 @@ This guide validates the passenger and staff journeys after implementation.
 - The official source data and confirmed effective date have been reviewed and loaded.
 - The local development configuration and staff test account are set up as described in the repository's existing development documentation. Do not commit credentials.
 
+If an existing local database reports the known V3 seed checksum mismatch, run `make repair-local` once, then `make up`. V5 reconciles the original local demo rows to the current Metro Mondego network. This command is for the local database only; never use it for shared or production databases.
+
 ## Run focused verification
 
 From the repository root:

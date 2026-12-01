@@ -960,6 +960,32 @@ Ran: `./mvnw -B -ntp verify` in `eclipse-temurin:21-jdk` without `unzip` for `ti
 
 **Human review and intervention:** The user reports the team's decision, confirmed the three proposed routes, official timetable sources, service-day categories, and both directions, and approved revising A-01 to give each published direction its own ordered stop sequence. The user also approved updating the affected feature 001 specification and contract. The specification checklist passed; the technical plan and design artifacts were created. No implementation or tests were run; the official trip data and effective date still need human confirmation before import, and the U4 event contract remains a prerequisite for schedule-change publication.
 
+### PR-2026-12-01-02 — Implement network and timetable consultation (003)
+
+- **Date used:** 2026-12-01
+- **Text status:** reconstructed from summarized conversation; original request was in Portuguese
+- **Tool:** GitHub Copilot CLI; exact model not recorded
+- **Context:** implementation of `.ai/sdd/specs/003-network-and-timetables/` on `feat/003-network-and-timetables`
+
+**Prompt (reconstructed):** "Agora que a planificação foi finalizada poderias fazer a parte do código desta feature."
+
+**Effect:** Added the V4 directional-network/timetable schema, direction-aware public v2 network and timetable APIs, timetable query behavior, passenger direction/timetable UI, focused tests, and an implementation task list. Updated the timetable contract and recorded validation evidence. Targeted core API tests passed (6 tests); web tests passed (47 tests), lint, typecheck, and production build passed. Full `./mvnw verify` later passed (85 tests) after Docker became available. No verified official timetable seed data or staff maintenance/event publication was added.
+
+**Human review and intervention:** The user supplied the official trip planner, travel/schedules pages, and both timetable PDF URLs; exact directional stop sequences, official trip-to-line/direction mapping, and the initial effective service date still need confirmation. The user confirmed U4's `ScheduleChanged` contract is pending and publication must not be implemented without it. Later, the user authorized synthetic times only in test/local fixtures, never as official passenger data; test fixtures now label them clearly. PostgreSQL migration verification, Playwright, and local-stack acceptance checks remain outstanding; the feature is not complete.
+
+### PR-2026-12-01-03 — Restore the Metro Mondego stops in the local database
+
+- **Date used:** 2026-12-01
+- **Text status:** normalized from Portuguese
+- **Tool:** GitHub Copilot CLI; exact model not recorded
+- **Context:** local Compose startup failed because the old database volume had the original V3 checksum and demo network rows.
+
+**Prompt (normalized):** "Restore the stops that were there instead of what it is doing."
+
+**Effect:** The user chose to keep the Metro Mondego network and repair the old database with a forward migration, without changing V3 or deleting the volume. Added V5 to replace the exact old two-line demo seed with the current three-line network; added PostgreSQL migration coverage and a `make repair-local` command for this known local-only checksum mismatch. Ran Flyway repair on the local `core` schema and `make up`; V4/V5 applied successfully. Verified line stop counts of 31/32/9, no remaining legacy demo stops, and all service healthchecks.
+
+**Human review and intervention:** The user selected the non-destructive migration path and kept the Metro Mondego stops. `make repair-local` is local-only; it must not be used on shared or production databases. Official directional seed data and timetable effective date remain pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

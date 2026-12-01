@@ -16,8 +16,10 @@ LOCAL_FILES := $(DB_PASS) $(JWT_KEY) $(STAFF) $(MQ_PASS)
 
 CORE_PORT ?= 8080
 WEB_PORT  ?= 3000
+LOCAL_DB_PORT ?= 5433
 # The gateway listens on 80 on the VMs; locally on 8000 so it needs no privileged port.
 export GATEWAY_PORT ?= 8000
+export LOCAL_DB_PORT
 
 export IMAGE_TAG      := local
 export LOCAL_PLATFORM := $(if $(filter arm64 aarch64,$(shell uname -m)),linux/arm64,linux/amd64)
@@ -31,7 +33,7 @@ COMPOSE := DEV_DB_PASSWORD="$$(cat $(DB_PASS))" \
 	docker compose -p metro-local -f infra/dev/compose.yaml -f infra/local/compose.override.yaml
 
 .DEFAULT_GOAL := help
-.PHONY: help verify build up down reset restart status logs health psql staff open clean
+.PHONY: help verify build up down reset restart status logs health psql staff open clean repair-local
 
 help: ## Show this list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-10s %s\n", $$1, $$2}'
@@ -71,6 +73,15 @@ down: $(LOCAL_FILES) ## Stop the stack (the database is kept)
 
 reset: $(LOCAL_FILES) ## Stop the stack and delete the local database
 	@$(COMPOSE) down -v
+
+repair-local: $(LOCAL_FILES) ## Repair local Flyway metadata for a known migration change; then run make up
+	@cd Backend/services/core && \
+		FLYWAY_URL="jdbc:postgresql://localhost:$(LOCAL_DB_PORT)/metro" \
+		FLYWAY_USER=metro \
+		FLYWAY_PASSWORD="$$(cat ../../../$(DB_PASS))" \
+		FLYWAY_SCHEMAS=core \
+		FLYWAY_DEFAULT_SCHEMA=core \
+		./mvnw -B -ntp org.flywaydb:flyway-maven-plugin:12.11.0:repair
 
 restart: down up ## Stop, rebuild and start again
 

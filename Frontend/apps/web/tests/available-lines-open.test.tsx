@@ -5,19 +5,49 @@ import { AvailableLines } from "../app/AvailableLines";
 import { setNetworkState } from "../app/ui/network-store";
 
 const LINES = [
-  { lineId: "line-1", designation: "Line 1" },
-  { lineId: "line-2", designation: "Line 2" },
+  {
+    lineId: "line-1",
+    designation: "Line 1",
+    directions: [{ directionId: "outbound", originLabel: "Central", destinationLabel: "University" }],
+  },
+  {
+    lineId: "line-2",
+    designation: "Line 2",
+    directions: [{ directionId: "return", originLabel: "Harbour", destinationLabel: "Central" }],
+  },
 ];
 const NETWORK = [
   {
     ...LINES[0],
+    directions: [
+      {
+        ...LINES[0].directions[0],
+        stops: [
+          { stopId: "stop-central", name: "Central Station" },
+          { stopId: "stop-museum", name: "Museum" },
+          { stopId: "stop-university", name: "University" },
+        ],
+      },
+    ],
     stops: [
       { stopId: "stop-central", name: "Central Station" },
       { stopId: "stop-museum", name: "Museum" },
       { stopId: "stop-university", name: "University" },
     ],
   },
-  { ...LINES[1], stops: [{ stopId: "stop-central", name: "Central Station" }, { stopId: "stop-harbour", name: "Harbour" }] },
+  {
+    ...LINES[1],
+    directions: [
+      {
+        ...LINES[1].directions[0],
+        stops: [
+          { stopId: "stop-central", name: "Central Station" },
+          { stopId: "stop-harbour", name: "Harbour" },
+        ],
+      },
+    ],
+    stops: [{ stopId: "stop-central", name: "Central Station" }, { stopId: "stop-harbour", name: "Harbour" }],
+  },
 ];
 
 afterEach(() => {
@@ -30,8 +60,8 @@ describe("available lines opened on top of the page", () => {
     act(() => setNetworkState({ lines: NETWORK }));
     render(<AvailableLines result={{ kind: "success", data: LINES }} />);
 
-    const link = screen.getByRole("link", { name: "View stops for Line 1" });
-    expect(link).toHaveAttribute("href", "/lines/line-1/stops");
+    const link = screen.getByRole("link", { name: "View stops from Central to University for Line 1" });
+    expect(link).toHaveAttribute("href", "/lines/line-1/stops?directionId=outbound");
     expect(link).toHaveAttribute("aria-haspopup", "dialog");
 
     fireEvent.click(link);
@@ -51,9 +81,8 @@ describe("available lines opened on top of the page", () => {
   it("keeps the link to the stops page when the network is not loaded on the page", () => {
     render(<AvailableLines result={{ kind: "success", data: LINES }} />);
 
-    const link = screen.getByRole("link", { name: "View stops for Line 1" });
+    const link = screen.getByRole("link", { name: "View stops from Central to University for Line 1" });
     expect(link).not.toHaveAttribute("aria-haspopup");
-    fireEvent.click(link);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

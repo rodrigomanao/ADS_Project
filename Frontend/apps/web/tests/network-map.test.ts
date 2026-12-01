@@ -14,11 +14,22 @@ const TRUNK = ["Portagem", "Parque", "Colégios", "Arregaça", "Norton de Matos"
 const NORTH = ["República", "Mercado", "Câmara", "Loja de Cidadão"];
 const WEST = ["Coimbra-B", "Casa do Sal", "Açude", "Arnado", "Aeminium"];
 const id = (name: string) => `stop-${name.normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
-const line = (lineId: string, designation: string, names: string[]): DataLine => ({
-  lineId,
-  designation,
-  stops: names.map((name) => ({ stopId: id(name), name })),
-});
+const line = (lineId: string, designation: string, names: string[]): DataLine => {
+  const stops = names.map((name) => ({ stopId: id(name), name }));
+  return {
+    lineId,
+    designation,
+    stops,
+    directions: [
+      {
+        directionId: `${lineId}-outbound`,
+        originLabel: stops[0]?.name ?? "",
+        destinationLabel: stops[stops.length - 1]?.name ?? "",
+        stops,
+      },
+    ],
+  };
+};
 const DEMO: DataLine[] = [
   line("line-1", "República – Serpins", [...NORTH, ...TRUNK]),
   line("line-2", "Coimbra-B – Serpins", [...WEST, ...TRUNK]),
@@ -105,10 +116,25 @@ describe("layoutNetwork", () => {
 
 describe("GET /api/network", () => {
   it("returns every line with its ordered stops", async () => {
-    vi.mocked(getLines).mockResolvedValue({ kind: "success", data: DEMO.map(({ lineId, designation }) => ({ lineId, designation })) });
-    vi.mocked(getLineStops).mockImplementation(async (lineId) => ({
+    vi.mocked(getLines).mockResolvedValue({
       kind: "success",
-      data: { lineId, stops: DEMO.find((line) => line.lineId === lineId)!.stops },
+      data: DEMO.map(({ lineId, designation, directions }) => ({
+        lineId,
+        designation,
+        directions: directions!.map(({ directionId, originLabel, destinationLabel }) => ({
+          directionId,
+          originLabel,
+          destinationLabel,
+        })),
+      })),
+    });
+    vi.mocked(getLineStops).mockImplementation(async (lineId, directionId) => ({
+      kind: "success",
+      data: {
+        lineId,
+        directionId,
+        stops: DEMO.find((line) => line.lineId === lineId)!.directions!.find((item) => item.directionId === directionId)!.stops,
+      },
     }));
     const { GET } = await import("../app/api/network/route");
 
@@ -128,7 +154,14 @@ describe("GET /api/network", () => {
   });
 
   it("answers 503 when one line's stops cannot be loaded", async () => {
-    vi.mocked(getLines).mockResolvedValue({ kind: "success", data: [{ lineId: "line-1", designation: "Line 1" }] });
+    vi.mocked(getLines).mockResolvedValue({
+      kind: "success",
+      data: [{
+        lineId: "line-1",
+        designation: "Line 1",
+        directions: [{ directionId: "outbound", originLabel: "A", destinationLabel: "B" }],
+      }],
+    });
     vi.mocked(getLineStops).mockResolvedValue({ kind: "unavailable" });
     const { GET } = await import("../app/api/network/route");
 

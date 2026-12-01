@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getLineStops, getLines } from "../lib/core-api";
+import { getLineStops, getLines, getLineTimetable } from "../lib/core-api";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -15,47 +15,73 @@ afterEach(() => {
 
 describe("core API contract client", () => {
   it("loads available lines from the public lines endpoint", async () => {
-    fetchMock.mockResolvedValue(
-      new Response(JSON.stringify([{ lineId: "line-1", designation: "Line 1" }]), { status: 200 }),
-    );
+    const directions = [{ directionId: "outbound", originLabel: "A", destinationLabel: "B" }];
+    fetchMock.mockResolvedValue(new Response(
+      JSON.stringify([{ lineId: "line-1", designation: "Line 1", directions }]),
+      { status: 200 },
+    ));
 
     await expect(getLines()).resolves.toEqual({
       kind: "success",
-      data: [{ lineId: "line-1", designation: "Line 1" }],
+      data: [{ lineId: "line-1", designation: "Line 1", directions }],
     });
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8080/api/v1/lines",
+      "http://localhost:8080/api/v2/lines",
       expect.objectContaining({ cache: "no-store", signal: expect.any(AbortSignal) }),
     );
   });
 
-  it("requests only the selected line's ordered stops", async () => {
+  it("requests only the selected line direction's ordered stops", async () => {
     fetchMock.mockResolvedValue(
       new Response(
         JSON.stringify({
           lineId: "line 1",
+          directionId: "direction a",
           stops: [{ stopId: "stop-a", name: "A" }],
         }),
         { status: 200 },
       ),
     );
 
-    await expect(getLineStops("line 1")).resolves.toEqual({
+    await expect(getLineStops("line 1", "direction a")).resolves.toEqual({
       kind: "success",
-      data: { lineId: "line 1", stops: [{ stopId: "stop-a", name: "A" }] },
+      data: { lineId: "line 1", directionId: "direction a", stops: [{ stopId: "stop-a", name: "A" }] },
     });
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8080/api/v1/lines/line%201/stops",
+      "http://localhost:8080/api/v2/lines/line%201/stops?directionId=direction%20a",
+      expect.objectContaining({ cache: "no-store", signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it("requests the selected direction and service-day timetable", async () => {
+    const timetable = {
+      lineId: "line 1",
+      directionId: "outbound",
+      serviceDayType: "SATURDAY",
+      source: { documentName: "Official timetable", url: "https://example.test/timetable" },
+      trips: [{
+        tripId: "trip-1",
+        stops: [{ stopId: "stop-a", name: "A", scheduledTime: "06:00", dayOffset: 0 }],
+      }],
+    };
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(timetable), { status: 200 }));
+
+    await expect(getLineTimetable("line 1", "outbound", "SATURDAY")).resolves.toEqual({
+      kind: "success",
+      data: timetable,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8080/api/v2/lines/line%201/timetables?directionId=outbound&serviceDayType=SATURDAY",
       expect.objectContaining({ cache: "no-store", signal: expect.any(AbortSignal) }),
     );
   });
 
   it("keeps a missing line distinct from service unavailability", async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }));
-    await expect(getLineStops("missing")).resolves.toEqual({ kind: "not-found" });
+    await expect(getLineStops("missing", "outbound")).resolves.toEqual({ kind: "not-found" });
 
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
-    await expect(getLineStops("line-1")).resolves.toEqual({ kind: "unavailable" });
+    await expect(getLineStops("line-1", "outbound")).resolves.toEqual({ kind: "unavailable" });
   });
 
   it("maps a network failure to an explicit unavailable result", async () => {

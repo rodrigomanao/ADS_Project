@@ -141,7 +141,13 @@ function slopeAt(points: Point[], s: number): "flat" | "down" | "up" {
 }
 
 export type DataStop = { stopId: string; name: string };
-export type DataLine = { lineId: string; designation: string; stops: DataStop[] };
+export type DataDirection = {
+  directionId: string;
+  originLabel: string;
+  destinationLabel: string;
+  stops: DataStop[];
+};
+export type DataLine = { lineId: string; designation: string; stops: DataStop[]; directions?: DataDirection[] };
 
 export type PlacedLine = {
   lineId: string;
