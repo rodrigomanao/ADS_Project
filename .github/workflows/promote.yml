@@ -69,6 +69,8 @@ jobs:
         run: |
           docker manifest inspect "ghcr.io/rodrigomanao/ads_project/core:${IMAGE_TAG}" >/dev/null
           docker manifest inspect "ghcr.io/rodrigomanao/ads_project/web:${IMAGE_TAG}" >/dev/null
+          # ticketing and notification are not checked: a commit from before U6 has no such images,
+          # and deploy.sh runs that version without them.
           echo "Images for ${IMAGE_TAG} are available"
 
       - name: Deploy to production
@@ -78,4 +80,6 @@ jobs:
           DB_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
           CORE_JWT_PRIVATE_KEY: ${{ secrets.CORE_JWT_PRIVATE_KEY }}
           STAFF_SEED_ACCOUNTS: ${{ secrets.STAFF_SEED_ACCOUNTS }}
+          RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
+          METRO_JWT_PUBLIC_KEY: ${{ vars.METRO_JWT_PUBLIC_KEY }}
         run: bash .github/scripts/deploy.sh deploy

@@ -906,6 +906,34 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** The student ran T2, T4 and T9 and confirmed them; The student chose to keep the shared `CODEOWNERS` (option explained by the agent: T3 and T5 then do not apply, and any member can approve CI/CD and `CODEOWNERS` changes), so T3 and T5 are recorded as not applicable and T006 as done; T016, T024 and T025 were then run with the student's merges and checks on the VM; production was never changed during the tests. The student commits and pushes.
 
+### PR-2026-11-30-02 — Official Maven Wrapper and Dependabot for npm and Maven (002 T017, T018)
+
+- **Date used:** 2026-11-30
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Docker (`maven:3.9.11-eclipse-temurin-21` to generate the wrapper, `eclipse-temurin:21-jdk` to run it)
+- **Context:** `002-ci-cd-pipeline/tasks.md` (T017, T018), `.github/dependabot.yml`, `Backend/services/core/mvnw`, `.github/scripts/build-component.sh`
+
+**Prompt (normalized):** "Let's do the first one (T017 and T018) and then the second (feature 008). Paulo is busy with other projects, so I can do 007 for him since it is linked to mine; tell me the issues I have to assign to myself."
+
+**Effect:** `core` now uses the official Apache Maven Wrapper 3.3.4 (`only-script`: `mvnw` and `mvnw.cmd`, no JAR), still Maven 3.9.11; `maven-wrapper.properties` pins `distributionSha256Sum` (the archive's SHA-512 was first checked against the one published on Maven Central). `dependabot.yml` adds npm (`Frontend/apps/web`) and Maven (`Backend/services/core`), one grouped pull request per ecosystem per month. Ran: `./mvnw -B -ntp verify` in `eclipse-temurin:21-jdk` (78 tests, 0 failures, Checkstyle, BUILD SUCCESS); the wrapper with a wrong checksum stops with "Failed to validate Maven distribution SHA-256"; the YAML parses. Not run: Dependabot on GitHub. T017 and T018 marked done. Corrected later in the session (PR-2026-11-30-03): the pinned checksum was removed, because the wrapper downloads the `.tar.gz` instead of the `.zip` where `unzip` is missing (the JDK container of `scripts/verify-local.sh`) and the check then fails; the earlier test had installed `unzip`.
+
+**Human review and intervention:** The student commits and pushes. The student first considered taking over feature 007, then kept it with @Paulo71092 (issues #25 to #27 assigned back to him) and took over U6 instead (PR-2026-11-30-03).
+
+### PR-2026-11-30-03 — Platform skeleton U6: ticketing, notification, RabbitMQ and the Nginx gateway
+
+- **Date used:** 2026-11-30
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Docker (JDK 21 and Maven containers, `make up`), ShellCheck in Docker, `gh`
+- **Context:** `Team-Plan.md` (U6, section 6), `tech-stack.md`, `infra/dev/compose.yaml`, `infra/local/compose.override.yaml`, `Makefile`, `scripts/verify-local.sh`, `.github/scripts/deploy.sh`, `deploy.yml`, `promote.yml`, `rollback.yml`, `core` as the model for the new services
+
+**Prompt (normalized):** "So let's do this: assign the issues back to Paulo and I take U6." Asked by the agent, the student chose Nginx over Traefik for the gateway and the whole of U6 in one pull request.
+
+**Effect:** Issues #25 to #27 assigned back to @Paulo71092 (with `gh`). New Spring Boot 4.1.1 skeletons `ticketing` (`metro.ticketing`) and `notification` (`metro.notification`): `/health`, a context test and a health test, Checkstyle (copy of core's rules), Maven Wrapper, Dockerfile like core's, README (notification: in-app only, Q-03). `compose.yaml`: RabbitMQ 4.1 (user `metro`, password from the new secret `RABBITMQ_PASSWORD`, no published port), the two services (database, RabbitMQ and `METRO_JWT_PUBLIC_KEY` settings passed for later features; no published port) and the Nginx 1.28 gateway on port 80 (`infra/dev/gateway/nginx.conf`: `/` to web, `/api/ticketing/` and `/api/notification/` with the prefix removed, `/gateway/health`; upstreams resolved per request so a missing service answers 502); web no longer publishes port 80. `deploy.sh`: requires `RABBITMQ_PASSWORD`; runs `ticketing` and `notification` only when their images exist for the version (a rollback to a commit before U6 runs without them); checks the gateway and the services through it. The three workflows pass the secret and the variable; `deploy.yml` also checks the two new images exist. `Makefile` and the local override build and run the whole stack (gateway on port 8000 locally, RabbitMQ password and public key generated in `.local/`); `verify-local.sh` verifies the three services. Wrapper fix of PR-2026-11-30-02 (checksum removed). Docs: `tech-stack.md` (Nginx and why), `Pipeline.md` §11 (stack, checks, new secret, access through port 80), `Team-Plan.md` (U6 taken over, in progress), 002 task T026 (not yet run on the VMs).
+
+Ran: `./mvnw -B -ntp verify` in `eclipse-temurin:21-jdk` without `unzip` for `ticketing` and `notification` (2 tests each, Checkstyle, BUILD SUCCESS) and `core` (78 tests, with the Docker socket for Testcontainers); `nginx -t` on the gateway configuration; `make up` on a Mac (all seven containers healthy) and `make health` (core, web, gateway, `/api/ticketing/health` and `/api/notification/health` through the gateway answered; web's `/api/network` still reached through the gateway; an unknown path answered 404); the Workflow guard; ShellCheck; `deploy.sh` with a Docker test double in four cases (deploy, rollback to a version without the new services, rollback back, failed deploy with automatic return). A first run of the test double on the Mac's bash 3.2 found that an empty array broke `set -u`; fixed. Not run: CI on GitHub, the deployment on the VMs (needs the secret `RABBITMQ_PASSWORD` in both environments first), Testcontainers with RabbitMQ.
+
+**Human review and intervention:** The student chose Nginx and the scope. Before merging, the student must create the secret `RABBITMQ_PASSWORD` in the `development` and `production` environments (different random values). U6 was @Paulo71092's item; the change of owner should be confirmed with him. The student commits and pushes.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
