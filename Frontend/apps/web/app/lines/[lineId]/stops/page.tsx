@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getLineStops, getLines } from "../../../../lib/core-api";
+import { getLineStops, getLineStopsWithoutDirection, getLines, type CoreResult, type LineStops } from "../../../../lib/core-api";
 import { LineStopsView } from "../../../LineStopsView";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +15,10 @@ export default async function LineStopsPage({ params, searchParams }: Props) {
     getLines(),
     directionId ? getLineStops(lineId, directionId) : Promise.resolve(null),
   ]);
+  // A line without directions (none are seeded until 003 T009) shows its whole-line stops from v1.
+  const withoutDirections =
+    !directionId && linesResult.kind === "success" && linesResult.data.find((item) => item.lineId === lineId)?.directions.length === 0;
+  const wholeLine = withoutDirections ? await getLineStopsWithoutDirection(lineId) : null;
 
   return (
     <>
@@ -23,6 +27,7 @@ export default async function LineStopsPage({ params, searchParams }: Props) {
         (() => {
           const line = linesResult.data.find((item) => item.lineId === lineId);
           if (!line) return <p role="alert">Line {lineId} was not found.</p>;
+          if (!directionId && wholeLine) return <WholeLineStops designation={line.designation} result={wholeLine} />;
           if (!directionId) {
             return (
               <section aria-labelledby="direction-selection-heading">
@@ -57,5 +62,21 @@ export default async function LineStopsPage({ params, searchParams }: Props) {
         </p>
       )}
     </>
+  );
+}
+
+function WholeLineStops({ designation, result }: { designation: string; result: CoreResult<LineStops> }) {
+  if (result.kind === "unavailable") return <p role="alert">Stops for {designation} are temporarily unavailable.</p>;
+  if (result.kind !== "success") return <p role="alert">Could not load stops for {designation}.</p>;
+  if (result.data.stops.length === 0) return <p>This line has no configured stops.</p>;
+  return (
+    <section aria-labelledby="line-stops-heading">
+      <h1 id="line-stops-heading">Stops for {designation}</h1>
+      <ol>
+        {result.data.stops.map((stop) => (
+          <li key={stop.stopId}>{stop.name}</li>
+        ))}
+      </ol>
+    </section>
   );
 }

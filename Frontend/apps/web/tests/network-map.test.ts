@@ -1,18 +1,19 @@
 // Feature 001 (RF-01, RF-02): placing core's lines and ordered stops on the network drawing, and the
 // /api/network route that feeds the home page map.
 import { describe, expect, it, vi } from "vitest";
-import { distance, layoutNetwork, SHAPES, VIEW, type DataLine } from "../app/ui/network-geometry";
-import { getLineStops, getLines } from "../lib/core-api";
+import { distance, HUB, layoutNetwork, SHAPES, VIEW, type DataLine } from "../app/ui/network-geometry";
+import { getLineStops, getLineStopsWithoutDirection, getLines } from "../lib/core-api";
 
-vi.mock("../lib/core-api", () => ({ getLines: vi.fn(), getLineStops: vi.fn() }));
+vi.mock("../lib/core-api", () => ({ getLines: vi.fn(), getLineStops: vi.fn(), getLineStopsWithoutDirection: vi.fn() }));
 
-// The network seeded by core's V3 migration (Metro Mondego diagram, 2026-11-29).
+// The network seeded by core (V3, corrected by V6 from the official Metro Mondego timetables, 2026-12-01):
+// line-3 (U3) leaves line-2 at Arnado and does not stop at Aeminium.
 const TRUNK = ["Portagem", "Parque", "Colégios", "Arregaça", "Norton de Matos", "São José", "Solum", "Fernando Namora", "Casa Branca",
   "Vale das Flores", "Portela", "Quinta da Ponte", "Ceira", "Sobral de Ceira", "Vale de Açor", "Trémoa", "Moinhos", "Lobazes",
   "Miranda do Corvo", "Corvo", "Padrão", "Meiral", "Lousã – Parque de Exposições", "Lousã – Estação", "Casal do Espírito Santo",
   "Casal de Santo António", "Serpins"];
 const NORTH = ["República", "Mercado", "Câmara", "Loja de Cidadão"];
-const WEST = ["Coimbra-B", "Casa do Sal", "Açude", "Arnado", "Aeminium"];
+const WEST = ["Coimbra-B", "Casa do Sal", "Açude", "Arnado"];
 const id = (name: string) => `stop-${name.normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 const line = (lineId: string, designation: string, names: string[]): DataLine => {
   const stops = names.map((name) => ({ stopId: id(name), name }));
@@ -32,7 +33,7 @@ const line = (lineId: string, designation: string, names: string[]): DataLine =>
 };
 const DEMO: DataLine[] = [
   line("line-1", "República – Serpins", [...NORTH, ...TRUNK]),
-  line("line-2", "Coimbra-B – Serpins", [...WEST, ...TRUNK]),
+  line("line-2", "Coimbra-B – Serpins", [...WEST, "Aeminium", ...TRUNK]),
   line("line-3", "Coimbra-B – República", [...WEST, ...[...NORTH].reverse()]),
 ];
 
@@ -74,7 +75,7 @@ describe("layoutNetwork", () => {
   });
 
   it("puts a stop served by several lines in one place, listing every line with its position", () => {
-    for (const name of ["Portagem", "Lobazes", "Serpins", "Aeminium", "Coimbra-B", "Loja de Cidadão", "República"]) {
+    for (const name of ["Portagem", "Lobazes", "Serpins", "Arnado", "Coimbra-B", "Loja de Cidadão", "República"]) {
       const marks = layout.lines.flatMap((placed) => placed.stops.filter((item) => item.name === name).map((item) => item.point));
       expect(marks.length).toBeGreaterThan(1);
       for (const mark of marks) expect(distance(mark, marks[0])).toBeLessThan(30);
@@ -85,9 +86,13 @@ describe("layoutNetwork", () => {
     ]);
   });
 
-  it("marks the stop where the lines part ways as the interchange, at the junction of the drawing", () => {
-    expect(stop("Aeminium").interchange).toBe(true);
-    expect(layout.stops.filter((item) => item.interchange).map((item) => item.name)).toEqual(["Aeminium"]);
+  it("marks as interchanges the stops where lines part ways, and keeps them near the junction of the drawing", () => {
+    // line-3 leaves line-2 at Arnado and line-1 at Loja de Cidadão; line-1 joins line-2 at Portagem.
+    expect(layout.stops.filter((item) => item.interchange).map((item) => item.name).sort()).toEqual(["Arnado", "Loja de Cidadão", "Portagem"]);
+    // Aeminium, served only by line-2 between two shared stretches, gets its own room at the junction.
+    expect(distance(stop("Aeminium").point, HUB)).toBeLessThan(60);
+    expect(distance(stop("Aeminium").point, stop("Arnado").point)).toBeGreaterThan(40);
+    expect(distance(stop("Aeminium").point, stop("Portagem").point)).toBeGreaterThan(20);
   });
 
   it("places the names as on the printed map", () => {
@@ -142,6 +147,39 @@ describe("GET /api/network", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ lines: DEMO });
+  });
+
+  it("places a line without directions with its whole-line stops, so the map keeps its stops", async () => {
+    // No directions are seeded until 003 T009; core still answers the v1 whole-line stops.
+    const line1 = DEMO.find((line) => line.lineId === "line-1")!;
+    vi.mocked(getLines).mockResolvedValue({
+      kind: "success",
+      data: [{ lineId: line1.lineId, designation: line1.designation, directions: [] }],
+    });
+    vi.mocked(getLineStopsWithoutDirection).mockResolvedValue({
+      kind: "success",
+      data: { lineId: line1.lineId, stops: line1.stops },
+    });
+    const { GET } = await import("../app/api/network/route");
+
+    const response = await GET();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      lines: [{ lineId: line1.lineId, designation: line1.designation, directions: [], stops: line1.stops }],
+    });
+    expect(getLineStopsWithoutDirection).toHaveBeenCalledWith("line-1");
+  });
+
+  it("answers 503 when a line without directions cannot load its stops", async () => {
+    vi.mocked(getLines).mockResolvedValue({
+      kind: "success",
+      data: [{ lineId: "line-1", designation: "Line 1", directions: [] }],
+    });
+    vi.mocked(getLineStopsWithoutDirection).mockResolvedValue({ kind: "unavailable" });
+    const { GET } = await import("../app/api/network/route");
+
+    expect((await GET()).status).toBe(503);
   });
 
   it("answers 503 when core is unavailable, so the map shows its unavailable state", async () => {

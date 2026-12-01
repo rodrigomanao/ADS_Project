@@ -69,12 +69,31 @@ class OrderedStopsApiIntegrationTest {
                 .andExpect(jsonPath("$.stops[1].name").value("Mercado"))
                 .andExpect(jsonPath("$.stops[30].name").value("Serpins"));
 
+        // line-3 (U3) does not stop at Aeminium: official timetables, corrected by V6.
         mockMvc.perform(get("/api/v1/lines/line-3/stops"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.stops.length()").value(9))
+                .andExpect(jsonPath("$.stops.length()").value(8))
                 .andExpect(jsonPath("$.stops[0].name").value("Coimbra-B"))
-                .andExpect(jsonPath("$.stops[4].name").value("Aeminium"))
-                .andExpect(jsonPath("$.stops[8].name").value("República"));
+                .andExpect(jsonPath("$.stops[4].name").value("Loja de Cidadão"))
+                .andExpect(jsonPath("$.stops[7].name").value("República"));
+
+        // V6: two directions per line, from the official Metro Mondego timetables.
+        mockMvc.perform(get("/api/v2/lines"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].directions[?(@.directionId == 'outbound')].originLabel")
+                        .value("República"))
+                .andExpect(jsonPath("$[0].directions[?(@.directionId == 'outbound')].destinationLabel")
+                        .value("Serpins"))
+                .andExpect(jsonPath("$[1].directions[?(@.directionId == 'return')].originLabel")
+                        .value("Serpins"))
+                .andExpect(jsonPath("$[1].directions[?(@.directionId == 'return')].destinationLabel")
+                        .value("Coimbra-B"))
+                .andExpect(jsonPath("$[2].directions.length()").value(2));
+        mockMvc.perform(get("/api/v2/lines/line-2/stops").param("directionId", "return"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stops.length()").value(32))
+                .andExpect(jsonPath("$.stops[0].name").value("Serpins"))
+                .andExpect(jsonPath("$.stops[31].name").value("Coimbra-B"));
     }
 
     @Test

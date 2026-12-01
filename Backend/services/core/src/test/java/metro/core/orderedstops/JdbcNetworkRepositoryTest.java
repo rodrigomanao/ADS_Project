@@ -44,13 +44,14 @@ class JdbcNetworkRepositoryTest {
                 .extracting(StopOnLine::stopName)
                 .startsWith("Coimbra-B", "Casa do Sal", "Açude", "Arnado", "Aeminium", "Portagem")
                 .endsWith("Serpins");
+        // line-3 (U3) does not stop at Aeminium: official timetables, corrected by V6.
         assertThat(repository.findByLineId("line-3"))
                 .extracting(StopOnLine::stopName)
-                .containsExactly("Coimbra-B", "Casa do Sal", "Açude", "Arnado", "Aeminium",
+                .containsExactly("Coimbra-B", "Casa do Sal", "Açude", "Arnado",
                         "Loja de Cidadão", "Câmara", "Mercado", "República");
         assertThat(repository.findByLineId("line-3"))
                 .extracting(StopOnLine::position)
-                .containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9);
+                .containsExactly(1, 2, 3, 4, 5, 6, 7, 8);
     }
 
     @Test

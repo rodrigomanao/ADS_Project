@@ -15,6 +15,12 @@ export type LineStop = {
   name: string;
 };
 
+/** Stops of a whole line, in `core`'s order (`GET /api/v1/lines/{lineId}/stops`). */
+export type LineStops = {
+  lineId: string;
+  stops: LineStop[];
+};
+
 export type DirectionalLineStops = {
   lineId: string;
   directionId: string;
@@ -79,6 +85,15 @@ function isLineStops(value: unknown, lineId: string, directionId: string): value
         typeof stop.name === "string" &&
         typeof stop.name === "string",
     )
+  );
+}
+
+function isWholeLineStops(value: unknown, lineId: string): value is LineStops {
+  return (
+    isRecord(value) &&
+    value.lineId === lineId &&
+    Array.isArray(value.stops) &&
+    value.stops.every((stop) => isRecord(stop) && typeof stop.stopId === "string" && typeof stop.name === "string")
   );
 }
 
@@ -180,6 +195,15 @@ export function getLineStops(lineId: string, directionId: string): Promise<CoreR
     `/api/v2/lines/${encodeURIComponent(lineId)}/stops?directionId=${encodeURIComponent(directionId)}`,
     (value) => isLineStops(value, lineId, directionId),
   );
+}
+
+/**
+ * Stops of a line that has no directions yet. The directional seed (003 T009) waits for team-approved
+ * data; until a line has directions, the passenger pages show its stops from the v1 operation, which
+ * `core` keeps for existing consumers (003 T007).
+ */
+export function getLineStopsWithoutDirection(lineId: string): Promise<CoreResult<LineStops>> {
+  return getJson(`/api/v1/lines/${encodeURIComponent(lineId)}/stops`, (value) => isWholeLineStops(value, lineId));
 }
 
 export function getLineTimetable(

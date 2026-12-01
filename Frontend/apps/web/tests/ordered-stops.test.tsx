@@ -31,11 +31,9 @@ describe("ordered stops passenger flow", () => {
       />,
     );
 
-    const links = screen.getAllByRole("link", { name: /View stops from/ });
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/lines/line-1/stops?directionId=outbound",
-      "/lines/line-2/stops?directionId=return",
-    ]);
+    // One action per line; the direction is chosen in the dialog or on the stops page (2026-12-01).
+    const links = screen.getAllByRole("link", { name: /View stops for/ });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/lines/line-1/stops", "/lines/line-2/stops"]);
   });
 
   it("loads and shows only the selected line's stops in the returned order", async () => {

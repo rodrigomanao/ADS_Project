@@ -31,10 +31,8 @@ describe("HomePage", () => {
     expect(getLinesMock).toHaveBeenCalledOnce();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("MetroIsJustABus");
     expect(screen.getByRole("heading", { name: "Available lines" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View stops from A to B for Line 1" })).toHaveAttribute(
-      "href",
-      "/lines/line-1/stops?directionId=outbound",
-    );
+    // One action per line; the direction is chosen in the dialog or on the stops page (2026-12-01).
+    expect(screen.getByRole("link", { name: "View stops for Line 1" })).toHaveAttribute("href", "/lines/line-1/stops");
   });
 
   it("shows the unavailable state when core cannot be reached", async () => {
