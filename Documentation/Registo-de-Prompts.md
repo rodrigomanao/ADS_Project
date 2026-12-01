@@ -934,6 +934,19 @@ Ran: `./mvnw -B -ntp verify` in `eclipse-temurin:21-jdk` without `unzip` for `ti
 
 **Human review and intervention:** The student chose Nginx and the scope. Before merging, the student must create the secret `RABBITMQ_PASSWORD` in the `development` and `production` environments (different random values). U6 was @Paulo71092's item; the change of owner should be confirmed with him. The student commits and pushes.
 
+### PR-2026-12-01-01 — U6 checked on development; Dependabot limited after a failed npm update
+
+- **Date used:** 2026-12-01
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; `gh`
+- **Context:** merge of PR #81 (U6), its CI and Deploy runs, the Dependabot PRs #82 to #84, `.github/dependabot.yml`
+
+**Prompt (normalized):** "I merged, check whether the deploy is green", then the output of `docker ps` and the two health checks on the development VM, and "Dependabot failed on one of the PRs".
+
+**Effect:** The agent read the CI run (all three backends tested, four images published) and Deploy run 46547031894 (green, 70 s); the student's VM output showed seven healthy containers and both services answering through the gateway. Recorded in `Pipeline.md` §11; U6 ticked in `Team-Plan.md`; 002 T026 partly done (production and a rollback on the VM still to do). Dependabot had opened #82 (Actions), #83 (Maven) and #84 (npm) as soon as its configuration reached `main` (T018 confirmed). #84 failed CI: `typescript-eslint does not support TS 7.0`, and ESLint 10 conflicts with the plugins of `eslint-config-next`; it also moved `@types/node` to 26 while the image runs Node 22. `dependabot.yml`: npm now gets minor and patch updates only (majors upgraded by hand), and Maven covers `core`, `ticketing` and `notification` in one PR (#83 only updated `core`, which would have left the services on different Spring Boot versions).
+
+**Human review and intervention:** The student merged #81 and checked the VM. The student decides on #82 to #84 (suggested: close #83 and #84 so Dependabot recreates them with the new configuration; review #82, which changes major versions of `actions/checkout` and `docker/login-action` in the deployment workflows). The student commits and pushes.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
