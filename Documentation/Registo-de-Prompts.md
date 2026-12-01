@@ -934,7 +934,7 @@ Ran: `./mvnw -B -ntp verify` in `eclipse-temurin:21-jdk` without `unzip` for `ti
 
 **Human review and intervention:** The student chose Nginx and the scope. Before merging, the student must create the secret `RABBITMQ_PASSWORD` in the `development` and `production` environments (different random values). U6 was @Paulo71092's item; the change of owner should be confirmed with him. The student commits and pushes.
 
-### PR-2026-11-30-02 — Start planning network and timetables (003)
+### PR-2026-11-30-04 — Start planning network and timetables (003)
 
 - **Date used:** 2026-11-30
 - **Text status:** normalized; the prompt was in Portuguese
