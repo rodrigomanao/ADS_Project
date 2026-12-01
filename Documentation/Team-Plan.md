@@ -39,7 +39,7 @@ required where the code itself is needed.
 - [x] U3 Q-03 answered: in-app notifications only; `tech-stack.md` corrected -> unblocks 009
 - [ ] U4 Event contracts agreed: `DisruptionCreated`, `ScheduleChanged`, `TicketPurchased`, `TicketValidated`, `OccupancyChanged` (name, version, producer, consumers, id, timestamp, fields, delivery semantics, per `conventions.md`) -> unblocks 004, 008, 009
 - [x] U5 Shared-database layout decided: one schema per service, shared credentials (TD-02) -> unblocks every new migration
-- [ ] U6 Platform skeleton: RabbitMQ and the API gateway (Traefik or Nginx) in `infra/dev/compose.yaml`; `ticketing` and `notification` with a Spring Boot skeleton, `/health`, Dockerfile, so CI builds and publishes them -> enables every *Built*/*Dev* box of 006 to 009
+- [ ] U6 (taken over by @rodrigomanao on 2026-11-30, @Paulo71092 being busy with other projects; gateway: Nginx; in progress, branch `feat/u6-platform-skeleton`) Platform skeleton: RabbitMQ and the API gateway (Traefik or Nginx) in `infra/dev/compose.yaml`; `ticketing` and `notification` with a Spring Boot skeleton, `/health`, Dockerfile, so CI builds and publishes them -> enables every *Built*/*Dev* box of 006 to 009
 - [ ] U7 Q-08 answered (fictitious demonstration data, 2026-11-24); seed dataset still to be delivered by @hramos08 -> unblocks 003 and the passenger pages
 - [x] U8 Production infrastructure decided: separate DEI VM `metro-prod` (`10.17.0.243`, `10.17.0.202` since the DEI maintenance of 2026-11-26) (Q-07); credentials kept outside the repository -> unblocks 013
 

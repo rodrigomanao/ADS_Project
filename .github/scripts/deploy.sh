@@ -16,7 +16,13 @@
 #   DB_PASSWORD           database password of this environment
 #   CORE_JWT_PRIVATE_KEY  RSA private key of core (feature 005)
 #   STAFF_SEED_ACCOUNTS   optional staff seed (feature 005)
+#   RABBITMQ_PASSWORD     password of the RabbitMQ user `metro` (U6)
+#   METRO_JWT_PUBLIC_KEY  optional; public key for the services that verify tokens
 #   METRO_STATE_DIR       optional; default ~/metro-state/<env>
+#
+# core and web exist in every version. ticketing and notification exist from U6
+# on: a version whose images do not include them (a rollback to an older commit)
+# runs without them, and the gateway answers 502 on their paths.
 #
 # State (plain files in METRO_STATE_DIR): current_tag, previous_tag.
 set -euo pipefail
@@ -33,6 +39,7 @@ case "${METRO_ENV:-}" in
 esac
 : "${DB_PASSWORD:?set DB_PASSWORD}"
 : "${CORE_JWT_PRIVATE_KEY:?set CORE_JWT_PRIVATE_KEY}"
+: "${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}"
 if [[ "$ACTION" == deploy ]]; then : "${IMAGE_TAG:?set IMAGE_TAG}"; fi
 
 COMPOSE_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../infra/dev" && pwd)/compose.yaml"
@@ -44,6 +51,13 @@ mkdir -p "$STATE_DIR"
 export DEV_DB_PASSWORD="$DB_PASSWORD"
 export CORE_JWT_PRIVATE_KEY
 export STAFF_SEED_ACCOUNTS="${STAFF_SEED_ACCOUNTS:-}"
+export RABBITMQ_PASSWORD
+export METRO_JWT_PUBLIC_KEY="${METRO_JWT_PUBLIC_KEY:-}"
+
+# Application images built by CI for every commit, and those that only exist
+# for commits from U6 on.
+REQUIRED_APPS=(core web)
+OPTIONAL_APPS=(ticketing notification)
 
 log() { echo "[deploy:$METRO_ENV] $*"; }
 summary() { if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then echo "$*" >>"$GITHUB_STEP_SUMMARY"; fi; }
@@ -70,13 +84,21 @@ current_tag() {
   echo "$tag"
 }
 
-# Wait until core and web answer on the host ports.
+# Wait until core and web answer on the host ports, the gateway answers on port
+# 80 (its own health, the web through it) and every optional service that runs
+# answers /health through the gateway.
 verify() {
+  local ok app
   for _ in $(seq 1 30); do
-    if curl -fsS -o /dev/null http://localhost:8080/health &&
-       curl -fsS -o /dev/null http://localhost:3000/; then
-      return 0
-    fi
+    ok=1
+    curl -fsS -o /dev/null http://localhost:8080/health || ok=0
+    curl -fsS -o /dev/null http://localhost:3000/ || ok=0
+    curl -fsS -o /dev/null http://localhost/gateway/health || ok=0
+    curl -fsS -o /dev/null http://localhost/ || ok=0
+    for app in "$@"; do
+      curl -fsS -o /dev/null "http://localhost/api/$app/health" || ok=0
+    done
+    if [[ $ok == 1 ]]; then return 0; fi
     sleep 2
   done
   return 1
@@ -84,11 +106,24 @@ verify() {
 
 # Run the images of one commit. Returns non-zero if they do not become healthy.
 run_tag() {
-  local tag="$1"
+  local tag="$1" app
+  local present=() missing=()
   log "starting images $tag"
-  IMAGE_TAG="$tag" compose pull core web || return 1
-  IMAGE_TAG="$tag" compose up -d --remove-orphans --wait --wait-timeout 180 || return 1
-  verify || return 1
+  IMAGE_TAG="$tag" compose pull db rabbitmq gateway "${REQUIRED_APPS[@]}" || return 1
+  for app in "${OPTIONAL_APPS[@]}"; do
+    if IMAGE_TAG="$tag" compose pull "$app" >/dev/null 2>&1; then
+      present+=("$app")
+    else
+      missing+=("$app")
+    fi
+  done
+  if ((${#missing[@]})); then
+    log "no ${missing[*]} images for $tag; running without them"
+    IMAGE_TAG="$tag" compose rm -sf "${missing[@]}" || true
+  fi
+  IMAGE_TAG="$tag" compose up -d --remove-orphans --wait --wait-timeout 180 \
+    db rabbitmq "${REQUIRED_APPS[@]}" ${present[@]+"${present[@]}"} gateway || return 1
+  verify ${present[@]+"${present[@]}"} || return 1
 }
 
 CURRENT="$(current_tag)"

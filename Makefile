@@ -1,19 +1,23 @@
 # Local commands for MetroIsJustABus. Requires Docker. Run `make` to see the list.
 # These are conveniences for developers; CI does not use this file.
 #
-# `make up` runs the same stack as the VMs (PostgreSQL, core, web; infra/dev/compose.yaml),
-# built from your working tree (infra/local/compose.override.yaml). On the first run it creates,
-# in .local/ (git-ignored): a database password, an RSA key for core's tokens and one staff
-# account. They are only for your machine; never copy the development or production secrets here.
+# `make up` runs the same stack as the VMs (PostgreSQL, RabbitMQ, core, ticketing, notification,
+# web and the Nginx gateway; infra/dev/compose.yaml), built from your working tree
+# (infra/local/compose.override.yaml). On the first run it creates, in .local/ (git-ignored): a
+# database password, a RabbitMQ password, an RSA key for core's tokens and one staff account. They
+# are only for your machine; never copy the development or production secrets here.
 
 LOCAL_DIR := .local
 DB_PASS   := $(LOCAL_DIR)/db-password
 JWT_KEY   := $(LOCAL_DIR)/jwt-dev.pem
 STAFF     := $(LOCAL_DIR)/staff-seed
-LOCAL_FILES := $(DB_PASS) $(JWT_KEY) $(STAFF)
+MQ_PASS   := $(LOCAL_DIR)/rabbitmq-password
+LOCAL_FILES := $(DB_PASS) $(JWT_KEY) $(STAFF) $(MQ_PASS)
 
 CORE_PORT ?= 8080
 WEB_PORT  ?= 3000
+# The gateway listens on 80 on the VMs; locally on 8000 so it needs no privileged port.
+export GATEWAY_PORT ?= 8000
 
 export IMAGE_TAG      := local
 export LOCAL_PLATFORM := $(if $(filter arm64 aarch64,$(shell uname -m)),linux/arm64,linux/amd64)
@@ -22,6 +26,8 @@ export LOCAL_PLATFORM := $(if $(filter arm64 aarch64,$(shell uname -m)),linux/ar
 COMPOSE := DEV_DB_PASSWORD="$$(cat $(DB_PASS))" \
 	CORE_JWT_PRIVATE_KEY="$$(cat $(JWT_KEY))" \
 	STAFF_SEED_ACCOUNTS="$$(cat $(STAFF))" \
+	RABBITMQ_PASSWORD="$$(cat $(MQ_PASS))" \
+	METRO_JWT_PUBLIC_KEY="$$(openssl pkey -in $(JWT_KEY) -pubout 2>/dev/null)" \
 	docker compose -p metro-local -f infra/dev/compose.yaml -f infra/local/compose.override.yaml
 
 .DEFAULT_GOAL := help
@@ -43,17 +49,21 @@ $(JWT_KEY): | $(LOCAL_DIR)
 	@openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out $@ 2>/dev/null && chmod 600 $@
 	@echo "created $@ (local token key)"
 
+$(MQ_PASS): | $(LOCAL_DIR)
+	@openssl rand -hex 16 > $@ && chmod 600 $@
+
 $(STAFF): | $(LOCAL_DIR)
 	@printf 'staff@metro.local:Local Staff:%s' "$$(openssl rand -hex 12)" > $@ && chmod 600 $@
 	@echo "created $@ (local staff account; see: make staff)"
 
-build: $(LOCAL_FILES) ## Build the core and web images from the working tree
+build: $(LOCAL_FILES) ## Build the core, ticketing, notification and web images from the working tree
 	@$(COMPOSE) build
 
-up: $(LOCAL_FILES) ## Build and start db, core and web; waits until they are healthy
+up: $(LOCAL_FILES) ## Build and start the whole stack; waits until it is healthy
 	@$(COMPOSE) up -d --build --wait --wait-timeout 180
-	@echo "web:  http://localhost:$(WEB_PORT)"
-	@echo "core: http://localhost:$(CORE_PORT)/health"
+	@echo "gateway: http://localhost:$(GATEWAY_PORT)  (web; /api/ticketing/health, /api/notification/health)"
+	@echo "web:     http://localhost:$(WEB_PORT)"
+	@echo "core:    http://localhost:$(CORE_PORT)/health"
 	@echo "staff sign-in: make staff"
 
 down: $(LOCAL_FILES) ## Stop the stack (the database is kept)
@@ -70,9 +80,12 @@ status: $(LOCAL_FILES) ## Show the containers of the stack
 logs: $(LOCAL_FILES) ## Follow the logs (Ctrl+C to stop)
 	@$(COMPOSE) logs -f
 
-health: ## Check that core and web answer
+health: ## Check that core, web, the gateway, ticketing and notification answer
 	@curl -fsS http://localhost:$(CORE_PORT)/health && echo
 	@curl -fsS -o /dev/null -w "web: HTTP %{http_code}\n" http://localhost:$(WEB_PORT)/
+	@curl -fsS -o /dev/null -w "gateway (web): HTTP %{http_code}\n" http://localhost:$(GATEWAY_PORT)/
+	@printf 'ticketing: ' && curl -fsS http://localhost:$(GATEWAY_PORT)/api/ticketing/health && echo
+	@printf 'notification: ' && curl -fsS http://localhost:$(GATEWAY_PORT)/api/notification/health && echo
 
 psql: $(LOCAL_FILES) ## Open psql on the local database (\q to leave)
 	@$(COMPOSE) exec db psql -U metro -d metro
@@ -84,5 +97,5 @@ open: ## Open the web app in the browser (macOS)
 	@open http://localhost:$(WEB_PORT)
 
 clean: reset ## Delete the stack, its database, the local images and build output (keeps .local/)
-	-docker rmi metro-core:local metro-web:local 2>/dev/null
-	rm -rf Backend/services/core/target Frontend/apps/web/.next
+	-docker rmi metro-core:local metro-ticketing:local metro-notification:local metro-web:local 2>/dev/null
+	rm -rf Backend/services/core/target Backend/services/ticketing/target Backend/services/notification/target Frontend/apps/web/.next

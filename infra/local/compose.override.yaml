@@ -6,9 +6,10 @@
 #     -f infra/dev/compose.yaml -f infra/local/compose.override.yaml up --build
 #
 # Relative paths are resolved from infra/dev/ (the first compose file).
-# The Makefile sets IMAGE_TAG, DEV_DB_PASSWORD, CORE_JWT_PRIVATE_KEY and
-# STAFF_SEED_ACCOUNTS from files in .local/ (generated on the first run,
-# git-ignored, never the development or production secrets).
+# The Makefile sets IMAGE_TAG, DEV_DB_PASSWORD, RABBITMQ_PASSWORD,
+# CORE_JWT_PRIVATE_KEY, METRO_JWT_PUBLIC_KEY and STAFF_SEED_ACCOUNTS from files
+# in .local/ (generated on the first run, git-ignored, never the development or
+# production secrets), and GATEWAY_PORT (8000 by default).
 
 services:
   db:
@@ -23,6 +24,16 @@ services:
     build: ../../Backend/services/core
     # Native architecture of the machine (arm64 on Apple Silicon), set by the
     # Makefile; the VMs keep linux/amd64 from infra/dev/compose.yaml.
+    platform: ${LOCAL_PLATFORM:-linux/amd64}
+
+  ticketing:
+    image: metro-ticketing:local
+    build: ../../Backend/services/ticketing
+    platform: ${LOCAL_PLATFORM:-linux/amd64}
+
+  notification:
+    image: metro-notification:local
+    build: ../../Backend/services/notification
     platform: ${LOCAL_PLATFORM:-linux/amd64}
 
   web:
