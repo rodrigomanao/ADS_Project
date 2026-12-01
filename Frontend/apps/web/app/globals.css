@@ -1004,6 +1004,12 @@ a:not(.btn, .brand):hover {
   letter-spacing: -0.03em;
 }
 
+/* The close action always carries the amber ring, not only while it has the keyboard focus. */
+.line-dialog__close,
+.line-dialog__close:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
 .line-dialog__head .network-lines__swatch {
   width: 34px;
   height: 10px;
@@ -1136,6 +1142,13 @@ a:not(.btn, .brand):hover {
   padding: 0;
   list-style: none;
   overflow-x: auto;
+  /* Scrolls by touch or trackpad without a scrollbar: while the dialog grows from its card the route
+     is briefly wider than the panel, and a scrollbar flashed under it. */
+  scrollbar-width: none;
+}
+
+.line-route__stops::-webkit-scrollbar {
+  display: none;
 }
 
 /* The line itself, from the first stop to the last, drawn from left to right. */
@@ -2002,94 +2015,99 @@ a:not(.btn, .brand):hover {
   font-size: 1rem;
 }
 
-/* The trip: origin and destination on a route line, then when. */
+/* The trip: one surface, no boxes inside it. Origin and destination are rows on a route rail, the
+   time and the day are rows under them, divided by hairlines. */
 .trip {
   display: grid;
-  gap: 20px;
-  padding: 22px 20px;
+  padding: 0;
+  overflow: hidden;
   animation: rise-in 520ms var(--ease-out) both;
   animation-delay: 180ms;
 }
 
+.trip > * + * {
+  border-top: 1px solid rgb(34 30 25 / 8%);
+}
 
 .trip__route {
   position: relative;
-  display: grid;
-  gap: 10px;
-  padding-left: 30px;
-  padding-right: 58px;
 }
 
-.trip__line {
+.trip__rail {
   position: absolute;
-  top: 44px;
-  bottom: 22px;
-  left: 8px;
-  width: 0;
-  border-left: 3px dotted rgb(34 30 25 / 28%);
+  top: 36px;
+  bottom: 36px;
+  left: 26px;
+  border-left: 2px dotted rgb(34 30 25 / 30%);
+  pointer-events: none;
 }
 
 .trip__dot {
   position: absolute;
-  left: -9px;
-  width: 15px;
-  height: 15px;
+  left: -8px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
 }
 
 .trip__dot--from {
-  top: -6px;
+  top: -7px;
   border: 3px solid var(--ink);
-  background: var(--bg);
+  background: #fff;
 }
 
 .trip__dot--to {
-  bottom: -6px;
+  bottom: -7px;
   background: var(--accent);
   box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
 .trip__place {
+  position: relative;
   display: grid;
-  gap: 4px;
-  overflow: hidden;
+  gap: 2px;
+  padding: 14px 72px 14px 52px;
+  cursor: pointer;
+  transition: background-color 200ms var(--ease);
+}
+
+.trip__place + .trip__place {
+  border-top: 1px solid rgb(34 30 25 / 8%);
+}
+
+.trip__place:hover {
+  background: rgb(34 30 25 / 3%);
+}
+
+.trip__place:focus-within {
+  background: var(--accent-soft);
 }
 
 .trip__label {
   color: var(--ink-muted);
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
 .trip__select {
   width: 100%;
-  min-height: 50px;
-  padding: 0 38px 0 14px;
-  border: 1px solid rgb(34 30 25 / 10%);
-  border-radius: var(--radius-md);
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23645b4f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 16px;
+  min-height: 34px;
+  margin: 0 0 0 -2px;
+  padding: 0 26px 0 2px;
+  border: 0;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23645b4f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0 center / 16px;
   color: var(--ink);
   font: inherit;
-  font-size: 1.08rem;
+  font-size: 1.2rem;
   font-weight: 800;
+  letter-spacing: -0.01em;
   appearance: none;
   cursor: pointer;
-  transition:
-    border-color 200ms var(--ease),
-    box-shadow 200ms var(--ease);
 }
 
-.trip__select:hover {
-  border-color: rgb(34 30 25 / 24%);
-}
-
-.trip__select:focus-visible,
-.trip__time input:focus-visible {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px var(--accent-soft);
+.trip__select:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 
 /* After a swap the two names cross: the origin comes down from the top, the destination up from below. */
@@ -2115,16 +2133,17 @@ a:not(.btn, .brand):hover {
   }
 }
 
+/* On the hairline between the two rows. */
 .trip__swap {
   position: absolute;
+  z-index: 1;
   top: 50%;
-  right: 0;
+  right: 18px;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  margin-top: 4px;
-  border: 1px solid rgb(34 30 25 / 10%);
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgb(34 30 25 / 12%);
   border-radius: 50%;
   background: #fff;
   color: var(--ink);
@@ -2136,9 +2155,10 @@ a:not(.btn, .brand):hover {
     box-shadow 200ms var(--ease);
 }
 
-.trip__swap svg {
-  width: 20px;
-  height: 20px;
+.trip__swap svg,
+.trip__step svg {
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -2148,7 +2168,7 @@ a:not(.btn, .brand):hover {
 
 .trip__swap:hover {
   border-color: rgb(34 30 25 / 24%);
-  box-shadow: 0 8px 20px -12px rgb(34 30 25 / 50%);
+  box-shadow: 0 6px 16px -10px rgb(34 30 25 / 55%);
   transform: translateY(-50%) rotate(180deg);
 }
 
@@ -2156,139 +2176,132 @@ a:not(.btn, .brand):hover {
   transform: translateY(-50%) rotate(180deg) scale(0.92);
 }
 
+/* Leave at: a 24-hour clock with steps of a quarter of an hour, and now. */
 .trip__when {
   display: grid;
-  gap: 10px;
-  padding-top: 20px;
-  border-top: 1px solid rgb(34 30 25 / 8%);
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 16px 20px;
+}
+
+.trip__when .trip__label {
+  grid-column: 1 / -1;
+}
+
+.trip__clock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .trip__time {
-  display: flex;
-  gap: 8px;
-}
-
-.trip__time input {
-  flex: 1;
-  min-height: 50px;
-  padding: 0 14px;
-  border: 1px solid rgb(34 30 25 / 10%);
-  border-radius: var(--radius-md);
-  background: #fff;
+  /* Wide enough for "23:59" in this face, whatever its digit widths. */
+  width: 3.4em;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--ink);
+  caret-color: var(--accent-strong);
   font: inherit;
-  font-size: 1.15rem;
+  font-size: 2rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.trip__time:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.trip__step {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--ease),
+    transform 160ms var(--ease);
+}
+
+.trip__step:hover {
+  background: rgb(34 30 25 / 12%);
+}
+
+.trip__step:active {
+  transform: scale(0.92);
 }
 
 .trip__now {
-  min-width: 72px;
+  min-height: 40px;
+  padding: 0 16px;
   border: 0;
-  border-radius: var(--radius-md);
-  background: var(--ink);
-  color: #fff;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
   font: inherit;
+  font-size: 0.92rem;
   font-weight: 800;
   cursor: pointer;
   transition:
-    transform 160ms var(--ease),
-    background-color 200ms var(--ease);
+    background-color 200ms var(--ease),
+    transform 160ms var(--ease);
 }
 
 .trip__now:hover {
-  background: #000;
+  background: rgb(242 165 45 / 30%);
 }
 
 .trip__now:active {
   transform: scale(0.96);
 }
 
+/* The day: one compact segmented control, an amber dot on today. */
 .trip__days {
-  display: grid;
-  gap: 10px;
+  padding: 14px 16px;
 }
 
-/* Days as small cards: the short name large, a caption under it, an amber dot on today. */
-.segmented--tiles {
+.trip__days .segmented {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: 1fr 0.8fr 1.3fr;
   width: 100%;
-  padding: 0;
-  border-radius: var(--radius-md);
-  background: none;
+  border-radius: var(--radius-pill);
 }
 
-.segmented--tiles .segmented__pill {
-  border-radius: var(--radius-md);
+.trip__days .segmented button {
+  justify-content: center;
+  padding: 8px 6px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.trip__days .segmented__pill {
   background: var(--ink);
-  box-shadow: 0 12px 24px -14px rgb(34 30 25 / 70%);
-}
-
-.segmented--tiles button {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 2px;
-  min-height: 74px;
-  padding: 12px 12px 10px;
-  border: 1px solid rgb(34 30 25 / 10%);
-  border-radius: var(--radius-md);
-  background: rgb(255 255 255 / 70%);
-  text-align: left;
-  transition:
-    color 240ms var(--ease),
-    border-color 240ms var(--ease),
-    background-color 240ms var(--ease),
-    transform 160ms var(--ease);
-}
-
-.segmented--tiles button:hover {
-  border-color: rgb(34 30 25 / 22%);
-}
-
-.segmented--tiles button[aria-pressed="true"] {
-  border-color: transparent;
-  background: transparent;
-}
-
-.segmented__label {
-  font-size: 1.1rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.segmented__sub {
-  color: var(--ink-muted);
-  font-size: 0.74rem;
-  font-weight: 700;
-  transition: color 240ms var(--ease);
-}
-
-.segmented--tiles button[aria-pressed="true"] .segmented__sub {
-  color: rgb(255 255 255 / 72%);
 }
 
 .segmented__mark {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 8px;
-  height: 8px;
+  order: 2;
+  width: 7px;
+  height: 7px;
+  flex: none;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.segmented--tiles button[aria-pressed="true"] .segmented__mark {
-  box-shadow: 0 0 0 3px rgb(242 165 45 / 35%);
 }
 
 .trip__note {
   margin: 0;
+  padding: 12px 20px 16px;
   color: var(--ink-muted);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   line-height: 1.45;
 }
 
@@ -2633,7 +2646,8 @@ a:not(.btn, .brand):hover {
 
 .journey.is-open .journey__leg li {
   animation: stop-in 320ms var(--ease-out) both;
-  animation-delay: calc(80ms + var(--k, 0) * 28ms);
+  /* Capped, so unfolding thirty stops still settles in about half a second. */
+  animation-delay: calc(80ms + min(var(--k, 0) * 28ms, 420ms));
 }
 
 @keyframes stop-in {
@@ -2831,10 +2845,6 @@ a:not(.btn, .brand):hover {
 }
 
 @media (max-width: 560px) {
-  .trip {
-    padding: 20px 18px;
-  }
-
   .journey__summary {
     padding: 16px 18px 14px;
   }

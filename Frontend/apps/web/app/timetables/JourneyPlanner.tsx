@@ -17,11 +17,15 @@ type Load = { kind: "idle" } | { kind: "ready"; answer: JourneysAnswer } | { kin
 const DAYS: { value: ServiceDayType; label: string; short: string; sub: string }[] = [
   { value: "WEEKDAY", label: "Weekdays", short: "Mon–Fri", sub: "Weekdays" },
   { value: "SATURDAY", label: "Saturday", short: "Sat", sub: "Saturday" },
-  { value: "SUNDAY_OR_HOLIDAY", label: "Sunday & holidays", short: "Sun", sub: "& holidays" },
+  { value: "SUNDAY_OR_HOLIDAY", label: "Sunday & holidays", short: "Sun & hol.", sub: "& holidays" },
 ];
 
 const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 const duration = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`);
+const isClock = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+/** A time moved by some minutes, kept within the service day (00:00 to 23:59). */
+const shift = (time: string, minutes: number) =>
+  hhmm(Math.min(23 * 60 + 59, Math.max(0, Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) + minutes)));
 const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 /** Minutes from one HH:mm to a later one, across midnight. */
 const span = (from: string, to: string) => (minutesOf(to) - minutesOf(from) + 1440) % 1440;
@@ -124,7 +128,7 @@ export function JourneyPlanner({
         {intro}
       <form className="trip glass glass--card" onSubmit={(event) => event.preventDefault()}>
         <div className={`trip__route${swaps ? " is-swapped" : ""}`}>
-          <span className="trip__line" aria-hidden="true">
+          <span className="trip__rail" aria-hidden="true">
             <span className="trip__dot trip__dot--from" />
             <span className="trip__dot trip__dot--to" />
           </span>
@@ -161,41 +165,75 @@ export function JourneyPlanner({
         </div>
 
         <div className="trip__when">
-          <span className="trip__label">Leave at</span>
-          <div className="trip__time">
-            <input type="time" aria-label="Leave at" value={after} onChange={(event) => change(() => setAfter(event.target.value))} />
-            <button
-              type="button"
-              className="trip__now"
-              onClick={() =>
-                change(() => {
-                  const moment = lisbonNow();
-                  setDay(serviceDayOf(moment.date));
-                  setAfter(hhmm(moment.minutes));
-                })
-              }
-            >
-              Now
+          <span className="trip__label" id="leave-at-label">
+            Leave at
+          </span>
+          <div className="trip__clock" role="group" aria-labelledby="leave-at-label">
+            <button type="button" className="trip__step" aria-label="15 minutes earlier" onClick={() => change(() => setAfter(shift(after, -15)))}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 12h12" />
+              </svg>
+            </button>
+            <input
+              key={after}
+              className="trip__time"
+              aria-label="Leave at, 24-hour time"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={5}
+              defaultValue={after}
+              onInput={(event) => {
+                const digits = event.currentTarget.value.replace(/\D/g, "").slice(0, 4);
+                event.currentTarget.value = digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits;
+              }}
+              onBlur={(event) => {
+                const value = event.currentTarget.value;
+                if (isClock(value) && value !== after) change(() => setAfter(value));
+                else event.currentTarget.value = after;
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
+                if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                  event.preventDefault();
+                  change(() => setAfter(shift(after, event.key === "ArrowUp" ? 5 : -5)));
+                }
+              }}
+            />
+            <button type="button" className="trip__step" aria-label="15 minutes later" onClick={() => change(() => setAfter(shift(after, 15)))}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 12h12M12 6v12" />
+              </svg>
             </button>
           </div>
+          <button
+            type="button"
+            className="trip__now"
+            onClick={() =>
+              change(() => {
+                const moment = lisbonNow();
+                setDay(serviceDayOf(moment.date));
+                setAfter(hhmm(moment.minutes));
+              })
+            }
+          >
+            Now
+          </button>
         </div>
+
         <div className="trip__days">
-          <span className="trip__label">Day</span>
           <Segmented
             label="Service day"
-            variant="tiles"
             value={day}
             onChange={(value) => change(() => setDay(value as ServiceDayType))}
             options={DAYS.map((item) => ({
               value: item.value,
               label: item.short,
-              sub: item.sub,
               ariaLabel: `${item.label}${item.value === today ? ", today" : ""}`,
               mark: item.value === today ? "Today" : undefined,
             }))}
           />
         </div>
-        <p className="trip__note">Official Metro Mondego timetables. Sunday timetables run on national public holidays; a change allows at least two minutes.</p>
+        <p className="trip__note">Official Metro Mondego timetables · Sunday times on national holidays · changes allow 2 min</p>
       </form>
       </div>
 
@@ -377,9 +415,12 @@ function JourneyCard({
                   <span className="journey__towards">to {leg.destination}</span>
                 </p>
                 <ol>
-                  {leg.stops.map((stop, k) => {
+                  {leg.stops.map((stop, k, all) => {
                     const end = k === 0 || k === leg.stops.length - 1;
-                    const folded = leg.stops.length > SHORT && !shown.has(leg.tripId) && !end;
+                    // The cascade follows the rows shown: with the middle folded, the last stop is the third row.
+                    const collapsed = leg.stops.length > SHORT && !shown.has(leg.tripId);
+                    const row = collapsed ? (k === 0 ? 0 : k === all.length - 1 ? 2 : 1) : k;
+                    const folded = collapsed && !end;
                     if (folded && k > 1) return null;
                     if (folded) {
                       return (
@@ -391,7 +432,7 @@ function JourneyCard({
                       );
                     }
                     return (
-                      <li key={`${stop.stopId}-${k}`} className={end ? "is-end" : undefined} style={{ "--k": k } as CSSProperties}>
+                      <li key={`${stop.stopId}-${k}`} className={end ? "is-end" : undefined} style={{ "--k": row } as CSSProperties}>
                         <time>{stop.time}</time>
                         <span>{stop.name}</span>
                       </li>

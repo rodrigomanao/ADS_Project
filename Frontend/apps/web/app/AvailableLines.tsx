@@ -206,7 +206,7 @@ export function AvailableLines({ result }: Props) {
                 <span className="network-lines__swatch" aria-hidden="true" />
                 {openLine.designation}
               </h3>
-              <button type="button" className="btn btn--outline" onClick={hide} autoFocus>
+              <button type="button" className="btn btn--outline line-dialog__close" onClick={hide} autoFocus>
                 Close
               </button>
             </header>
