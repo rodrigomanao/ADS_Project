@@ -1023,6 +1023,19 @@ Follow-up prompts (normalized): "npx skills add https://github.com/pbakaus/impec
 
 Follow-up prompt (normalized): "I put .claude in the gitignore. Also, the time is cut: adjust that field; and when I open a card on the right the last stop takes about a second to appear." Effect: the time field is 3.4em wide (it was 4.2ch, too narrow for this face's digits: the "+" covered the end); the stops of an opened journey cascade by the row shown, so with the middle folded the last stop is the third row (its delay fell from about 0.95 s to 0.14 s), and unfolding is capped at about half a second. Ran: web tests (62), lint, typecheck; Playwright: "23:59" fits the field (scroll width equals client width), delays 0.08 s to 0.19 s.
 
+### PR-2026-12-01-04 — Backend images built with the wrapper's Maven; U6 in production recorded
+
+- **Date used:** 2026-12-01
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Docker (image builds); `gh`
+- **Context:** the three backend Dockerfiles, `maven-wrapper.properties` (Maven 3.10.2 since Dependabot PR #87), *Promote to production* run 46552852531, `Team-Plan.md`, 002 `tasks.md`
+
+**Prompt (normalized):** "Now let's do what was left pending: the new Maven version." (The first attempt of 2026-12-01 had been discarded by the student before it was committed.)
+
+**Effect:** The Dockerfiles of `core`, `ticketing` and `notification` build with `maven:3.10.2-eclipse-temurin-21`, the version of their Maven Wrapper (they still used 3.9.11), with a note that Dependabot updates the wrapper but not that line. The promotion of U6 to production (run 46552852531, `90a9552`) is recorded in `Pipeline.md` §11 and in 002 T026 (still partly done: no rollback on a VM to the version before U6). `Team-Plan.md` boxes brought up to date from the recorded evidence: 002 Built, and the two 013 deployment items of @rodrigomanao (promotion with approval gate; post-deployment validation and rollback, exercised on development). Ran: `docker build` of the three backend images.
+
+**Human review and intervention:** The student commits and pushes.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
