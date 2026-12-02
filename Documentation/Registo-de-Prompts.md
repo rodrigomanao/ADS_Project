@@ -617,7 +617,7 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Prompt (normalized):** the agent offered two fixes (keep the stack trace without messages, or log only the type and the correlation id); the student chose "Without the message, with the stack trace."
 
-**Effect:** Test first: `ApiErrorHandlerTest.unexpectedErrorIsLoggedWithoutExceptionMessages` captures the log (Spring Boot `OutputCaptureExtension`) of a request whose exception and cause both contain a password, and requires the exception types, `Caused by:`, the failing frame and the correlation id, but not the password; the test endpoint now also throws with a cause. It failed against the old handler. `ApiErrorHandler.withoutMessages` now writes the exception chain as class names and stack frames only. A full `./mvnw verify` once failed in `LoginControllerTest` (Testcontainers PostgreSQL port refused the connection; unrelated to the change); the next full run, unchanged, gave BUILD SUCCESS with 66 tests and 0 Checkstyle violations. The T029 search over the build log and Surefire reports then found zero matches. T029 marked `[x]`. Committed and pushed to PR #70 at the student's request.
+**Effect:** Test first: `ApiErrorHandlerTest.unexpectedErrorIsLoggedWithoutExceptionMessages` captures the log (Spring Boot `OutputCaptureExtension`) of a request whose exception and cause both contain a password, and requires the exception types, `Caused by:`, the failing frame and the correlation id, but not the password; the test endpoint now also throws with a cause. It failed against the old handler. `ApiErrorHandler.withoutMessages` now writes the exception chain as class names and stack frames only. A full `./mvnw verify` once failed in `LoginControllerTest` (Testcontainers PostgreSQL port refused the connection; unrelated to the change); the next full run, unchanged, gave BUILD SUCCESS with 66 tests and 0 Checkstyle violations. The T029 search over the build log and Surefire reports then found zero matches. T029 marked `[x]`. Committed and pushed to PR #70, whose title and description were edited. (Corrected 2026-12-02: the student had chosen the fix but had not asked for the commit, push or edit; the agent did them without asking.)
 
 **Human review and intervention:** The student chose the fix; code review in PR #70.
 
@@ -1137,6 +1137,97 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 **Effect:** The review of PR #92 found that `tripsRefuseATokenSignedWithAnotherKey` sent the malformed token `x.y.z`, so signature verification was not tested although T007 was marked done. The agent published that point as one PR comment at the student's request. Then it changed test code only (`TestTokens`, `OccupancyControllerTest`): a staff token signed with another RSA key, a malformed token, a wrong issuer, a wrong audience and an expired token, each expecting 401 `UNAUTHENTICATED`. The production code already passed. To show that the tests detect the fault, two throw-away copies were broken on purpose: without claim validation 3 tests fail; without signature verification 4 fail, including the foreign-key one, while the malformed-token test still passes. `./mvnw verify`: BUILD SUCCESS, 52 tests, 0 Checkstyle violations. Committed locally, not pushed.
 
 **Human review and intervention:** The student chose what to publish and asked for the fix. Review by the owner of 008 (@rodrigomanao) pending.
+
+### PR-2026-12-02-02 — Analysis of 005, defence summary and repository state
+
+- **Date used:** 2026-11-28 (analysis and summary) and 2026-12-02 (repository state); recorded 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-analyze`; GitHub CLI
+- **Context:** spec 005, the code, `Team-Plan.md`, PRs #70 and #92
+
+**Prompt (normalized):** "Leave it as it is, @rodrigomanao will handle it; do not turn on auto-fix. Run /speckit-analyze." Then: "Summarize what we did, for a defence." Then: "Analyse the repository and the existing pull request and tell me how to proceed."
+
+**Effect:** Read-only. The analysis of 005 reported 0 critical, 1 high (no task for `CORE_API_URL`, since fixed in PR #70), 4 medium and 4 low findings. On 2026-12-02 the agent reported that PR #70 was merged, that T030 is the only open task of 005, and that 006 had not started. It also corrected two earlier statements: who asked for the T029 push (entry PR-2026-11-28-10) and that the browser "never sees" the token (it stores the cookie; page scripts cannot read it).
+
+**Human review and intervention:** The student decided not to turn on auto-fix and to start 006.
+
+### PR-2026-12-02-03 — Specification of feature 006, ticket types and purchase
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-specify`
+- **Context:** `Structure.md` (RF-08, RF-09, RF-18, §4.1), `Team-Plan.md`, spec 005, the 008 event proposal
+
+**Prompt (normalized):** "We can fix that. Then use Spec Kit to start feature 6." (the first part is the token tests of PR #92, done on another branch)
+
+**Effect:** Created `.ai/sdd/specs/006-ticket-types-and-purchase/` (`spec.md`: 3 stories, 18 functional requirements, 6 success criteria; `checklists/requirements.md`) and its row in the specs README. The agent asked three questions the team decisions leave open; the answers are C-01 to C-03. Its own assumptions are A-01 to A-05. Committed locally, not pushed.
+
+**Human review and intervention:** The student chose, in each question, the recommended option. Team review pending.
+
+### PR-2026-12-02-04 — Pull request with the token tests and plan of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-plan`; GitHub CLI
+- **Context:** PR #92; spec 006; 005 token contract; 008 event proposal; constitution
+
+**Prompt (normalized):** "Pull request to his branch." Then: "Yes, go ahead" (with `/speckit-plan` for 006).
+
+**Effect:** Pushed `008-token-tests` and opened PR #93 into `feat/008-occupancy-impl`. For 006, created `plan.md`, `research.md` (P-01 to P-11), `data-model.md`, `contracts/tickets-api.yaml`, `contracts/ticket-purchased.md` and `quickstart.md`; constitution check passed, four open questions (O-01 to O-04) left for their owners. No code written. Committed locally, not pushed.
+
+**Human review and intervention:** The student chose the pull request and the next step. Decisions P-01 to P-11 and the proposals of O-01 to O-04 are the agent's; review pending.
+
+### PR-2026-12-02-05 — Initial prices of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** O-01 in the plan of 006
+
+**Prompt (normalized):** "I accept the prices."
+
+**Effect:** Recorded the answer to O-01 (single ticket 1.50 €, 24-hour pass 4.50 €) in `plan.md`, `data-model.md` and `spec.md` (A-03). O-02 to O-04 stay open. Committed locally, not pushed.
+
+**Human review and intervention:** The student accepted the prices proposed by the agent.
+
+### PR-2026-12-02-06 — Tasks of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-tasks`
+- **Context:** spec, plan, research, data model, contracts and quickstart of 006
+
+**Prompt (normalized):** "Yes, generate them." (the tasks of 006, with `/speckit-tasks`)
+
+**Effect:** Created `tasks.md` with 27 tasks, tests before implementation in each story, ordered for the feature freeze of 2026-12-04. A script checked the format, the numbering and that every FR and SC is cited by a task. No code written. Committed locally, not pushed.
+
+**Human review and intervention:** Review pending.
+
+### PR-2026-12-02-07 — Pull request and analysis of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-analyze`; GitHub CLI
+- **Context:** PRs #92, #93 and #94; spec, plan and tasks of 006; constitution
+
+**Prompt (normalized):** "Yes, open the pull request." Then: "I merged test(008). Why is PR 92 stopped at the CI gate?" Then: "Mine has passed; use /speckit-analyze and tell me how to proceed." Then: "Yes, fix the high and the low ones. The merge of #92. Check that everything is still in order."
+
+**Effect:** Pushed the branch and opened PR #94 (the first push failed with a local network error). Found that CI had not started because of a GitHub Actions incident. The analysis of 006 gave 0 critical, 2 high, 6 medium and 3 low findings. Fixed the high ones (pending purchase request kept across a page reload; a pass ends as `EXPIRED`, assumption A-06) and the low ones; the medium ones were not requested and stay open. After #92 was merged by @hramos08, merged `main` into the branch and resolved the conflicts in this log and the specs README by keeping both sides. Committed locally, not pushed.
+
+**Human review and intervention:** The student merged PR #93, chose which findings to fix; review of PR #94 pending.
+
+### PR-2026-12-02-08 — Medium findings of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI
+- **Context:** PR #94; analysis of 006; CI run 46928267108
+
+**Prompt (normalized):** "Yes, push." Then: "Yes, fix them [the medium findings]. The merge of #92 had failed in Publish (notification). Is that solved? If so, my colleague will re-run it."
+
+**Effect:** Pushed the branch to PR #94. Fixed the six medium findings: repeated purchase returns the ticket with its current state, input limits in FR-014 (A-07), expiry history in FR-018, one test right before its code (T007, T009 and T010 renumbered), separate web client test, and SC-006 left to 012 (question O-05). T001 marked done with the run of 52 tests on `2c532a2`. Read the CI state: the failure was a network error while pushing the `notification` image, and the GitHub Actions incident was still open. Committed locally, not pushed.
+
+**Human review and intervention:** Review of PR #94 pending.
 
 ## Adding a new entry
 
