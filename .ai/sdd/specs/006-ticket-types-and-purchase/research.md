@@ -20,8 +20,9 @@ Decisions local to this plan, proposed by the agent on 2026-12-02 for the team r
 
 - **Decision**: the client sends `purchaseRequestId` (UUID) in the body, as Q-02 does for validations. Unique
   constraint on (`account_id`, `purchase_request_id`) of the ticket. Order, in one transaction: (1) look for the
-  ticket of that key: same type and price → return it, otherwise refuse; (2) read the type with a shared lock and
-  check sale status and price; (3) insert the ticket with `ON CONFLICT DO NOTHING`; (4) if nothing was inserted,
+  ticket of that key: same type and price → return it, otherwise refuse; (2) read the type with a shared lock, look
+  for the ticket again (the first request and a staff change may have been confirmed while waiting for the lock), and
+  then check sale status and price; (3) insert the ticket with `ON CONFLICT DO NOTHING`; (4) if nothing was inserted,
   a concurrent request won: go back to (1); (5) otherwise write the state change and the event.
 - **Rationale**: the database guarantees one ticket under concurrency, and a repetition succeeds even if the
   price or sale status changed meanwhile (spec edge case). One purchase creates one ticket (A-05), so no separate
