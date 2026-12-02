@@ -12,6 +12,12 @@ public enum ErrorCode {
     LINE_NOT_FOUND(HttpStatus.NOT_FOUND, "The requested line does not exist."),
     DIRECTION_NOT_FOUND(HttpStatus.NOT_FOUND, "The requested direction does not belong to this line."),
     INVALID_SERVICE_DAY_TYPE(HttpStatus.BAD_REQUEST, "The requested service-day category is not supported."),
+    EFFECTIVE_DATE_NOT_FUTURE(HttpStatus.BAD_REQUEST,
+            "A timetable change must start on a later service day; same-day changes are disruptions."),
+    INVALID_TIMETABLE(HttpStatus.BAD_REQUEST,
+            "Each trip must list stops of this direction in order, with times that do not go backwards."),
+    TIMETABLE_VERSION_EXISTS(HttpStatus.CONFLICT, "A timetable version already starts on this date."),
+    INVALID_STOP_SEQUENCE(HttpStatus.BAD_REQUEST, "The stop sequence names a stop that does not exist."),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error. Please try again later.");
 
