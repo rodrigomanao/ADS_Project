@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { callCoreAsUser, isNextRedirect } from "../../lib/session";
 import PageIntro from "../ui/PageIntro";
 import ProfileForm from "./ProfileForm";
@@ -35,6 +36,11 @@ export default async function AccountPage() {
           </p>
         )}
       </section>
+      <p className="account-links">
+        <Link href="/account/tickets" className="btn btn--outline">
+          My tickets
+        </Link>
+      </p>
     </>
   );
 }

@@ -1281,6 +1281,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** The student merged PR #94. Review of PR #95 pending.
 
+### PR-2026-12-02-13 — Passenger pages of feature 006 (T012 to T014, T016, T018)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow; built-in browser; Docker 28.4.0
+- **Context:** tasks, contracts and research of 006; branch `006-web-passenger`, from `006-implement-backend`
+
+**Prompt (normalized):** "Yes, go ahead." (passenger pages)
+
+**Effect:** Tests first: `tickets-api.test.ts` (30), `tickets.test.tsx` (15) and `my-tickets.test.tsx` (10), all seen failing. Added `lib/tickets-api.ts`, `/tickets`, `/account/tickets` and their links. Lint, typecheck, 132 tests and build pass. The agent tried the pages in the built-in browser on a local stack with throw-away accounts and keys: a purchase whose answer was lost and then finished after a reload gave one ticket and one event; buying worked with `core` stopped. The logs had no password, key or token. The trial found a defect of 005, already on `main`: in the container, `/api/session/expired` redirects to `http://0.0.0.0:3000`, because it builds an absolute address; not fixed. The stack, its volumes and the keys were removed. Committed locally, not pushed.
+
+**Human review and intervention:** Review pending; the student decides on the 005 defect.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
