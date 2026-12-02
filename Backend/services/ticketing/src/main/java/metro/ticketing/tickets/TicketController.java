@@ -3,12 +3,14 @@ package metro.ticketing.tickets;
 import jakarta.validation.Valid;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,10 +35,12 @@ public class TicketController {
     }
 
     private final PurchaseService purchases;
+    private final TicketRepository tickets;
     private final Clock clock;
 
-    public TicketController(PurchaseService purchases, Clock clock) {
+    public TicketController(PurchaseService purchases, TicketRepository tickets, Clock clock) {
         this.purchases = purchases;
+        this.tickets = tickets;
         this.clock = clock;
     }
 
@@ -48,5 +52,15 @@ public class TicketController {
         PurchaseService.Result result = purchases.buy(UUID.fromString(token.getSubject()), request);
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
                 .body(TicketResponse.of(result.ticket(), clock.instant()));
+    }
+
+    /** All tickets of the caller, newest first, with their current state (FR-009 to FR-011). */
+    @GetMapping
+    @PreAuthorize("hasRole('PASSENGER')")
+    public List<TicketResponse> own(@AuthenticationPrincipal Jwt token) {
+        Instant now = clock.instant();
+        return tickets.ofAccount(UUID.fromString(token.getSubject())).stream()
+                .map(ticket -> TicketResponse.of(ticket, now))
+                .toList();
     }
 }

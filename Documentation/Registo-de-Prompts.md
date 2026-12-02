@@ -1253,7 +1253,20 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Effect:** Each test was written right before its code and seen failing. Added the public list of types on sale, the purchase (one ticket per account and request key, ticket, state change and `TicketPurchased` in one transaction) and `POST /api/v1/tickets`. The controller test found that a price of 150.9 was cut to 150; the service now refuses decimals where an integer is expected. Two runs failed while starting, with `Connection reset` from the local PostgreSQL container; the same code passed when run again. `./mvnw verify`: BUILD SUCCESS, 121 tests, 0 Checkstyle violations. Not tried on a running stack. Committed locally, not pushed.
 
-**Human review and intervention:** The student approved phase 2 before this one. Review of this phase pending.
+**Human review and intervention:** The student approved phase 2 before this one, and then this one.
+
+### PR-2026-12-02-11 — Own tickets of feature 006 (T015, T017) and commit authorship
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow; JDK 21, Docker 28.4.0; GitHub CLI
+- **Context:** tasks and contracts of 006; branch `006-implement-backend`; PRs #92 and #94
+
+**Prompt (normalized):** "Yes, approved, continue. From now on can you leave me as contributor in the commits? Before that, PR #94 is for some reason inside #92. Can that be solved?"
+
+**Effect:** Found that #94 is not part of #92 (different commits and branches): GitHub shows a cross-reference because the text of #94 mentions #92. Found that the student's commits are not linked to the GitHub account, because of the email in the git configuration; from this commit on, the agent commits with the account's noreply address. Test first: `OwnTicketsTest`, then `GET /api/v1/tickets`. One `verify` was stopped after 10 minutes: answers from the local PostgreSQL container were lost (no session was blocked in the database, and a test of 008 was affected too), with little free memory on the machine. Run again on the same code: BUILD SUCCESS, 132 tests, 0 Checkstyle violations. Committed locally, not pushed.
+
+**Human review and intervention:** The student approved the previous phase. Review of this one pending.
 
 ## Adding a new entry
 

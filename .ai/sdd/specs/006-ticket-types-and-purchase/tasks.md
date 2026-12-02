@@ -49,9 +49,9 @@ tasks: one that does not compile stops every test of `ticketing`.
 **Goal**: a passenger sees all and only their own tickets, with the right state.
 **Independent test**: buy with two accounts; each sees only its own.
 
-- [ ] T015 [P] [US2] Write `TT/tickets/OwnTicketsTest.java` (PostgreSQL, clock under test): newest first; two accounts; empty list; single ticket `ACTIVE` just before and `EXPIRED` at 30 days, still listed later; pass with no expiry `ACTIVE` after a year; pass with a past `expires_at` (set directly in the test) `EXPIRED`; `USED` wins over expiry; no token → 401, staff → 403 — seen failing before T017. [FR-006; FR-009 to FR-011; FR-018; SC-002]
+- [x] T015 [P] [US2] Write `TT/tickets/OwnTicketsTest.java` (PostgreSQL, clock under test): newest first; two accounts; empty list; single ticket `ACTIVE` just before and `EXPIRED` at 30 days, still listed later; pass with no expiry `ACTIVE` after a year; pass with a past `expires_at` (set directly in the test) `EXPIRED`; `USED` wins over expiry; no token → 401, staff → 403 — seen failing before T017. [FR-006; FR-009 to FR-011; FR-018; SC-002] **Done 2026-12-02**: `OwnTicketsTest`, 11 tests, 10 seen failing first (405; the visitor case already answered 401).
 - [ ] T016 [P] [US2] Write `W/tests/my-tickets.test.tsx`: every field of FR-010; no expiry shown for an unused pass; empty list leads to `/tickets`; unavailable message; 401 → expired-session route — seen failing before T018. [FR-009; FR-010; FR-017]
-- [ ] T017 [US2] Implement `GET /api/v1/tickets` in `T/tickets/TicketController.java` and the computed state in `T/tickets/Ticket.java` — T015 passes. Depends on T011. [FR-009 to FR-011; P-06; P-11]
+- [x] T017 [US2] Implement `GET /api/v1/tickets` in `T/tickets/TicketController.java` and the computed state in `T/tickets/Ticket.java` — T015 passes. Depends on T011. [FR-009 to FR-011; P-06; P-11] **Done 2026-12-02**: T015 passes. The computed state came with T009. `./mvnw verify`: BUILD SUCCESS, 132 tests, 0 Checkstyle violations. Not yet tried on a running stack.
 - [ ] T018 [US2] Create `W/app/account/tickets/page.tsx`, linked from `W/app/account/page.tsx` and from a confirmed purchase — T016 passes. Depends on T013; contract of T017. [FR-009; FR-010]
 
 ## Phase 5 — US3: Staff maintain ticket types (P2)

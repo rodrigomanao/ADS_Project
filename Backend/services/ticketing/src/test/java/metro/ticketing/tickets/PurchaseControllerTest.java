@@ -58,6 +58,9 @@ class PurchaseControllerTest {
     private PurchaseService purchases;
 
     @MockitoBean
+    private TicketRepository tickets;
+
+    @MockitoBean
     private Clock clock;
 
     @BeforeEach

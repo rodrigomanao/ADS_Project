@@ -6,6 +6,7 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -31,6 +32,17 @@ public class TicketRepository {
                 .param("accountId", accountId)
                 .param("requestId", purchaseRequestId)
                 .query(TicketRepository::ticket).optional();
+    }
+
+    /** All tickets of an account, newest first (FR-009, FR-010). */
+    public List<Ticket> ofAccount(UUID accountId) {
+        return jdbc.sql("""
+                        SELECT id, account_id, purchase_request_id, type_code, type_name, conditions,
+                            price_paid_cents, status, purchased_at, expires_at
+                        FROM ticket WHERE account_id = :accountId ORDER BY purchased_at DESC, id
+                        """)
+                .param("accountId", accountId)
+                .query(TicketRepository::ticket).list();
     }
 
     /** Stores a new active ticket and its first state change; false when the request already has a ticket. */
