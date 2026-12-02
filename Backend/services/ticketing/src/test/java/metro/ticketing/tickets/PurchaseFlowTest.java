@@ -269,8 +269,9 @@ class PurchaseFlowTest {
     }
 
     private int eventsOf(Ticket ticket) {
-        return jdbc.sql("SELECT count(*) FROM outbox_event WHERE routing_key = 'ticket.purchased.v1' "
-                        + "AND payload -> 'data' ->> 'ticketId' = :id").param("id", ticket.id().toString())
+        return jdbc.sql("SELECT count(*) FROM outbox_event WHERE routing_key = :route "
+                        + "AND payload -> 'data' ->> 'ticketId' = :id")
+                .param("route", EventsConfig.TICKET_PURCHASED).param("id", ticket.id().toString())
                 .query(Integer.class).single();
     }
 

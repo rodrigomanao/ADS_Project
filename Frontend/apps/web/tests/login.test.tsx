@@ -170,11 +170,10 @@ describe("Sign-in and session", () => {
     expect(new Headers(init.headers).get("Authorization")).toBe(`Bearer ${cookieToken}`);
     expect(redirect).toHaveBeenCalledWith("/api/session/expired");
 
-    const response = await expired(new NextRequest("http://localhost:3000/api/session/expired"));
+    const response = await expired();
     expect(response.status).toBe(307);
-    expect(new URL(response.headers.get("Location") ?? "").pathname + new URL(response.headers.get("Location") ?? "").search).toBe(
-      "/login?expired=1",
-    );
+    // Relative on purpose: in the container the server sees itself as http://0.0.0.0:3000, which no browser opens.
+    expect(response.headers.get("Location")).toBe("/login?expired=1");
     expect(sessionCookie(response)).toMatch(/metro_session=;/);
 
     render(await LoginPage({ searchParams: Promise.resolve({ expired: "1" }) }));

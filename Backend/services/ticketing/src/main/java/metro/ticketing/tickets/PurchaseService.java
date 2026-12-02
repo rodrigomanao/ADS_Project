@@ -52,6 +52,12 @@ public class PurchaseService {
         }
 
         TicketType type = types.lockForPurchase(code);
+        // While this call waited for the lock, the first request may have been confirmed and then the price or the
+        // sale status changed; the ticket is looked for again before they are judged.
+        earlier = earlier(accountId, code, request);
+        if (earlier.isPresent()) {
+            return new Result(earlier.get(), false);
+        }
         if (!type.onSale()) {
             throw new ApiException(ErrorCode.TICKET_TYPE_NOT_ON_SALE);
         }

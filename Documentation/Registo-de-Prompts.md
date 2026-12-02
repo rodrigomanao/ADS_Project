@@ -222,7 +222,6 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** D-01 is still open in spec 001, so the prompt makes the agent stop and ask before the web page.
 
-
 ### PR-2026-11-13-01 — Decide the dev machine and implement the deploy (US3)
 
 - **Date used:** 2026-11-13
@@ -1294,6 +1293,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** Review pending; the student decides on the 005 defect.
 
+### PR-2026-12-02-14 — Fix the redirect of an expired session (005)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0
+- **Context:** defect found while trying the pages of 006 in a browser; `app/api/session/expired/route.ts` (005 T021)
+
+**Prompt (normalized):** "Yes, fix it." (the redirect of the expired session)
+
+**Effect:** The route, written by the agent in T021, built an absolute address from the request; in the container that is `http://0.0.0.0:3000/login?expired=1`. It now answers the relative address `/login?expired=1`. The test of T020 accepted any host; it now requires the relative address, and was seen failing with the old code for a request to `0.0.0.0`. Lint, typecheck, 77 tests and build pass. In a container built from this branch, an invalid cookie leads from `/account` to `/login?expired=1` with "Please sign in again". Not tried on the virtual machines. Branch `005-fix-expired-redirect`, committed locally, not pushed.
+
+**Human review and intervention:** The student asked for the fix. Review pending.
+
 ### PR-2026-12-02-15 — Staff ticket types of feature 006 (T019 to T022)
 
 - **Date used:** 2026-12-02
@@ -1319,6 +1331,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 **Effect:** Ran quickstart scenarios 1 to 4 and 6 to 8 with a script, through the gateway, on a throw-away local stack of seven containers (removed afterwards); all checks passed. Wrote `validation.md`, updated the `ticketing` README and marked T023 to T025. Reported that CI of PR #95 failed only in "Secret scan", on the text `routing_key = 'ticket.purchased.v1'` of a test (false positive); the two ways out were put to the student, and nothing was changed. Committed locally, not pushed.
 
 **Human review and intervention:** The student asked for the validation and has not chosen yet how to solve the secret scan.
+
+### PR-2026-12-02-17 — Review of PR #95: retry race and secret scan
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker 28.4.0; gitleaks 8.24.3 in Docker; GitHub CLI
+- **Context:** review of PR #95 by @MikeCelos; CI run 46937577580
+
+**Prompt (normalized):** "Minimal exception." (chosen between an exception in `.gitleaks.toml` and rewriting the commit; the agent had proposed to fix the review finding in the same push)
+
+**Effect:** The review found a defect of the agent's design (P-03): a retry that missed the ticket and then locked the type after the first purchase and a staff change answered `PRICE_CHANGED` or `TICKET_TYPE_NOT_ON_SALE` instead of the first ticket. `PurchaseRetryRaceTest` reproduced both answers first; the ticket is now looked for again after the lock. `./mvnw verify`: BUILD SUCCESS, 134 tests, 0 Checkstyle violations. `.gitleaks.toml` gains an exception on `generic-api-key` for commit `8459f38` and `PurchaseFlowTest.java` only; in a throw-away clone, the range of the pull request gives 1 finding without it and 0 with it, and random keys in the same file, in another file and a private key are still found. Committed locally; the student is asked before the push.
+
+**Human review and intervention:** @MikeCelos found the defect. The student chose the exception; @rodrigomanao should review it.
 
 ## Adding a new entry
 
