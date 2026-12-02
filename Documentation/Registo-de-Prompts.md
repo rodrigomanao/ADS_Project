@@ -1345,6 +1345,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** @MikeCelos found the defect. The student chose the exception; @rodrigomanao should review it.
 
+### PR-2026-12-02-18 — Finish feature 006 locally
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker 28.4.0; GitHub CLI
+- **Context:** branches `006-implement-backend` and `006-staff-types`; PR #95
+
+**Prompt (normalized):** "Yes, push." Then: "No need to reply; let us finish the feature, and then let me test the site locally."
+
+**Effect:** Merged `main` into the branch of PR #95 and pushed it; no reply was posted. Merged the fixes into `006-staff-types` (which holds the pages too): 157 tests in `ticketing`, 144 in `web`, lint, typecheck and build pass; the 27 scenario checks passed again and the expired session works through the gateway. Updated `validation.md`. Left a throw-away local stack running for the student. T002, T026 and T027 stay open. Committed locally, not pushed.
+
+**Human review and intervention:** The student tests the site locally; result pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
