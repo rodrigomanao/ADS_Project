@@ -1,4 +1,6 @@
 import { getLineTimetable, getLines, isServiceDayType } from "../../../../lib/core-api";
+import { getDisruptionEffects } from "../../../../lib/disruptions-api";
+import { lisbonNow, serviceDayOf } from "../../../../lib/service-day";
 import { LineTimetableView } from "../../../LineTimetableView";
 
 export const dynamic = "force-dynamic";
@@ -10,11 +12,15 @@ type Props = {
 
 export default async function LineTimetablePage({ params, searchParams }: Props) {
   const [{ lineId }, selection] = await Promise.all([params, searchParams]);
-  const [linesResult, timetableResult] = await Promise.all([
+  // Disruptions apply to today's service only, and the timetable is of a category (004 A-06).
+  const today = lisbonNow().date;
+  const ofToday = Boolean(selection.directionId) && selection.serviceDayType === serviceDayOf(today);
+  const [linesResult, timetableResult, effects] = await Promise.all([
     getLines(),
     selection.directionId && isServiceDayType(selection.serviceDayType)
       ? getLineTimetable(lineId, selection.directionId, selection.serviceDayType)
       : Promise.resolve(null),
+    ofToday ? getDisruptionEffects(today) : Promise.resolve(undefined),
   ]);
 
   if (linesResult.kind !== "success") {
@@ -44,6 +50,7 @@ export default async function LineTimetablePage({ params, searchParams }: Props)
       directionId={selection.directionId}
       serviceDayType={selection.serviceDayType}
       result={result}
+      effects={effects}
     />
   );
 }

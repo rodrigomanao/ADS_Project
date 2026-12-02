@@ -2,10 +2,12 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { ServiceDayType } from "../../lib/core-api";
+import { delayAt } from "../../lib/disruption-effects";
 import type { Journey } from "../../lib/journeys";
 import { lisbonNow, serviceDayOf } from "../../lib/service-day";
 import type { JourneysAnswer } from "../api/journeys/route";
 import { waitText } from "../StationDepartures";
+import { Cancelled, ExpectedTime, NotServed, Notices, ServiceChangesUnknown } from "../ui/DisruptionMarks";
 import { OccupancyTag } from "../ui/OccupancyTag";
 import { Segmented } from "../ui/Segmented";
 
@@ -285,6 +287,7 @@ export function JourneyPlanner({
                 {dayLabel} · from {after}
               </p>
             </header>
+            {current && load.kind === "ready" && load.answer.changesUnknown && <ServiceChangesUnknown />}
             {!journeys ? (
               <ol className="journeys" aria-busy="true" aria-label="Looking for trips">
                 {[0, 1, 2].map((n) => (
@@ -366,7 +369,15 @@ function JourneyCard({
       ? [ride, { kind: "wait" as const, leg, minutes: Math.max(1, span(leg.stops[leg.stops.length - 1].time, next.stops[0].time)) }]
       : [ride];
   });
-  const soon = wait !== null && wait >= 0 && wait <= 15;
+  const [first, last] = [journey.legs[0], journey.legs[journey.legs.length - 1]];
+  const [start, end] = [first.stops[0], last.stops[last.stops.length - 1]];
+  const cancelled = journey.legs.find((leg) => leg.marks?.cancelled);
+  const ends = journey.legs.flatMap((leg) => [leg.stops[0], leg.stops[leg.stops.length - 1]].map((stop) => ({ leg, stop })));
+  const missed = ends.find(({ leg, stop }) => leg.marks?.notServedStopIds.includes(stop.stopId));
+  // A wait is to the expected time; there is none for a bus that does not come.
+  const boards = !first.marks?.cancelled && !first.marks?.notServedStopIds.includes(start.stopId);
+  const left = wait === null || !boards ? null : wait + (delayAt(first.marks, start.stopId) ?? 0);
+  const soon = left !== null && left >= 0 && left <= 15;
   // Long legs show their first and last stops; the stops between open on demand.
   const [shown, setShown] = useState<Set<string>>(() => new Set());
   const SHORT = 5;
@@ -375,7 +386,10 @@ function JourneyCard({
     <li className={`journey${open ? " is-open" : ""}`} style={{ "--n": n } as CSSProperties}>
       <button type="button" className="journey__summary" aria-expanded={open} onClick={onToggle}>
         <span className="journey__top">
-          <time className="journey__time">{journey.departure}</time>
+          <span className="journey__time">
+            <time>{journey.departure}</time>
+            <ExpectedTime marks={first.marks} stopId={start.stopId} time={journey.departure} />
+          </span>
           <span className="journey__bar" aria-hidden="true">
             {parts.map((part, i) => (
               <span
@@ -385,7 +399,10 @@ function JourneyCard({
               />
             ))}
           </span>
-          <time className="journey__time">{journey.arrival}</time>
+          <span className="journey__time">
+            <time>{journey.arrival}</time>
+            <ExpectedTime marks={last.marks} stopId={end.stopId} time={journey.arrival} />
+          </span>
         </span>
         <span className="journey__bottom">
           <span className="journey__how">
@@ -399,7 +416,8 @@ function JourneyCard({
             <span className="journey__dot" aria-hidden="true">
               ·
             </span>
-            {duration(journey.minutes)}
+            {duration(journey.minutes)}{" "}
+            <Cancelled marks={cancelled?.marks} /> {missed && <NotServed marks={missed.leg.marks} stopId={missed.stop.stopId} />}
             {journey.legs[0].level && (
               <>
                 <span className="journey__dot" aria-hidden="true">
@@ -409,7 +427,7 @@ function JourneyCard({
               </>
             )}
           </span>
-          {wait !== null && wait >= 0 && <span className={`journey__wait${soon ? " is-soon" : ""}`}>{waitText(wait)}</span>}
+          {left !== null && left >= 0 && <span className={`journey__wait${soon ? " is-soon" : ""}`}>{waitText(left)}</span>}
         </span>
       </button>
       <div className="journey__detail" aria-hidden={!open}>
@@ -422,15 +440,18 @@ function JourneyCard({
                   <span className="journey__line-tip" aria-hidden="true" />
                   {leg.designation}
                   <span className="journey__towards">to {leg.destination}</span>
-                  <OccupancyTag level={leg.level} />
+                  <OccupancyTag level={leg.level} /> <Cancelled marks={leg.marks} />
                 </p>
+                <Notices notices={leg.marks?.notices} />
                 <ol>
                   {leg.stops.map((stop, k, all) => {
-                    const end = k === 0 || k === leg.stops.length - 1;
+                    const isEnd = k === 0 || k === leg.stops.length - 1;
                     // The cascade follows the rows shown: with the middle folded, the last stop is the third row.
-                    const collapsed = leg.stops.length > SHORT && !shown.has(leg.tripId);
+                    // A leg with a stop not served is shown whole, so that its mark is not hidden.
+                    const marked = all.some((item) => leg.marks?.notServedStopIds.includes(item.stopId));
+                    const collapsed = leg.stops.length > SHORT && !marked && !shown.has(leg.tripId);
                     const row = collapsed ? (k === 0 ? 0 : k === all.length - 1 ? 2 : 1) : k;
-                    const folded = collapsed && !end;
+                    const folded = collapsed && !isEnd;
                     if (folded && k > 1) return null;
                     if (folded) {
                       return (
@@ -442,9 +463,12 @@ function JourneyCard({
                       );
                     }
                     return (
-                      <li key={`${stop.stopId}-${k}`} className={end ? "is-end" : undefined} style={{ "--k": row } as CSSProperties}>
+                      <li key={`${stop.stopId}-${k}`} className={isEnd ? "is-end" : undefined} style={{ "--k": row } as CSSProperties}>
                         <time>{stop.time}</time>
-                        <span>{stop.name}</span>
+                        <span>
+                          {stop.name} <ExpectedTime marks={leg.marks} stopId={stop.stopId} time={stop.time} />{" "}
+                          <NotServed marks={leg.marks} stopId={stop.stopId} />
+                        </span>
                       </li>
                     );
                   })}

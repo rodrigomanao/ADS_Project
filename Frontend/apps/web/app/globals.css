@@ -3131,3 +3131,158 @@ a:not(.btn, .brand):hover {
     transform: none;
   }
 }
+
+/* ---------- Staff disruptions (feature 004) ---------- */
+
+.input--plain {
+  padding-left: 16px;
+}
+
+.disruptions {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.disruptions__panel {
+  padding: 24px;
+}
+
+.disruptions__panel h2 {
+  margin: 0 0 18px;
+}
+
+.disruption-form__period {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.disruption-form__stops {
+  max-height: 260px;
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.disruption-form__stops legend {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.disruption-form__stops label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.disruptions__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.disruption {
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+
+.disruption:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.disruption__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.disruption__head h3,
+.disruption p {
+  margin: 0;
+}
+
+.disruption p {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.disruption__target {
+  font-weight: 800;
+}
+
+.disruption__notice {
+  white-space: pre-line;
+}
+
+.disruption__record {
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+}
+
+.disruption__close .btn {
+  margin-top: 10px;
+}
+
+@media (max-width: 900px) {
+  .disruptions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Marks for passengers: words first, colour only supports them. */
+.mark {
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.mark--delay {
+  color: var(--ink);
+}
+
+.mark--off {
+  color: var(--danger);
+}
+
+.mark-notices {
+  margin: 4px 0 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.mark-notices li {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.mark-unknown {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.departures__to .mark,
+.departures__to .mark-notices,
+.departures__when .mark {
+  display: block;
+}
+
+.journey__time .mark {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.journey__leg li > .mark-notices {
+  flex-basis: 100%;
+}

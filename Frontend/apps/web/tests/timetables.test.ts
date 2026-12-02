@@ -1,6 +1,6 @@
 // Feature 003 (RF-03, RF-04): next departures at a stop at the local time of Portugal, the service day that
 // applies on a date, and journeys between two stops (direct or with one change).
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TimetableData } from "../lib/core-api";
 import { getLineTimetable, getLines } from "../lib/core-api";
 import { nextDepartures, type LineTimetable } from "../lib/departures";
@@ -8,6 +8,8 @@ import { isPublicHoliday, lisbonNow, previousDate, serviceDayOf } from "../lib/s
 import { MIN_CHANGE, planJourneys } from "../lib/journeys";
 import { clearTimetableCache } from "../lib/timetable-cache";
 import { getOccupancyLevels } from "../lib/ticketing-api";
+import { getDisruptionEffects } from "../lib/disruptions-api";
+import type { Effects, TripEffect } from "../lib/disruption-effects";
 
 vi.mock("../lib/core-api", async (original) => ({
   ...(await original<typeof import("../lib/core-api")>()),
@@ -31,6 +33,18 @@ vi.mock("../lib/ticketing-api", async (original) => ({
   ...(await original<typeof import("../lib/ticketing-api")>()),
   getOccupancyLevels: vi.fn(async () => null),
 }));
+
+// Feature 004: by default nothing is disrupted.
+vi.mock("../lib/disruptions-api", () => ({ getDisruptionEffects: vi.fn() }));
+const effectsOf = (serviceDate: string, ...trips: Partial<TripEffect>[]): Effects => ({
+  serviceDate,
+  disruptions: [{ disruptionId: "d", type: "DELAY", periodStart: "2026-11-30T00:00:00Z", periodEnd: "2026-12-01T00:00:00Z", notice: "Slow." }],
+  trips: trips.map((trip) => ({ tripId: "", cancelled: false, delayMinutes: null, notServedStopIds: [], disruptionIds: ["d"], ...trip })),
+  stops: [],
+});
+beforeEach(() => {
+  vi.mocked(getDisruptionEffects).mockReset().mockImplementation(async (date) => effectsOf(date));
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -56,6 +70,46 @@ describe("service day at the local time of Portugal", () => {
     expect(isPublicHoliday("2027-03-26")).toBe(true);
     expect(isPublicHoliday("2027-05-27")).toBe(true);
     expect(isPublicHoliday("2027-03-25")).toBe(false);
+  });
+
+  // The same list as ServiceDayCalendarTest in core (004, plan P-03): the rule exists twice and must not diverge.
+  it.each([
+    ["2026-01-01", "SUNDAY_OR_HOLIDAY"],
+    ["2026-04-03", "SUNDAY_OR_HOLIDAY"],
+    ["2026-04-05", "SUNDAY_OR_HOLIDAY"],
+    ["2026-04-25", "SUNDAY_OR_HOLIDAY"],
+    ["2026-05-01", "SUNDAY_OR_HOLIDAY"],
+    ["2026-06-04", "SUNDAY_OR_HOLIDAY"],
+    ["2026-06-10", "SUNDAY_OR_HOLIDAY"],
+    ["2026-08-15", "SUNDAY_OR_HOLIDAY"],
+    ["2026-10-05", "SUNDAY_OR_HOLIDAY"],
+    ["2026-11-01", "SUNDAY_OR_HOLIDAY"],
+    ["2026-11-30", "WEEKDAY"],
+    ["2026-12-01", "SUNDAY_OR_HOLIDAY"],
+    ["2026-12-02", "WEEKDAY"],
+    ["2026-12-04", "WEEKDAY"],
+    ["2026-12-05", "SATURDAY"],
+    ["2026-12-06", "SUNDAY_OR_HOLIDAY"],
+    ["2026-12-08", "SUNDAY_OR_HOLIDAY"],
+    ["2026-12-25", "SUNDAY_OR_HOLIDAY"],
+    ["2027-01-01", "SUNDAY_OR_HOLIDAY"],
+    ["2027-03-25", "WEEKDAY"],
+    ["2027-03-26", "SUNDAY_OR_HOLIDAY"],
+    ["2027-03-27", "SATURDAY"],
+    ["2027-03-28", "SUNDAY_OR_HOLIDAY"],
+    ["2027-04-25", "SUNDAY_OR_HOLIDAY"],
+    ["2027-05-01", "SUNDAY_OR_HOLIDAY"],
+    ["2027-05-27", "SUNDAY_OR_HOLIDAY"],
+    ["2027-05-28", "WEEKDAY"],
+    ["2027-06-10", "SUNDAY_OR_HOLIDAY"],
+    ["2027-08-15", "SUNDAY_OR_HOLIDAY"],
+    ["2027-10-05", "SUNDAY_OR_HOLIDAY"],
+    ["2027-11-01", "SUNDAY_OR_HOLIDAY"],
+    ["2027-12-01", "SUNDAY_OR_HOLIDAY"],
+    ["2027-12-08", "SUNDAY_OR_HOLIDAY"],
+    ["2027-12-25", "SUNDAY_OR_HOLIDAY"],
+  ])("agrees with core on %s", (date, expected) => {
+    expect(serviceDayOf(date)).toBe(expected);
   });
 });
 
@@ -260,5 +314,164 @@ describe("occupancy levels for passengers (feature 008)", () => {
     vi.mocked(getOccupancyLevels).mockClear();
     await GET(new Request("http://localhost/api/journeys?from=cb&to=se&day=SATURDAY&after=08:00"));
     expect(vi.mocked(getOccupancyLevels)).not.toHaveBeenCalled();
+  });
+});
+
+describe("disruptions in the next departures (feature 004, T026)", () => {
+  const trip = (tripId: string, time: string, dayOffset = 0) => ({
+    tripId,
+    stops: [stop("cb", "Coimbra-B", time, dayOffset), stop("se", "Serpins", "09:59", dayOffset)],
+  });
+  const board = [timetable([trip("a", "08:00"), trip("b", "08:10"), trip("c", "08:20"), trip("d", "08:30"), trip("e", "08:40")])];
+  const at = (time: string) => ({ date: "2026-11-30", minutes: Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) });
+  const listed = (now: string, ...trips: Partial<TripEffect>[]) =>
+    nextDepartures("cb", at(now), board, [], 3, { today: effectsOf("2026-11-30", ...trips), yesterday: null });
+
+  it("keeps a delayed departure until its expected time, in that order", () => {
+    const late = { tripId: "a", delayMinutes: 25 };
+    expect(listed("08:05", late).map((item) => [item.tripId, item.time, item.inMinutes])).toEqual([
+      ["b", "08:10", 5],
+      ["c", "08:20", 15],
+      ["a", "08:00", 20],
+    ]);
+    expect(listed("08:25", late)[0]).toMatchObject({ tripId: "a", inMinutes: 0, marks: { delayMinutes: 25, notices: ["Slow."] } });
+    expect(listed("08:26", late).map((item) => item.tripId)).toEqual(["d", "e"]);
+  });
+
+  it("keeps a cancelled or not served one until its scheduled time only", () => {
+    for (const off of [{ tripId: "a", cancelled: true }, { tripId: "a", delayMinutes: 30, notServedStopIds: ["cb"] }]) {
+      expect(listed("08:00", off)[0]).toMatchObject({ tripId: "a", inMinutes: 0 });
+      expect(listed("08:01", off)[0].tripId).toBe("b");
+    }
+  });
+
+  it("is not changed by another stop of the trip that is not served", () => {
+    expect(listed("08:00", { tripId: "a", delayMinutes: 5, notServedStopIds: ["se"] })[0]).toMatchObject({ tripId: "a", inMinutes: 5 });
+  });
+
+  it("lists three not cancelled and the cancelled ones among them, not after", () => {
+    expect(listed("07:55", { tripId: "a", cancelled: true }, { tripId: "c", cancelled: true }).map((item) => item.tripId)).toEqual(["a", "b", "c", "d", "e"]);
+    expect(listed("07:55", { tripId: "d", cancelled: true }).map((item) => item.tripId)).toEqual(["a", "b", "c"]);
+    expect(listed("08:15", ...["c", "d", "e"].map((tripId) => ({ tripId, cancelled: true }))).map((item) => item.tripId)).toEqual(["c", "d", "e"]);
+  });
+
+  it("marks yesterday's trips with yesterday's effects only, past midnight", () => {
+    const night = [timetable([{ tripId: "n", stops: [stop("cb", "Coimbra-B", "23:58"), stop("se", "Serpins", "00:40", 1)] }])];
+    const now = { date: "2026-12-01", minutes: 5 };
+    const late = effectsOf("2026-11-30", { tripId: "n", delayMinutes: 10 });
+    expect(nextDepartures("cb", now, [], night, 3, { today: null, yesterday: late })).toMatchObject([
+      { tripId: "n", time: "23:58", inMinutes: 3, serviceDate: "2026-11-30" },
+    ]);
+    expect(nextDepartures("cb", now, [], night, 3, { today: late, yesterday: null })).toEqual([]);
+  });
+
+  const oneLine = () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T08:05:00Z"));
+    vi.mocked(getLines).mockResolvedValue({
+      kind: "success",
+      data: [{ lineId: "line-2", designation: "L", directions: [{ directionId: "outbound", originLabel: "A", destinationLabel: "B" }] }],
+    });
+    vi.mocked(getLineTimetable).mockReset().mockImplementation(async (lineId, directionId, serviceDayType) => ({
+      kind: "success",
+      data: { lineId, directionId, serviceDayType, source: null, trips: serviceDayType === "WEEKDAY" ? board[0].trips : [] },
+    }));
+  };
+  const ask = async () => {
+    const { GET } = await import("../app/api/departures/route");
+    return (await GET(new Request("http://localhost/api/departures?stopId=cb"))).json();
+  };
+
+  it("asks for both days each time while the timetable comes from the cache", async () => {
+    oneLine();
+    expect((await ask()).departures[0]).not.toHaveProperty("marks");
+    const asked = vi.mocked(getLineTimetable).mock.calls.length;
+    vi.mocked(getDisruptionEffects).mockImplementation(async (date) =>
+      date === "2026-11-30" ? effectsOf(date, { tripId: "b", delayMinutes: 7 }) : effectsOf(date));
+
+    const answer = await ask();
+
+    expect(answer.departures[0]).toMatchObject({ tripId: "b", time: "08:10", inMinutes: 12, marks: { delayMinutes: 7 } });
+    expect(answer.changesUnknown).toBe(false);
+    expect(vi.mocked(getLineTimetable).mock.calls.length).toBe(asked);
+    expect(vi.mocked(getDisruptionEffects).mock.calls.map(([date]) => date)).toEqual(["2026-11-30", "2026-11-29", "2026-11-30", "2026-11-29"]);
+  });
+
+  it("asks for the effects in parallel with the timetables", async () => {
+    oneLine();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const answered = vi.mocked(getLineTimetable).getMockImplementation()!;
+    vi.mocked(getLineTimetable).mockImplementation(async (...args) => {
+      await gate;
+      return answered(...args);
+    });
+    const pending = ask();
+    await vi.waitFor(() => expect(vi.mocked(getDisruptionEffects)).toHaveBeenCalledTimes(2));
+    release();
+    expect((await pending).departures).toHaveLength(3);
+  });
+
+  it.each(["2026-11-30", "2026-11-29"])("answers the schedule and says so when the effects of %s are unknown", async (unknown) => {
+    oneLine();
+    vi.mocked(getDisruptionEffects).mockImplementation(async (date) => (date === unknown ? null : effectsOf(date)));
+    const answer = await ask();
+    expect(answer.changesUnknown).toBe(true);
+    expect(answer.departures).toHaveLength(3);
+  });
+});
+
+describe("disruptions in the journeys (feature 004, T027)", () => {
+  const plan = () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T07:00:00Z"));
+    vi.mocked(getLines).mockResolvedValue({
+      kind: "success",
+      data: [{ lineId: "line-2", designation: "L", directions: [{ directionId: "outbound", originLabel: "A", destinationLabel: "B" }] }],
+    });
+    vi.mocked(getLineTimetable).mockImplementation(async (lineId, directionId, serviceDayType) => ({
+      kind: "success",
+      data: {
+        lineId, directionId, serviceDayType, source: null,
+        trips: ["08:10", "08:40", "09:10"].map((time) => ({ tripId: `t-${time}`, stops: [stop("cb", "Coimbra-B", time), stop("se", "Serpins", "09:59")] })),
+      },
+    }));
+  };
+  const ask = async (day = "WEEKDAY") => {
+    const { GET } = await import("../app/api/journeys/route");
+    return (await GET(new Request(`http://localhost/api/journeys?from=cb&to=se&day=${day}&after=08:00`))).json();
+  };
+  type Planned = { departure: string; legs: { tripId: string; marks?: unknown }[] };
+  const without = (journeys: Planned[]) => journeys.map((item) => ({ ...item, legs: item.legs.map((leg) => ({ ...leg, marks: undefined })) }));
+
+  it("proposes the same journeys, with the affected legs marked", async () => {
+    plan();
+    const before = await ask();
+    vi.mocked(getDisruptionEffects).mockImplementation(async (date) =>
+      effectsOf(date, { tripId: "t-09:10", cancelled: true }, { tripId: "t-08:40", delayMinutes: 90, notServedStopIds: ["se"] }));
+    const after = await ask();
+
+    expect(without(after.journeys)).toEqual(without(before.journeys));
+    expect(before.journeys[0].legs[0]).not.toHaveProperty("marks");
+    const marked = after.journeys.flatMap((item: Planned) => item.legs).filter((leg: { marks?: unknown }) => leg.marks);
+    expect(marked).toEqual([expect.objectContaining({ tripId: "t-09:10", marks: expect.objectContaining({ cancelled: true, notices: ["Slow."] }) })]);
+    expect(after.changesUnknown).toBe(false);
+  });
+
+  it("asks for today's category only", async () => {
+    plan();
+    const answer = await ask("SATURDAY");
+    expect(vi.mocked(getDisruptionEffects)).not.toHaveBeenCalled();
+    expect(answer.changesUnknown).toBe(false);
+    await ask();
+    expect(vi.mocked(getDisruptionEffects)).toHaveBeenCalledExactlyOnceWith("2026-11-30");
+  });
+
+  it("answers the schedule and says so when the effects are unknown", async () => {
+    plan();
+    vi.mocked(getDisruptionEffects).mockResolvedValue(null);
+    const answer = await ask();
+    expect(answer.changesUnknown).toBe(true);
+    expect(answer.journeys.length).toBeGreaterThan(0);
   });
 });
