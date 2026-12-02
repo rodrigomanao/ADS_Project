@@ -26,12 +26,26 @@ export type Ticket = {
   expiresAt: string | null;
 };
 
+/** A type as staff maintain it (FR-012). */
+export type StaffTicketType = TicketTypeOnSale & { onSale: boolean; version: number; updatedAt: string };
+
+/** What staff may change; `version` is the one that was read (FR-015). */
+export type TicketTypeUpdate = { name: string; priceCents: number; conditions: string; onSale: boolean; version: number };
+
+export type FieldError = { field: string; message: string };
+
+export const VALIDITY_TEXT = {
+  THIRTY_DAYS_FROM_PURCHASE: "30 days from purchase",
+  TWENTY_FOUR_HOURS_FROM_FIRST_VALIDATION: "24 hours from the first validation",
+} as const;
+export const TRIPS_TEXT = { ONE: "One journey", UNLIMITED: "Unlimited journeys" } as const;
+
 export type PurchaseRequest = { purchaseRequestId: string; ticketType: TicketTypeCode; priceCents: number };
 
 /** `refused`: nothing was done, for the reason in `code`. `unavailable`: the result is not known. */
 export type TicketsResult<T> =
   | { kind: "success"; data: T }
-  | { kind: "refused"; code: string }
+  | { kind: "refused"; code: string; fieldErrors?: FieldError[] }
   | { kind: "unauthenticated" }
   | { kind: "forbidden" }
   | { kind: "unavailable" };
@@ -58,6 +72,24 @@ function isTypeOnSale(value: unknown): value is TicketTypeOnSale {
   );
 }
 
+function isStaffType(value: unknown): value is StaffTicketType {
+  if (!isRecord(value)) return false;
+  const { onSale, version, updatedAt } = value;
+  return (
+    isTypeOnSale(value) &&
+    typeof onSale === "boolean" &&
+    typeof version === "number" &&
+    typeof updatedAt === "string"
+  );
+}
+
+function fieldErrorsOf(value: unknown): FieldError[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.filter(
+    (item): item is FieldError => isRecord(item) && typeof item.field === "string" && typeof item.message === "string",
+  );
+}
+
 function isTicket(value: unknown): value is Ticket {
   return (
     isRecord(value) &&
@@ -79,7 +111,7 @@ function listOf<T>(check: (value: unknown) => value is T) {
 async function call<T>(
   path: string,
   check: (value: unknown) => value is T,
-  options: { token?: string; body?: unknown } = {},
+  options: { token?: string; body?: unknown; method?: "PUT" } = {},
 ): Promise<TicketsResult<T>> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
@@ -90,7 +122,7 @@ async function call<T>(
   let body: unknown;
   try {
     const response = await fetch(`${base}${path}`, {
-      method: options.body === undefined ? "GET" : "POST",
+      method: options.method ?? (options.body === undefined ? "GET" : "POST"),
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       cache: "no-store",
@@ -105,7 +137,7 @@ async function call<T>(
   if (status === 403) return { kind: "forbidden" };
   if ((status === 200 || status === 201) && check(body)) return { kind: "success", data: body };
   if (status >= 400 && status < 500 && isRecord(body) && typeof body.code === "string") {
-    return { kind: "refused", code: body.code };
+    return { kind: "refused", code: body.code, fieldErrors: fieldErrorsOf(body.fieldErrors) };
   }
   return { kind: "unavailable" };
 }
@@ -123,6 +155,20 @@ export function buyTicket(token: string, request: PurchaseRequest): Promise<Tick
 /** All tickets of the signed-in passenger, newest first (FR-009, FR-010). */
 export function listOwnTickets(token: string): Promise<TicketsResult<Ticket[]>> {
   return call("/api/v1/tickets", listOf(isTicket), { token });
+}
+
+/** Both types, on sale or not; staff only (FR-012). */
+export function listAllTypes(token: string): Promise<TicketsResult<StaffTicketType[]>> {
+  return call("/api/v1/staff/ticket-types", listOf(isStaffType), { token });
+}
+
+/** Changes a type; refused with TICKET_TYPE_CHANGED when its version is outdated (FR-013 to FR-015). */
+export function updateTicketType(
+  token: string,
+  code: TicketTypeCode,
+  update: TicketTypeUpdate,
+): Promise<TicketsResult<StaffTicketType>> {
+  return call(`/api/v1/staff/ticket-types/${code}`, isStaffType, { token, body: update, method: "PUT" });
 }
 
 /** Cents as euros, for example `1.50 €`. */

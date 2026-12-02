@@ -1294,6 +1294,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** Review pending; the student decides on the 005 defect.
 
+### PR-2026-12-02-15 — Staff ticket types of feature 006 (T019 to T022)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow; built-in browser; Docker 28.4.0; GitHub CLI
+- **Context:** tasks and contracts of 006; branch `006-staff-types`, from `006-web-passenger`
+
+**Prompt (normalized):** "Yes, open the pull request." (the fix of the expired session, PR #96) Then: "Yes, go ahead." (staff pages)
+
+**Effect:** Opened PR #96. Tests first: `StaffTicketTypesTest` (23) and `staff-ticket-types.test.tsx` (12), seen failing. Added the staff operations of `ticketing` and `/staff/ticket-types`. The first full run failed because the agent's own concurrency test did not restore a text; fixed in that test. Another run failed on a connection timeout to the local PostgreSQL container and passed when repeated. Final: 155 tests in `ticketing`, 144 in `web`, 0 Checkstyle violations. Tried in the built-in browser on a throw-away local stack (removed afterwards): field error, two tabs editing, type off sale, and a price change seen by a passenger. No password, key or token in the logs. Committed locally, not pushed.
+
+**Human review and intervention:** Review pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

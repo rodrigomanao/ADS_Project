@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSession } from "../../lib/session";
-import { formatPrice, listTypesOnSale } from "../../lib/tickets-api";
+import { formatPrice, listTypesOnSale, TRIPS_TEXT, VALIDITY_TEXT } from "../../lib/tickets-api";
 import PageIntro from "../ui/PageIntro";
 import BuyTicket from "./BuyTicket";
 
@@ -10,12 +10,6 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Tickets — MetroIsJustABus",
 };
-
-const VALIDITY = {
-  THIRTY_DAYS_FROM_PURCHASE: "30 days from purchase",
-  TWENTY_FOUR_HOURS_FROM_FIRST_VALIDATION: "24 hours from the first validation",
-} as const;
-const TRIPS = { ONE: "One journey", UNLIMITED: "Unlimited journeys" } as const;
 
 /**
  * Ticket types on sale, public, and purchase for passengers (006 US1; FR-002, FR-003, FR-006; P-09). The key of
@@ -44,11 +38,11 @@ export default async function TicketsPage() {
               <dl className="ticket-facts">
                 <div>
                   <dt>Validity</dt>
-                  <dd>{VALIDITY[type.validity]}</dd>
+                  <dd>{VALIDITY_TEXT[type.validity]}</dd>
                 </div>
                 <div>
                   <dt>Journeys</dt>
-                  <dd>{TRIPS[type.permittedTrips]}</dd>
+                  <dd>{TRIPS_TEXT[type.permittedTrips]}</dd>
                 </div>
               </dl>
               <p>{type.conditions}</p>
