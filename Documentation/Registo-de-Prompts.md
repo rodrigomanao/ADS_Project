@@ -222,7 +222,6 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** D-01 is still open in spec 001, so the prompt makes the agent stop and ask before the web page.
 
-
 ### PR-2026-11-13-01 — Decide the dev machine and implement the deploy (US3)
 
 - **Date used:** 2026-11-13
@@ -1229,6 +1228,58 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** Review of PR #94 pending.
 
+### PR-2026-12-02-09 — Foundation of feature 006 (T003 to T005)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-implement`; JDK 21, Docker 28.4.0
+- **Context:** tasks, data model and contracts of 006; `ticketing` with the code of 008
+
+**Prompt (normalized):** "GitHub is having problems; let us push and focus on our own work." The agent invoked the skill as `/speckit-implement Phase 2 of feature 006 only (T003, T004, T005): tests first. Stop after, run ./mvnw verify in Backend/services/ticketing and report.`
+
+**Effect:** Pushed the corrected documents to PR #94. On the local branch `006-implement-backend`, tests first: `TicketMigrationTest` (19 cases) and `ApiErrorHandlerTest` (12 cases) were seen failing; then `V2__tickets.sql` and the structured errors (`VALIDATION_FAILED` with `fieldErrors` and the five codes of 006). `./mvnw verify`: BUILD SUCCESS, 83 tests, 0 Checkstyle violations. Committed locally, not pushed.
+
+**Human review and intervention:** The student asked for the push; that the agent should start with phase 2 on its own branch was its reading of "focus on our own work". The student then approved the phase.
+
+### PR-2026-12-02-10 — Purchase API of feature 006 (T006 to T011)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow; JDK 21, Docker 28.4.0
+- **Context:** tasks, contracts and research of 006; branch `006-implement-backend`
+
+**Prompt (normalized):** "Approved, continue."
+
+**Effect:** Each test was written right before its code and seen failing. Added the public list of types on sale, the purchase (one ticket per account and request key, ticket, state change and `TicketPurchased` in one transaction) and `POST /api/v1/tickets`. The controller test found that a price of 150.9 was cut to 150; the service now refuses decimals where an integer is expected. Two runs failed while starting, with `Connection reset` from the local PostgreSQL container; the same code passed when run again. `./mvnw verify`: BUILD SUCCESS, 121 tests, 0 Checkstyle violations. Not tried on a running stack. Committed locally, not pushed.
+
+**Human review and intervention:** The student approved phase 2 before this one, and then this one.
+
+### PR-2026-12-02-11 — Own tickets of feature 006 (T015, T017) and commit authorship
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow; JDK 21, Docker 28.4.0; GitHub CLI
+- **Context:** tasks and contracts of 006; branch `006-implement-backend`; PRs #92 and #94
+
+**Prompt (normalized):** "Yes, approved, continue. From now on can you leave me as contributor in the commits? Before that, PR #94 is for some reason inside #92. Can that be solved?"
+
+**Effect:** Found that #94 is not part of #92 (different commits and branches): GitHub shows a cross-reference because the text of #94 mentions #92. Found that the student's commits are not linked to the GitHub account, because of the email in the git configuration; from this commit on, the agent commits with the account's noreply address. Test first: `OwnTicketsTest`, then `GET /api/v1/tickets`. One `verify` was stopped after 10 minutes: answers from the local PostgreSQL container were lost (no session was blocked in the database, and a test of 008 was affected too), with little free memory on the machine. Run again on the same code: BUILD SUCCESS, 132 tests, 0 Checkstyle violations. Committed locally, not pushed.
+
+**Human review and intervention:** The student approved the previous phase. Review of this one pending.
+
+### PR-2026-12-02-12 — Pull request of the 006 backend
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI
+- **Context:** branch `006-implement-backend`; PRs #94 and #95
+
+**Prompt (normalized):** "Yes, open the pull request." Then: "I do not see #95, where is it? I merged #94." Then: "Yes, update it."
+
+**Effect:** Pushed the branch and opened PR #95. It existed but GitHub's search did not return it, during an incident that also affected pull requests. After the student merged #94, the agent merged `main` into the branch and pushed it.
+
+**Human review and intervention:** The student merged PR #94. Review of PR #95 pending.
+
 ### PR-2026-12-02-14 — Fix the redirect of an expired session (005)
 
 - **Date used:** 2026-12-02
@@ -1241,6 +1292,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 **Effect:** The route, written by the agent in T021, built an absolute address from the request; in the container that is `http://0.0.0.0:3000/login?expired=1`. It now answers the relative address `/login?expired=1`. The test of T020 accepted any host; it now requires the relative address, and was seen failing with the old code for a request to `0.0.0.0`. Lint, typecheck, 77 tests and build pass. In a container built from this branch, an invalid cookie leads from `/account` to `/login?expired=1` with "Please sign in again". Not tried on the virtual machines. Branch `005-fix-expired-redirect`, committed locally, not pushed.
 
 **Human review and intervention:** The student asked for the fix. Review pending.
+
+### PR-2026-12-02-17 — Review of PR #95: retry race and secret scan
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker 28.4.0; gitleaks 8.24.3 in Docker; GitHub CLI
+- **Context:** review of PR #95 by @MikeCelos; CI run 46937577580
+
+**Prompt (normalized):** "Minimal exception." (chosen between an exception in `.gitleaks.toml` and rewriting the commit; the agent had proposed to fix the review finding in the same push)
+
+**Effect:** The review found a defect of the agent's design (P-03): a retry that missed the ticket and then locked the type after the first purchase and a staff change answered `PRICE_CHANGED` or `TICKET_TYPE_NOT_ON_SALE` instead of the first ticket. `PurchaseRetryRaceTest` reproduced both answers first; the ticket is now looked for again after the lock. `./mvnw verify`: BUILD SUCCESS, 134 tests, 0 Checkstyle violations. `.gitleaks.toml` gains an exception on `generic-api-key` for commit `8459f38` and `PurchaseFlowTest.java` only; in a throw-away clone, the range of the pull request gives 1 finding without it and 0 with it, and random keys in the same file, in another file and a private key are still found. Committed locally; the student is asked before the push.
+
+**Human review and intervention:** @MikeCelos found the defect. The student chose the exception; @rodrigomanao should review it.
 
 ## Adding a new entry
 

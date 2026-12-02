@@ -23,6 +23,7 @@ public class EventsConfig {
     public static final String EXCHANGE = "metro.events";
     public static final String TICKET_VALIDATED = "ticket.validated.v1";
     public static final String OCCUPANCY_CHANGED = "occupancy.changed.v1";
+    public static final String TICKET_PURCHASED = "ticket.purchased.v1";
     public static final String OCCUPANCY_QUEUE = "occupancy.ticket-validated";
     public static final String OCCUPANCY_DLQ = OCCUPANCY_QUEUE + ".dlq";
 
