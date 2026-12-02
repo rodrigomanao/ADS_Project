@@ -222,7 +222,6 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** D-01 is still open in spec 001, so the prompt makes the agent stop and ask before the web page.
 
-
 ### PR-2026-11-13-01 — Decide the dev machine and implement the deploy (US3)
 
 - **Date used:** 2026-11-13
@@ -1280,6 +1279,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 **Effect:** Pushed the branch and opened PR #95. It existed but GitHub's search did not return it, during an incident that also affected pull requests. After the student merged #94, the agent merged `main` into the branch and pushed it.
 
 **Human review and intervention:** The student merged PR #94. Review of PR #95 pending.
+
+### PR-2026-12-02-14 — Fix the redirect of an expired session (005)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0
+- **Context:** defect found while trying the pages of 006 in a browser; `app/api/session/expired/route.ts` (005 T021)
+
+**Prompt (normalized):** "Yes, fix it." (the redirect of the expired session)
+
+**Effect:** The route, written by the agent in T021, built an absolute address from the request; in the container that is `http://0.0.0.0:3000/login?expired=1`. It now answers the relative address `/login?expired=1`. The test of T020 accepted any host; it now requires the relative address, and was seen failing with the old code for a request to `0.0.0.0`. Lint, typecheck, 77 tests and build pass. In a container built from this branch, an invalid cookie leads from `/account` to `/login?expired=1` with "Please sign in again". Not tried on the virtual machines. Branch `005-fix-expired-redirect`, committed locally, not pushed.
+
+**Human review and intervention:** The student asked for the fix. Review pending.
 
 ### PR-2026-12-02-17 — Review of PR #95: retry race and secret scan
 
