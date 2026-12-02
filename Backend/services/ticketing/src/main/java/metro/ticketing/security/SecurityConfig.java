@@ -58,7 +58,8 @@ public class SecurityConfig {
                 .formLogin(form -> form.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.GET, "/health", "/api/v1/occupancy/levels").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/health", "/api/v1/occupancy/levels",
+                                "/api/v1/ticket-types").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer

@@ -1240,7 +1240,20 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Effect:** Pushed the corrected documents to PR #94. On the local branch `006-implement-backend`, tests first: `TicketMigrationTest` (19 cases) and `ApiErrorHandlerTest` (12 cases) were seen failing; then `V2__tickets.sql` and the structured errors (`VALIDATION_FAILED` with `fieldErrors` and the five codes of 006). `./mvnw verify`: BUILD SUCCESS, 83 tests, 0 Checkstyle violations. Committed locally, not pushed.
 
-**Human review and intervention:** The student asked for the push; that the agent should start with phase 2 on its own branch was its reading of "focus on our own work". Review of this phase pending.
+**Human review and intervention:** The student asked for the push; that the agent should start with phase 2 on its own branch was its reading of "focus on our own work". The student then approved the phase.
+
+### PR-2026-12-02-10 — Purchase API of feature 006 (T006 to T011)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow; JDK 21, Docker 28.4.0
+- **Context:** tasks, contracts and research of 006; branch `006-implement-backend`
+
+**Prompt (normalized):** "Approved, continue."
+
+**Effect:** Each test was written right before its code and seen failing. Added the public list of types on sale, the purchase (one ticket per account and request key, ticket, state change and `TicketPurchased` in one transaction) and `POST /api/v1/tickets`. The controller test found that a price of 150.9 was cut to 150; the service now refuses decimals where an integer is expected. Two runs failed while starting, with `Connection reset` from the local PostgreSQL container; the same code passed when run again. `./mvnw verify`: BUILD SUCCESS, 121 tests, 0 Checkstyle violations. Not tried on a running stack. Committed locally, not pushed.
+
+**Human review and intervention:** The student approved phase 2 before this one. Review of this phase pending.
 
 ## Adding a new entry
 
