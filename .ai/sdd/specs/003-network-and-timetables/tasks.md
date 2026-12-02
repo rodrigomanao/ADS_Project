@@ -86,14 +86,14 @@ No setup changes are required.
 
 ### Tests for User Story 3
 
-- [ ] T018 [US3] Add `Backend/services/core/src/test/java/metro/core/timetable/TimetableMaintenanceApiIntegrationTest.java` covering staff authorization, input validation, version preservation, future effective dates, and same-day change rejection.
-- [ ] T019 [P] Add `Frontend/apps/web/tests/staff-network-timetables.test.tsx` covering staff maintenance forms, saved results, and API error states.
+- [X] T018 [US3] Add `Backend/services/core/src/test/java/metro/core/timetable/TimetableMaintenanceApiIntegrationTest.java` covering staff authorization, input validation, version preservation, future effective dates, and same-day change rejection. (2026-12-02: 10 tests on H2 through MockMvc, passing; also in `./mvnw verify`, 97 tests.)
+- [X] T019 [P] Add `Frontend/apps/web/tests/staff-network-timetables.test.tsx` covering staff maintenance forms, saved results, and API error states. (2026-12-02: 13 tests, passing; web suite 90 tests.)
 
 ### Implementation for User Story 3
 
-- [ ] T020 [US3] Implement validated staff maintenance requests and transactional version updates in `Backend/services/core/src/main/java/metro/core/timetable/TimetableMaintenanceService.java` and its request/response types.
-- [ ] T021 [US3] Add the documented protected v2 stop-order and timetable update operations in `Backend/services/core/src/main/java/metro/core/timetable/StaffTimetablesController.java`, enforcing `ROLE_STAFF` and Q-06.
-- [ ] T022 [US3] Add staff network/timetable maintenance pages under `Frontend/apps/web/app/staff/network/page.tsx` and `Frontend/apps/web/app/staff/timetables/page.tsx`, and link the feature from `Frontend/apps/web/app/staff/page.tsx`.
+- [X] T020 [US3] Implement validated staff maintenance requests and transactional version updates in `Backend/services/core/src/main/java/metro/core/timetable/TimetableMaintenanceService.java` and its request/response types.
+- [X] T021 [US3] Add the documented protected v2 stop-order and timetable update operations in `Backend/services/core/src/main/java/metro/core/timetable/StaffTimetablesController.java`, enforcing `ROLE_STAFF` and Q-06.
+- [X] T022 [US3] Add staff network/timetable maintenance pages under `Frontend/apps/web/app/staff/network/page.tsx` and `Frontend/apps/web/app/staff/timetables/page.tsx`, and link the feature from `Frontend/apps/web/app/staff/page.tsx`. (2026-12-02: built, lint, typecheck and `npm run build` pass; not yet checked by hand in a browser against the local stack, which is T026.)
 - [ ] T023 [US3] Publish `ScheduleChanged` for timetable changes from `Backend/services/core/src/main/java/metro/core/timetable/TimetableMaintenanceService.java` only after U4 approves the event contract; add contract-aligned publication and failure tests without defining an event payload here.
 
 **Checkpoint**: Staff edits are authorized, versioned, effective only on future service days, and reflected in passenger reads; event publication follows the approved U4 contract.

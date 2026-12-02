@@ -1138,6 +1138,118 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** The student chose what to publish and asked for the fix. Review by the owner of 008 (@rodrigomanao) pending.
 
+### PR-2026-12-02-02 — Staff maintenance of network and timetables (feature 003, US3)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; JDK 21, Docker Desktop, Node 22
+- **Context:** `Documentation/Team-Plan.md`; feature 003 `spec.md`, `plan.md`, `data-model.md`, `tasks.md`, `contracts/network-timetables.md`; Q-05 and Q-06 in `Structure.md`; existing `core` timetable code and the web staff area (feature 008 pattern)
+
+**Prompt (normalized):** "So what is the next feature I have to do?" Then: "Yes" (to starting with US3 of 003 on a new branch).
+
+**Effect:**
+
+The agent read the team plan and reported that:
+- 003 was the open feature;
+- 011 is blocked by 004 and 007;
+- H3 and U7 are still open.
+
+On branch `feat/003-staff-maintenance` it did T018–T022:
+
+*`core`:*
+- `PUT .../staff/lines/{lineId}/directions/{directionId}/stops` and `.../timetables/{serviceDayType}`, staff only.
+- `TimetableMaintenanceService` (transactional) and `JdbcTimetableMaintenanceRepository`.
+- Request and response records and six error codes.
+- A new timetable version must start after today in Europe/Lisbon. Earlier versions are kept, and the same start date twice is a conflict.
+- Trips must follow the direction's order, and their times must not go backwards.
+- A stop-sequence change may not move a stop that published stop times use.
+
+*`web`:*
+- `/staff/network` (stop sequence) and `/staff/timetables` pages, with server actions.
+- Text format for trips: one per line, a column per stop, `-` for a skipped stop, `+1` after midnight.
+- "Start from today's timetable" loads the current version into the form.
+- The staff tile now links to the pages.
+
+*Tests:* `TimetableMaintenanceApiIntegrationTest` (10) and `staff-network-timetables.test.tsx` (13).
+
+*Records:*
+- The contract now gives the request bodies, the response and the errors.
+- `tasks.md` and `validation.md` are updated.
+
+Ran:
+- `./mvnw verify`: 97 tests, BUILD SUCCESS. The first run, without Docker, failed only in the 10 Testcontainers classes, so Docker Desktop was started and the suite run again.
+- Web `npm test` (90), lint, typecheck and build.
+
+Not run:
+- the maintenance writes on PostgreSQL;
+- the pages by hand in a browser (T026);
+- T023 `ScheduleChanged`, which waits for U4.
+
+**Decisions made by the agent, to confirm:**
+- The request body shapes, which the contract had left open.
+- The `STOP_SEQUENCE_IN_USE` rule. The schema ties stop times to `(position, stop)`, and Q-06 does not say how to version a stop sequence, so this is an open question for the team.
+- A version's dates come from the form as dates only (midnight UTC).
+
+**Human review and intervention:** The student reviews the diff and does the commit, push and pull request.
+
+Follow-up prompt (normalized): "In timetables, do not require an official site; staff choose as they want. Also, when I try to change a stop I cannot, and I get this page [screenshot: 'This page couldn't load']. And we must be able to add stops."
+
+**Effect:**
+
+*Error page:* the cause was the gateway, which forwarded the host without the port, so Next.js aborted every Server Action ("x-forwarded-host does not match origin"). `infra/dev/gateway/nginx.conf` now forwards `$http_host`.
+
+*`core`:*
+- `V8__optional_timetable_source.sql`.
+- An optional `source` on new timetable versions.
+- Stop-sequence entries are `{stopId}` or `{name}`, and new stops are created.
+- Stops can be inserted, moved and removed. Published stop times are renumbered to their stop's new position. Removing such a stop, or changing the order among such stops, is still refused (409), because it would lose or break published times.
+
+*Tests:* 5 new integration tests; `CoreApplicationStartupTest` now expects migration 8.
+
+*`web`:*
+- Stop editor with add (existing or new, at a position), move up/down and remove.
+- Optional source in the timetable form.
+- The passenger source link only when there is an address.
+
+*Records:* the contract, the RF-18 wording in the spec (marked "to be confirmed by the team"), and `validation.md`.
+
+Ran:
+- `./mvnw verify` (102), web tests (93), lint, typecheck and build.
+- `make up`, then on the local PostgreSQL: insert a stop with the times kept, a version without a source, and the 409. The test data was removed afterwards.
+
+**Human review and intervention:** The decision to drop the official-source requirement for staff versions changes the 003 spec. It was given by @hramos08 and must be confirmed by the team.
+
+Follow-up prompt (normalized): "When I try to change a stop or create a new one it does not let me and gives this error: 'Published timetables use stops at positions this change would move or remove'. Could you make changing timetables more intuitive, and remove the official-document part completely?"
+
+**Effect:**
+
+The cause was the agent's own rule. Every stop of lines 1 and 2 has published times, so any move or removal was refused, and so was an insertion on the earlier version of the page. That rule was replaced; the new behaviour is in `validation.md` and the contract:
+- Stops can be moved, removed, renamed and created. Times follow their stop; a removed stop's times and any trips left empty are deleted.
+- The timetable page is a grid that opens with today's timetable, with add (copy N minutes later) and remove trip, and automatic midnight detection.
+- The source fields were removed from the page.
+
+Ran:
+- `./mvnw verify` (103) and web 94 tests, lint, typecheck and build.
+- `make up`, then on the local PostgreSQL: move and restore a stop, with all 616 times kept.
+
+**Human review and intervention:** Free removal deletes published times at once (not versioned by Q-06). The decision was given by @hramos08 and must be confirmed by the team.
+
+Follow-up prompt (normalized): "When I add a new stop it does not appear on the map, nor in the staff area, and when I change a stop's order the map looks wrong [screenshot: República floating off the lines]."
+
+**Effect:**
+
+Diagnosed from the local database, the gateway log and a probe of `layoutNetwork` on the live data:
+- The new stop had never been saved; adding it only puts it in the page's list.
+- The map averaged the places that lines give a shared stop.
+
+Changes:
+- A marker per place in `layoutNetwork`, with a unique key, and the station card merging the lines.
+- In the stop editor, an unsaved-changes notice, a prompt before leaving, and Save enabled only with changes.
+
+Ran: web 96 tests, lint, typecheck and build; `make up`.
+
+**Human review and intervention:** The student checks the map and the editor in the browser.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

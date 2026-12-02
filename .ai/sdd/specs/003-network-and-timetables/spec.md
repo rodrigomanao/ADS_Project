@@ -64,7 +64,7 @@ An authorized staff member maintains the network and timetable information used 
 - **RF-01**: Passengers MUST be able to consult the network, lines, and stops. The initial network MUST contain the three real lines República–Serpins, Coimbra-B–Serpins, and Coimbra-B–República.
 - **RF-03**: Passengers MUST be able to consult published timetables and scheduled trips, including expected times at each stop.
 - **RF-04**: Timetables MUST support weekdays, Saturdays, Sundays/holidays, and both directions for each of the three lines. The applicable timetable MUST be shown for the selected service-day category and direction.
-- **RF-18 (network and timetable scope)**: Authorized staff MUST be able to maintain network and timetable information. Timetable information MUST be based on the applicable official Metro Mondego publication; this feature does not define maintenance of ticket-related information.
+- **RF-18 (network and timetable scope)**: Authorized staff MUST be able to maintain network and timetable information. The initial timetables are based on the applicable official Metro Mondego publication. Timetable versions added later by staff need no source document (decision of 2026-12-02, @hramos08; to be confirmed by the team). Staff may also create, rename, move and remove stops of a direction; the times of a removed stop are deleted. This feature does not define maintenance of ticket-related information.
 
 ### Key Entities
 

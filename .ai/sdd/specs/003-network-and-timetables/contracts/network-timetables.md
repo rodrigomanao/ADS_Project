@@ -55,6 +55,55 @@ The stop-order operation replaces the direction's configured sequence. The timet
 
 Successful changes return the saved version identifier and effective date. A timetable change must publish `ScheduleChanged` according to the separately approved U4 event contract; this contract does not define that event's payload.
 
+### Replace a direction's stop sequence
+
+```http
+PUT /api/v2/staff/lines/{lineId}/directions/{directionId}/stops
+Content-Type: application/json
+
+{ "stops": [{ "stopId": "stop-republica" }, { "name": "Paço do Conde" }, { "stopId": "stop-serpins" }] }
+```
+
+Each entry names an existing stop (`stopId`), a new stop to create (`name`, at most 100 characters), or an existing stop and its new name (both, which renames the stop on every line that uses it). A new stop gets the identifier `stop-` and its name in lower case without accents, plus a number if that identifier is taken.
+
+`200 OK` returns the saved sequence in the public stops shape (`lineId`, `directionId`, `stops[]` with `stopId` and `name`). The change applies at once, and staff may change the sequence freely (decision of 2026-12-02):
+- published times follow their stop to its new position;
+- the times of a removed stop are deleted from every timetable version of the direction;
+- a trip left without times is deleted.
+
+### Add a timetable version
+
+```http
+PUT /api/v2/staff/lines/{lineId}/directions/{directionId}/timetables/{serviceDayType}
+Content-Type: application/json
+
+{
+  "effectiveFrom": "2026-12-10",
+  "source": {
+    "documentName": "Metro Mondego Metrobus timetables, weekdays",
+    "url": "https://planearviagem.metromondego.pt/data/trips-DU.json",
+    "documentCreatedAt": "2026-11-28T08:03:59Z",
+    "retrievedAt": "2026-12-01T02:50:00Z"
+  },
+  "trips": [
+    { "stops": [
+      { "stopId": "stop-republica", "scheduledTime": "23:50", "dayOffset": 0 },
+      { "stopId": "stop-serpins", "scheduledTime": "00:20", "dayOffset": 1 }
+    ] }
+  ]
+}
+```
+
+`201 Created` returns `{ "timetableVersionId", "lineId", "directionId", "serviceDayType", "effectiveFrom" }`.
+
+`source` is optional (decision of 2026-12-02): staff define the times as they choose, and the staff page does not send one. When given, `documentName` is required and `url`, `documentCreatedAt` and `retrievedAt` are optional. The passenger read returns `source` only for a version that has one, and `source.url` may be `null`.
+
+- `effectiveFrom` must be after the current service date in Europe/Lisbon (Q-06); today or earlier is `EFFECTIVE_DATE_NOT_FUTURE`.
+- Earlier versions are kept unchanged. The new version applies from `effectiveFrom` until a later version starts.
+- Only one version may start on a given date for a line, direction and service-day category; a second one is `TIMETABLE_VERSION_EXISTS`.
+- Trips keep the order given. Each trip lists stops of the direction in travel order (it may skip stops), with times that never go backwards when `dayOffset` is counted; otherwise `INVALID_TIMETABLE`. An empty `trips` array publishes a version with no service.
+- Missing or malformed fields are `VALIDATION_FAILED`.
+
 ## Errors
 
 Use the shared `ApiError` response shape (`code`, `message`, `correlationId`).
@@ -62,6 +111,11 @@ Use the shared `ApiError` response shape (`code`, `message`, `correlationId`).
 | Status | Code | Meaning |
 |---|---|---|
 | `400 Bad Request` | `INVALID_SERVICE_DAY_TYPE` | The requested day type is not supported. |
+| `400 Bad Request` | `VALIDATION_FAILED` | A staff request has missing or malformed fields. |
+| `400 Bad Request` | `EFFECTIVE_DATE_NOT_FUTURE` | A timetable version must start on a later service day (Q-06). |
+| `400 Bad Request` | `INVALID_TIMETABLE` | A trip names stops out of the direction's order, or its times go backwards. |
+| `400 Bad Request` | `INVALID_STOP_SEQUENCE` | A stop sequence names a stop identifier that does not exist. |
+| `409 Conflict` | `TIMETABLE_VERSION_EXISTS` | A version already starts on that date. |
 | `401 Unauthorized` | `UNAUTHENTICATED` | A staff write has no valid staff identity. |
 | `403 Forbidden` | `FORBIDDEN` | The caller is authenticated but is not staff. |
 | `404 Not Found` | `LINE_NOT_FOUND` | The requested line does not exist. |

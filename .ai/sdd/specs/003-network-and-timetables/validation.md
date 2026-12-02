@@ -19,5 +19,89 @@
 - `make health` passed: core `UP`, web and gateway HTTP 200, ticketing and notification `UP`.
 - The user provided the official trip planner, travel/schedules pages, and both timetable PDF URLs. These identify source publications, but do not by themselves confirm the exact directional stop sequences, trip-to-line/direction mapping, or initial effective service date. PDF metadata dates are not treated as effective service dates. No official seed data has been added.
 - Playwright is not configured in the web application, so the planned passenger end-to-end journey has not been run.
-- Staff maintenance has not been implemented. `ScheduleChanged` publication must wait for U4's approved event contract.
+- Staff maintenance (T018–T022) was implemented on 2026-12-02; see below. `ScheduleChanged` publication (T023) still waits for U4's approved event contract.
 - The full passenger/staff acceptance scenarios have not been run.
+
+## Staff maintenance (US3, 2026-12-02)
+
+Ran:
+- `Backend/services/core`: `./mvnw -B -ntp verify` (Docker running): BUILD SUCCESS, 97 tests, 0 failures, Checkstyle clean. It includes `TimetableMaintenanceApiIntegrationTest`, 10 tests on H2 in PostgreSQL mode:
+  - 401 without a token and 403 for a passenger;
+  - a future version is saved, the previous one is kept, today's passenger read is unchanged, and the new version is selected from its effective date;
+  - today or a past date gives `EFFECTIVE_DATE_NOT_FUTURE`;
+  - a second version on the same date gives `TIMETABLE_VERSION_EXISTS`;
+  - stops out of order, unknown stops and backwards times give `INVALID_TIMETABLE`; an after-midnight `dayOffset` is accepted;
+  - a stop sequence can be extended; a change that moves stops used by published times gives `STOP_SEQUENCE_IN_USE`; unknown stops give `INVALID_STOP_SEQUENCE`.
+- `Frontend/apps/web`: `npm test` (90 tests, including 13 in `staff-network-timetables.test.tsx`), `npm run lint`, `npm run typecheck`, `npm run build`: all pass.
+
+Not run:
+- the maintenance writes against PostgreSQL (only H2);
+- the staff pages by hand in a browser against `make up` (T026);
+- `ScheduleChanged` (T023, waits for U4).
+
+### Follow-up of 2026-12-02 (feedback from @hramos08)
+
+Feedback and changes:
+- **Error page when saving.** Saving through the gateway (`localhost:8000`) showed "This page couldn't load". Cause: Nginx sent `Host`/`X-Forwarded-Host` without the port, so Next.js refused every Server Action, whose `Origin` was `localhost:8000`. `infra/dev/gateway/nginx.conf` now forwards `$http_host`. After the change, a Server Action request sent through the gateway with that origin passed the origin check.
+- **Adding stops.** Staff can create stops and insert, move or remove stops. Published times move with their stops.
+- **No source required.** A staff timetable version no longer needs a source (V8 makes the columns nullable).
+
+Ran:
+- `./mvnw verify`: 102 tests, BUILD SUCCESS. `CoreApplicationStartupTest` now expects migration 8.
+- Web: 93 tests, lint, typecheck and build.
+- `make up` applied V8 on the local PostgreSQL.
+- Against that database through the API:
+  - a new stop inserted at position 2 of `line-3`/`outbound` gave 200, and the 72 weekday trips kept their times;
+  - a source-less Saturday version for tomorrow gave 201;
+  - with that version present, restoring the original sequence was refused with 409 (the new stop was in use);
+  - after the test version was deleted, the original sequence was restored and the test stop deleted.
+
+Not run:
+- the pages by hand in the browser.
+
+### Second follow-up of 2026-12-02
+
+Feedback:
+- Changing or creating a stop was refused with "Published timetables use stops at positions this change would move or remove".
+- Timetables should be easier to edit and have no official-document part.
+
+Changes:
+- **Stops can be changed freely.** Stops can be moved, removed, renamed and created. Times follow their stop; a removed stop's times are deleted, and trips left empty are deleted too. The `STOP_SEQUENCE_IN_USE` error no longer exists.
+- **Timetable grid.** The page is a grid with one row per trip and a time input per stop. It opens with the timetable in effect for the chosen line, direction and day. "Add trip" copies the last trip N minutes later, and a trip can be removed. A step back of more than 12 hours is read as midnight; a smaller one is refused with the trip and stop named.
+- **No source part.** The source fields were removed from the page.
+
+Ran:
+- `./mvnw verify`: 103 tests, BUILD SUCCESS. The maintenance class has 16 tests: move, remove, the empty trip deleted, rename, and new stops.
+- Web: 94 tests, lint, typecheck and build.
+- `make up`, then on the local PostgreSQL: in `line-3`/`return` I swapped stops 2 and 3, and all 616 weekday times stayed with their stops; restoring the order gave a timetable identical to the one before.
+
+Not run:
+- removing a stop on the real data, because it would delete official times (covered on H2);
+- the pages by hand in the browser.
+
+### Third follow-up of 2026-12-02 (map and new stops)
+
+Feedback:
+- A new stop did not appear on the map or in the staff area.
+- After a stop was moved, the map showed it floating off the lines (screenshot: República moved on line 1).
+
+Findings:
+- In the local database `line-1`/`outbound` had República moved between Portagem and Parque. No new stop existed anywhere, including `network_stop`, which `core` fills as soon as it accepts a save with a new stop. So the new stop had never been saved: the gateway log has no failed save, and the page only adds a stop to the list until "Save stop sequence".
+- The map merged the places that different lines give a shared stop into one average point. With República at different places on lines 1 and 3, that point fell between the lines.
+- The same request sent to `core` did create a new stop. `/api/network` returned it, and the layout placed it on line 3.
+
+Changes:
+- `layoutNetwork` keeps one marker per place when lines put a stop more than 48 px apart, each with a unique `key`. The station card lists every line of the stop.
+- The stop editor:
+  - shows "You have changes that are not saved yet";
+  - asks before the page is left with unsaved changes;
+  - enables Save only with changes;
+  - names the add button "Add to the list".
+
+Ran:
+- Web: 96 tests (2 new in `network-map.test.ts`), lint, typecheck and build.
+- Layout probe on the live `/api/network` data: República now has two markers, at line 1's place and at line 3's place.
+- `make up`.
+- The test stop "Teste Nova" was removed from `line-3` and deleted. República on `line-1` stays where the student moved it.
+
+Known limit: a new stop inserted between two stops that another line also serves is squeezed between them on the schematic drawing.
