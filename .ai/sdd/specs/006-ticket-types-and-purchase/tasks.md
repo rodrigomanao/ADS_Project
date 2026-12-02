@@ -6,14 +6,16 @@
 given); `[ ]` = not done.
 **Format**: `- [ ] T### [P?] [US#] Action in path — completion condition [ids]`. `[P]` = can run in parallel with the
 other `[P]` tasks of the same phase.
-**Tests**: required (constitution V); each story writes its tests first and they must be seen failing.
+**Tests**: required (constitution V). Each test is written right before the task that makes it pass, and seen
+failing (a compilation error for a class that does not exist yet counts). Java tests are not written ahead of other
+tasks: one that does not compile stops every test of `ticketing`.
 **Paths**: `T/` = `Backend/services/ticketing/src/main/java/metro/ticketing/`, `TT/` =
 `Backend/services/ticketing/src/test/java/metro/ticketing/`, `W/` = `Frontend/apps/web/`. Test classes are named
 `*Test` (the build runs surefire only).
 
 ## Phase 1 — Setup
 
-- [ ] T001 Bring the code of PR #92 into branch `006-ticket-types-and-purchase` (merge `main` after #92 is merged; before that only if the feature owner says so) — `./mvnw verify` in `Backend/services/ticketing` passes with 008's tests and before any 006 code. [P-02; O-04]
+- [x] T001 Bring the code of PR #92 into branch `006-ticket-types-and-purchase` (merge `main` after #92 is merged; before that only if the feature owner says so) — `./mvnw verify` in `Backend/services/ticketing` passes with 008's tests and before any 006 code. [P-02; O-04] **Done 2026-12-02**: `main` (`e1ac9eb`) merged in `2c532a2`; `./mvnw verify` there: BUILD SUCCESS, 52 tests, 0 Checkstyle violations.
 - [ ] T002 [P] Show [spec.md](spec.md), `contracts/ticket-purchased.md` and O-03 to the team and record answers in `.ai/sdd/specs/006-ticket-types-and-purchase/plan.md` — O-02 and O-03 have a recorded answer or an assumption labelled as such. [C-01 to C-03; A-01 to A-05; O-02; O-03]
 
 ## Phase 2 — Foundation (blocks every story)
@@ -29,18 +31,18 @@ other `[P]` tasks of the same phase.
 
 ### API and event
 
-- [ ] T006 [P] [US1] Write `TT/tickets/TicketTypesTest.java`: `GET /api/v1/ticket-types` without a token answers the types on sale with `validity` and `permittedTrips` of `tickets-api.yaml`; a type off sale is absent — seen failing before T009. [FR-001; FR-002; A-01]
-- [ ] T007 [P] [US1] Write `TT/tickets/PurchaseControllerTest.java`: 201 for a passenger; no token, expired token or a token signed with another key → 401; staff → 403; missing or malformed field → `400 VALIDATION_FAILED` per field; unknown type → 404; each 409 of the contract — seen failing before T011. [FR-003; FR-006; FR-007; FR-008; SC-002]
-- [ ] T008 [P] [US1] Write `TT/tickets/PurchaseFlowTest.java` (Testcontainers PostgreSQL and RabbitMQ): one purchase stores the ticket, price, conditions, server time, 720-hour expiry for `SINGLE` and none for `PASS_24H`, one state change and one event; 2 and 10 repetitions, in sequence and in parallel → one ticket, one event, same id; same key with another type or price → `PURCHASE_REQUEST_REUSED`; same key with another account → its own ticket; repetition after a price or sale change → first ticket; changed price, or type off sale → refused and nothing stored; `core` address unreachable → purchase works; broker stopped → purchase works and the event is published after it returns, with the fields of `ticket-purchased.md` — seen failing before T010. [FR-003 to FR-005; FR-007; FR-008; FR-016; FR-017; SC-001; SC-003; SC-005]
-- [ ] T009 [US1] Implement `TicketTypeCode`, `TicketType`, `TicketTypeRepository` and `TicketTypeController` in `T/tickets/` and make `GET /api/v1/ticket-types` public in `T/security/SecurityConfig.java` — T006 passes and 008's access tests still pass. Depends on T004. [FR-001; FR-002; P-02]
-- [ ] T010 [US1] Implement `Ticket`, `TicketRepository` and `PurchaseService` in `T/tickets/` with the five steps of P-03 in one transaction, an injected clock, and routing key `ticket.purchased.v1` in `T/events/EventsConfig.java` — T008 passes. Depends on T009. [FR-003 to FR-005; FR-007; FR-008; FR-016; FR-018; P-03; P-05; P-06; P-08]
-- [ ] T011 [US1] Implement `POST /api/v1/tickets` in `T/tickets/TicketController.java` with `@PreAuthorize("hasRole('PASSENGER')")` and `sub` as the account — T007 passes. Depends on T005, T010. [FR-003; FR-006; P-11]
+- [ ] T006 [US1] Write `TT/tickets/TicketTypesTest.java`: `GET /api/v1/ticket-types` without a token answers the types on sale with `validity` and `permittedTrips` of `tickets-api.yaml`; a type off sale is absent — seen failing before T007. [FR-001; FR-002; A-01]
+- [ ] T007 [US1] Implement `TicketTypeCode`, `TicketType`, `TicketTypeRepository` and `TicketTypeController` in `T/tickets/` and make `GET /api/v1/ticket-types` public in `T/security/SecurityConfig.java` — T006 passes and 008's access tests still pass. Depends on T004. [FR-001; FR-002; P-02]
+- [ ] T008 [US1] Write `TT/tickets/PurchaseFlowTest.java` (Testcontainers PostgreSQL and RabbitMQ): one purchase stores the ticket, price, conditions, server time, 720-hour expiry for `SINGLE` and none for `PASS_24H`, one state change and one event; 2 and 10 repetitions, in sequence and in parallel → one ticket, one event, same id; same key with another type or price → `PURCHASE_REQUEST_REUSED`; same key with another account → its own ticket; repetition after a price or sale change → first ticket; changed price, or type off sale → refused and nothing stored; `core` address unreachable → purchase works; broker stopped → purchase works and the event is published after it returns, with the fields of `ticket-purchased.md` — seen failing before T009. [FR-003 to FR-005; FR-007; FR-008; FR-016; FR-017; SC-001; SC-003; SC-005]
+- [ ] T009 [US1] Implement `Ticket`, `TicketRepository` and `PurchaseService` in `T/tickets/` with the five steps of P-03 in one transaction, an injected clock, and routing key `ticket.purchased.v1` in `T/events/EventsConfig.java` — T008 passes. Depends on T007. [FR-003 to FR-005; FR-007; FR-008; FR-016; FR-018; P-03; P-05; P-06; P-08]
+- [ ] T010 [US1] Write `TT/tickets/PurchaseControllerTest.java`: 201 for a passenger; no token, expired token or a token signed with another key → 401; staff → 403; missing or malformed field → `400 VALIDATION_FAILED` per field; unknown type → 404; each 409 of the contract — seen failing before T011. [FR-003; FR-006; FR-007; FR-008; SC-002]
+- [ ] T011 [US1] Implement `POST /api/v1/tickets` in `T/tickets/TicketController.java` with `@PreAuthorize("hasRole('PASSENGER')")` and `sub` as the account — T010 passes. Depends on T005, T009. [FR-003; FR-006; P-11]
 
 ### Pages
 
 - [ ] T012 [P] [US1] Write `W/tests/tickets.test.tsx`: types with price in euros; visitor sees a sign-in link and staff no buy button; the purchase sends the rendered `purchaseRequestId` and price; a lost answer keeps the same key and the message leads to "my tickets"; after a reload the stored request is repeated with the same key, type and price, and it is removed after a confirmation or a refusal, or when the account differs; success gives a new key; `PRICE_CHANGED` shows the new price and needs a new confirmation; `TICKET_TYPE_NOT_ON_SALE` message; 401 → expired-session route; `ticketing` unavailable message — seen failing before T014. [FR-002; FR-003; FR-005 to FR-008; FR-017; P-09]
-- [ ] T013 [US1] Implement `W/lib/tickets-api.ts` (server code, `TICKETING_API_URL`, bearer token, 5-second timeout, no automatic retry, cents to euros) — its cases in T012 pass. Depends on T012. [FR-017; P-04; P-09]
-- [ ] T014 [US1] Create `W/app/tickets/page.tsx` with its form and server action, and the link in `W/app/ui/SiteHeader.tsx` — T012 passes. Depends on T013; contract of T011. [FR-002; FR-003; FR-005; FR-007; FR-008; P-09]
+- [ ] T013 [US1] Write `W/tests/tickets-api.test.ts` (bearer token, 5-second timeout, no automatic retry, error mapping, 401, unavailable, cents to euros and back) and then implement `W/lib/tickets-api.ts` (server code, `TICKETING_API_URL`) — the test is seen failing first and then passes, without any page. Depends on the contract. [FR-017; P-04; P-09]
+- [ ] T014 [US1] Create `W/app/tickets/page.tsx` with its form and server action, and the link in `W/app/ui/SiteHeader.tsx` — T012 passes. Depends on T012, T013; contract of T011. [FR-002; FR-003; FR-005; FR-007; FR-008; P-09]
 
 ## Phase 4 — US2: Passenger consults their tickets (P1)
 
@@ -59,7 +61,7 @@ other `[P]` tasks of the same phase.
 
 - [ ] T019 [P] [US3] Write `TT/tickets/StaffTicketTypesTest.java` (PostgreSQL): both types listed, on sale or not; valid change → new version; each invalid field → its `fieldErrors` and nothing changed; outdated version, in sequence and at once → `TICKET_TYPE_CHANGED`; unknown code → 404; validity not editable; no token → 401, passenger → 403; an earlier ticket keeps name, price and conditions — seen failing before T021. [FR-006; FR-012 to FR-015; SC-002; SC-004]
 - [ ] T020 [P] [US3] Write `W/tests/staff-ticket-types.test.tsx`: both types; price in euros with more than two decimals refused; field errors next to fields; outdated version shows the current values; unavailable message — seen failing before T022. [FR-012; FR-014; FR-015; FR-017; P-04]
-- [ ] T021 [US3] Implement `T/tickets/StaffTicketTypeController.java` (`GET` and `PUT` of `tickets-api.yaml`, `@PreAuthorize("hasRole('STAFF')")`, update only when `version` matches) — T019 passes. Depends on T005, T009, T010. [FR-006; FR-012 to FR-015; P-07; P-10]
+- [ ] T021 [US3] Implement `T/tickets/StaffTicketTypeController.java` (`GET` and `PUT` of `tickets-api.yaml`, `@PreAuthorize("hasRole('STAFF')")`, update only when `version` matches) — T019 passes. Depends on T005, T007, T009. [FR-006; FR-012 to FR-015; P-07; P-10]
 - [ ] T022 [US3] Create `W/app/staff/ticket-types/page.tsx` with its form and server action, linked from `W/app/staff/page.tsx` — T020 passes. Depends on T013; contract of T021. [FR-012 to FR-015]
 
 ## Phase 6 — Integration and validation
@@ -67,13 +69,13 @@ other `[P]` tasks of the same phase.
 - [ ] T023 [P] Update `Backend/services/ticketing/README.md` (what it owns now, operations) — matches `tickets-api.yaml`. [P-01]
 - [ ] T024 Run `./mvnw verify` in `Backend/services/ticketing` and lint, typecheck, test and build in `Frontend/apps/web`, and search the output for passwords, tokens and keys as in 005 T029 — all pass, zero matches, results recorded in `.ai/sdd/specs/006-ticket-types-and-purchase/validation.md`. Depends on the stories included. [SC-001 to SC-005; RNF-11]
 - [ ] T025 Run quickstart scenarios 1 to 4 and 6 to 8 on the local stack (`make up`), pages in a browser, and record them in `.ai/sdd/specs/006-ticket-types-and-purchase/validation.md` — each has a real result or the reason it was not run. Depends on T014, T018, T022. [SC-001 to SC-005]
-- [ ] T026 Repeat T025 on the development deployment after the merge, with the Deploy run and SHA in `.ai/sdd/specs/006-ticket-types-and-purchase/validation.md` — recorded; SC-006 stays "pending 012". Depends on T025. [SC-001 to SC-006; constitution II]
+- [ ] T026 Repeat T025 on the development deployment after the merge, with the Deploy run and SHA in `.ai/sdd/specs/006-ticket-types-and-purchase/validation.md` — recorded; SC-006 stays "pending 012" and is not marked met before 012 measures it (O-05). Depends on T025. [SC-001 to SC-006; constitution II]
 - [ ] T027 Tick 006 in `Documentation/Team-Plan.md` as the evidence allows and update `.ai/sdd/specs/README.md` — both match `validation.md`. [AGENTS.md]
 
 ## Dependencies
 
-`T001 -> {T003 -> T004, T005}`; `T004 -> T009 -> T010 -> T011 -> T017`; `T005 -> {T011, T021}`;
-`{T009, T010} -> T021`; `T012 -> T013 -> {T014, T018, T022}`; each test task comes before its implementation;
+`T001 -> {T003 -> T004, T005}`; `T004 -> T007 -> T009 -> T011 -> T017`; `T005 -> {T011, T021}`;
+`{T007, T009} -> T021`; `T013 -> {T014, T018, T022}`; `T012 -> T014`; each test task comes before its implementation;
 `{T014, T018, T022} -> T025 -> T026 -> T027`.
 
 - US1 is needed by US2 and by the earlier-ticket case of US3. The pages depend only on the contract, so they can be
@@ -84,8 +86,8 @@ other `[P]` tasks of the same phase.
 ## Parallel opportunities
 
 - Phase 1 and 2: T002 at any time; T005 alongside T003 and T004.
-- US1: T006, T007, T008 and T012 together; then the API (T009 to T011) and the pages (T013, T014) by two sessions.
-- US2: T015 and T016. US3: T019 and T020.
+- US1: T012 can be written with the API tasks; the API (T006 to T011) and the pages (T012 to T014) can be done by two sessions.
+- US2: T015 and T016 (Java and web). US3: T019 and T020.
 
 ## Implementation strategy
 

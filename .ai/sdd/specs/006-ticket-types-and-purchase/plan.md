@@ -65,7 +65,7 @@ web timeout, no automatic retry (P-09); no password or token in logs
 | P-07 | `version` number against conflicting edits |
 | P-08 | `TicketPurchased` through the outbox, without account identifier |
 | P-09 | Pages `/tickets`, `/account/tickets`, `/staff/ticket-types`; request key from the server, kept in `sessionStorage` while the result is unknown |
-| P-10 | Input limits |
+| P-10 | Input limits (FR-014, A-07) |
 | P-11 | No operation takes a ticket identifier |
 
 ## Open Questions
@@ -76,8 +76,9 @@ web timeout, no automatic retry (P-09); no password or token in logs
 | O-02 | U4: does `TicketPurchased` use 008's envelope and exchange, with these fields? | Yes | team (U4) | freezing the event contract |
 | O-03 | Which state does a pass have after its 24 hours, and does 007 accept P-06? Q-01 allows `USED` or `EXPIRED` | **Assumed `EXPIRED`** (A-06), until answered; 007 writes `USED` for a single ticket and `expires_at` for a pass | @Paulo71092 | 007 |
 | O-04 | When is PR #92 merged? | **Answered**: merged on 2026-12-02 (`e1ac9eb`) | — | — |
+| O-05 | Will 012 measure SC-006 (ticket consultations) under TD-05, and does 011 accept that `EXPIRED` is read from `expires_at`, without its own history row (P-06, FR-018)? | Yes to both | @hramos08 | SC-006; 011 |
 
-O-02 and O-03 can be changed later without changing the purchase operation.
+O-02, O-03 and O-05 can be changed later without changing the purchase operation.
 
 ## Project Structure
 

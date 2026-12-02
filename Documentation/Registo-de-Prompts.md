@@ -1216,6 +1216,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** The student merged PR #93, chose which findings to fix; review of PR #94 pending.
 
+### PR-2026-12-02-08 — Medium findings of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI
+- **Context:** PR #94; analysis of 006; CI run 46928267108
+
+**Prompt (normalized):** "Yes, push." Then: "Yes, fix them [the medium findings]. The merge of #92 had failed in Publish (notification). Is that solved? If so, my colleague will re-run it."
+
+**Effect:** Pushed the branch to PR #94. Fixed the six medium findings: repeated purchase returns the ticket with its current state, input limits in FR-014 (A-07), expiry history in FR-018, one test right before its code (T007, T009 and T010 renumbered), separate web client test, and SC-006 left to 012 (question O-05). T001 marked done with the run of 52 tests on `2c532a2`. Read the CI state: the failure was a network error while pushing the `notification` image, and the GitHub Actions incident was still open. Committed locally, not pushed.
+
+**Human review and intervention:** Review of PR #94 pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

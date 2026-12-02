@@ -34,7 +34,7 @@ the account has exactly one ticket.
 2. **Given** a signed-in passenger and a type on sale, **When** they confirm the purchase, **Then** it is
    confirmed immediately, with an active ticket in their account and the price paid. [FR-003, FR-004]
 3. **Given** a purchase whose answer was lost, **When** the same purchase request is repeated, **Then** the
-   first result is returned and no second ticket exists. [FR-005]
+   ticket of the first one is returned and no second ticket exists. [FR-005]
 4. **Given** a visitor who is not signed in, or a staff member, **When** they try to buy, **Then** the
    purchase is refused and nothing is created. [FR-006]
 5. **Given** a type that is no longer on sale, **When** a passenger tries to buy it, **Then** the purchase is
@@ -101,7 +101,7 @@ ticket keeps the price and conditions it was bought with.
   no second ticket is created. [FR-005]
 - A request key is reused for a different ticket type or price: refused, and the first ticket is unchanged. [FR-005]
 - Two passengers use the same request key: each purchase is independent. [FR-005]
-- The type leaves sale, or its price changes, between a purchase and its repetition: the first result is
+- The type leaves sale, or its price changes, between a purchase and its repetition: the first ticket is
   still returned. [FR-005]
 - The event channel is unavailable: the purchase succeeds and the event is announced later. [FR-016]
 - The network, notification or account components are unavailable: a signed-in passenger can still buy and
@@ -124,7 +124,7 @@ ticket keeps the price and conditions it was bought with.
 - **FR-004**: A confirmed purchase MUST create one `ACTIVE` ticket in the buyer's account and record the type,
   its name, price paid, conditions at purchase and purchase time set by the system. [RF-09; Q-01; TD-03; C-02]
 - **FR-005**: Every purchase MUST carry a request key. Repeating a key by the same passenger with the same
-  content MUST return the first result; with different content it MUST be refused. Neither creates another
+  content MUST return the ticket of the first request, with its current state; with different content it MUST be refused. Neither creates another
   ticket. [TD-03; RNF-05]
 - **FR-006**: Buying and consulting own tickets MUST be for passengers only, and maintaining types for staff
   only; "not signed in" and "not allowed" are distinct refusals, checked by the component that performs the
@@ -142,8 +142,9 @@ ticket keeps the price and conditions it was bought with.
   status. The validity rules MUST NOT be editable. [RF-18; C-01]
 - **FR-013**: A change MUST apply only to later consultations and purchases; bought tickets keep their name,
   price and conditions. [C-02]
-- **FR-014**: Name and conditions text MUST NOT be empty, and the price MUST be greater than zero with at most
-  two decimal places, in euros. Invalid values are refused per field. [RF-18; A-03]
+- **FR-014**: The name MUST have 1 to 100 characters and the conditions text 1 to 1000, both after trimming; the
+  price MUST be greater than zero and at most 1000 €, with at most two decimal places. Invalid values are refused
+  per field. [RF-18; A-03; A-07]
 - **FR-015**: A change based on an outdated version of a type MUST be refused. [RNF-06; A-04]
 - **FR-016**: Each confirmed purchase MUST be announced as `TicketPurchased`, at least once, with a unique event
   identifier and without name, email or credentials. Unavailability of the event channel MUST NOT fail or lose
@@ -151,7 +152,8 @@ ticket keeps the price and conditions it was bought with.
 - **FR-017**: Failure of the account, network or notification components MUST NOT prevent a signed-in passenger
   from buying or consulting tickets; failure of the ticket component MUST NOT affect the consultation of lines,
   stops and timetables. [RNF-03; TD-01]
-- **FR-018**: Tickets and their state changes MUST be kept without deletion. [TD-06]
+- **FR-018**: Tickets and their state changes MUST be kept without deletion. The change to `EXPIRED` is kept as the
+  ticket's expiry time, from which its moment is known. [TD-06]
 
 ### Key Entities
 
@@ -167,13 +169,14 @@ ticket keeps the price and conditions it was bought with.
 ### Measurable Outcomes
 
 - **SC-001**: In 100% of repetition tests (2 and 10 repetitions, in sequence and at once), one request key gives
-  one ticket and the same result.
+  one ticket, always the same one.
 - **SC-002**: In 100% of access tests, visitors, passengers and staff can do only what FR-006 allows, and no
   passenger sees another's ticket.
 - **SC-003**: 100% of confirmed purchases are announced, including those made while the event channel was down.
 - **SC-004**: After a price change, 100% of earlier tickets keep their price and conditions.
 - **SC-005**: With the account component stopped, a passenger already signed in can buy a ticket and see it.
-- **SC-006**: 95% of ticket consultations take under 2 seconds under the normal load of TD-05.
+- **SC-006**: 95% of ticket consultations take under 2 seconds under the normal load of TD-05 (measured by
+  feature 012).
 
 ## Clarifications
 
@@ -199,5 +202,6 @@ Proposed by the agent, not team decisions; to be confirmed in review.
 - **A-04**: A conflicting staff edit is refused instead of overwriting the other one.
 - **A-05**: One ticket per purchase; buying several means several purchases.
 - **A-06**: A pass ends as `EXPIRED`, not `USED`. Q-01 allows both; to be confirmed by @Paulo71092 (O-03).
+- **A-07**: The maximum lengths and the maximum price of FR-014 are technical bounds, not team decisions.
 - **Dependencies**: 005 for the signed-in session; U4 for the event contract (008 proposed a common envelope,
   not yet a team decision); 007 uses these tickets and records their use, and needs this contract.
