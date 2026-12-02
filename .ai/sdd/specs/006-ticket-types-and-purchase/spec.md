@@ -61,10 +61,12 @@ As a passenger, I want to see my tickets and their state, so that I know which o
    `EXPIRED`. [FR-011]
 3. **Given** a 24-hour pass never validated, **When** its owner consults it, whatever its age, **Then** it is
    `ACTIVE` with no expiry time. [FR-011]
-4. **Given** a ticket of another passenger, **When** a passenger requests it, **Then** it is not shown. [FR-009]
-5. **Given** a passenger with no tickets, **When** they open "my tickets", **Then** the page says so and
+4. **Given** a 24-hour pass whose 24 hours have passed since its first validation, **When** its owner consults
+   it, **Then** it is `EXPIRED`. [FR-011]
+5. **Given** a ticket of another passenger, **When** a passenger requests it, **Then** it is not shown. [FR-009]
+6. **Given** a passenger with no tickets, **When** they open "my tickets", **Then** the page says so and
    leads to the purchase page. [FR-010]
-6. **Given** an expired ticket, **When** its owner consults their tickets at any later time, **Then** it is
+7. **Given** an expired ticket, **When** its owner consults their tickets at any later time, **Then** it is
    still listed with its state. [FR-018]
 
 ---
@@ -95,6 +97,8 @@ ticket keeps the price and conditions it was bought with.
 ### Edge Cases
 
 - The same purchase request arrives several times at once: one ticket. [FR-005]
+- The answer is lost and the passenger reloads the page: the pending request is repeated with the same key, so
+  no second ticket is created. [FR-005]
 - A request key is reused for a different ticket type or price: refused, and the first ticket is unchanged. [FR-005]
 - Two passengers use the same request key: each purchase is independent. [FR-005]
 - The type leaves sale, or its price changes, between a purchase and its repetition: the first result is
@@ -118,7 +122,7 @@ ticket keeps the price and conditions it was bought with.
 - **FR-003**: A signed-in passenger MUST be able to buy one ticket of a type on sale; the purchase is confirmed
   immediately, without payment. [RF-09; TD-03; A-05]
 - **FR-004**: A confirmed purchase MUST create one `ACTIVE` ticket in the buyer's account and record the type,
-  price paid, conditions at purchase and purchase time set by the system. [RF-09; Q-01; TD-03; C-02]
+  its name, price paid, conditions at purchase and purchase time set by the system. [RF-09; Q-01; TD-03; C-02]
 - **FR-005**: Every purchase MUST carry a request key. Repeating a key by the same passenger with the same
   content MUST return the first result; with different content it MUST be refused. Neither creates another
   ticket. [TD-03; RNF-05]
@@ -132,7 +136,8 @@ ticket keeps the price and conditions it was bought with.
 - **FR-010**: Each ticket MUST show type, state, price paid, conditions at purchase, purchase time and expiry
   time where one exists, newest first. [RF-09]
 - **FR-011**: A ticket MUST be `ACTIVE` until used up or expired, then `USED` or `EXPIRED`. An unused single
-  ticket expires 30 days after purchase; a pass never validated does not expire. [Q-01; C-03]
+  ticket expires 30 days after purchase; a pass never validated does not expire; a pass is `EXPIRED` once 24 hours
+  have passed since its first successful validation. [Q-01; C-03; A-06]
 - **FR-012**: Staff MUST be able to see both types and change their name, price, conditions text and sale
   status. The validity rules MUST NOT be editable. [RF-18; C-01]
 - **FR-013**: A change MUST apply only to later consultations and purchases; bought tickets keep their name,
@@ -152,9 +157,9 @@ ticket keeps the price and conditions it was bought with.
 
 - **Ticket type**: single ticket or 24-hour pass; name, price, fixed validity, permitted trips, conditions text,
   sale status.
-- **Ticket**: belongs to one passenger account; type, state, price paid, conditions at purchase, purchase time,
-  expiry time where one exists.
-- **Purchase request**: the passenger's request key, its content and its result.
+- **Ticket**: belongs to one passenger account; type, name and conditions at purchase, state, price paid, purchase
+  time, expiry time where one exists, and the request key of its purchase (the ticket is the result of that request;
+  a refused request keeps nothing).
 - **Ticket purchased event**: announces one purchase to other components.
 
 ## Success Criteria *(mandatory)*
@@ -193,5 +198,6 @@ Proposed by the agent, not team decisions; to be confirmed in review.
   (`Structure.md` §4.1), in the plan (O-01).
 - **A-04**: A conflicting staff edit is refused instead of overwriting the other one.
 - **A-05**: One ticket per purchase; buying several means several purchases.
+- **A-06**: A pass ends as `EXPIRED`, not `USED`. Q-01 allows both; to be confirmed by @Paulo71092 (O-03).
 - **Dependencies**: 005 for the signed-in session; U4 for the event contract (008 proposed a common envelope,
   not yet a team decision); 007 uses these tickets and records their use, and needs this contract.

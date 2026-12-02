@@ -4,7 +4,8 @@ info:
   version: 1.0.0
   description: >
     Feature 006 (RF-08, RF-09, RF-18; Q-01, Q-05, TD-03). Token and common errors: 005 contracts/access-token.md.
-    Every error has code, message and correlationId. 503 SERVICE_UNAVAILABLE when the data store is unavailable.
+    Every error has code, message and correlationId. An invalid body is VALIDATION_FAILED with fieldErrors (005);
+    008's occupancy operations keep INVALID_PARAMETER for their query parameters. 503 SERVICE_UNAVAILABLE when the data store is unavailable.
 servers:
   - url: http://ticketing:8080
     description: inside the stack; /api/ticketing through the gateway

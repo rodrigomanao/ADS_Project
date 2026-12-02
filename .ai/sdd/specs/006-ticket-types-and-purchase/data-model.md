@@ -58,7 +58,8 @@ ACTIVE --(used up, 007)--> USED
 ACTIVE --(now >= expires_at)--> EXPIRED   (computed, not stored)
 ```
 
-`USED` wins over the expiry time. A pass with no `expires_at` stays `ACTIVE` (C-03). Pass after its 24 hours: O-03.
+`USED` wins over the expiry time. A pass with no `expires_at` stays `ACTIVE` (C-03). A pass is
+`EXPIRED` after the 24 hours that 007 writes in `expires_at` (A-06, O-03).
 
 ## Event
 

@@ -64,11 +64,15 @@ Decisions local to this plan, proposed by the agent on 2026-12-02 for the team r
 
 - **Decision**: `/tickets` (public: types and purchase), `/account/tickets` (my tickets), `/staff/ticket-types`.
   The last two are already guarded by `proxy.ts`. Server code calls `ticketing` with a 5-second timeout and no
-  automatic retry. The **server** generates `purchaseRequestId` when it renders the page; the form keeps it while
-  the result is unknown and gets a new one after a success.
+  automatic retry. The **server** generates `purchaseRequestId` when it renders the page. Before sending, the form
+  stores the key, type and price in `sessionStorage` and removes them when the result is known (confirmed or
+  refused). A page that finds a stored request repeats it with exactly the same content instead of offering a new
+  purchase.
 - **Rationale**: the VMs serve plain HTTP, where browsers do not offer `crypto.randomUUID()`.
-- **Known limit**: reloading the page after a lost answer gives a new key; the error message therefore sends the
-  passenger to "my tickets" before buying again.
+- **Reload after a lost answer**: covered by the stored request (RNF-05, FR-005). Keys belong to an account, so a
+  request left by another passenger in the same tab is discarded when the account differs.
+- **Known limit**: closing the tab, or opening another one, loses the stored request; the error message therefore
+  also leads to "my tickets".
 
 ## P-10 — Limits
 
