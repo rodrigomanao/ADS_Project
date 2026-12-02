@@ -3,6 +3,7 @@
 // Feature 010 (web foundation) is expected to absorb or wrap this module.
 
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 
 /** Name of the `HttpOnly` cookie that holds the access token (research.md P-06). */
@@ -124,4 +125,37 @@ export function isNextRedirect(error: unknown): boolean {
     "digest" in error &&
     String((error as { digest: unknown }).digest).startsWith("NEXT_REDIRECT")
   );
+}
+
+/** Who is signed in, for greetings and the header: the profile, and the account's name when `core` answers. */
+export type SignedInUser = { profile: Profile; name: string | null };
+
+/**
+ * The signed-in user of the current request, or `null`. The name comes from `GET /api/v1/accounts/me` (any
+ * profile; the token carries no name), asked once per request (`cache`) and shared by the header and the page.
+ * When `core` does not answer, the name is `null` and callers fall back to a generic label.
+ */
+export const signedInUser = cache(async (): Promise<SignedInUser | null> => {
+  let token: string | undefined;
+  try {
+    token = (await cookies()).get(SESSION_COOKIE)?.value;
+  } catch {
+    return null; // Outside a request (for example a test without cookies).
+  }
+  const session = readSession(token);
+  if (!session || !token) return null;
+  try {
+    const { status, body } = await callCore<{ name?: unknown }>("/api/v1/accounts/me", { method: "GET", token });
+    if (status === 200 && body && "name" in body && typeof body.name === "string" && body.name.trim()) {
+      return { profile: session.profile, name: body.name.trim() };
+    }
+  } catch {
+    // core unavailable: greet without the name.
+  }
+  return { profile: session.profile, name: null };
+});
+
+/** The first word of a name, for the narrow header button. */
+export function firstName(name: string): string {
+  return name.split(/\s+/)[0];
 }

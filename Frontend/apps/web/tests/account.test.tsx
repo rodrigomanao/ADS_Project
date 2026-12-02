@@ -17,6 +17,13 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
+// The account page also lists the newest tickets (006); here they come from a stub, so the core calls these tests
+// inspect stay the only fetches.
+vi.mock("../lib/tickets-api", async (original) => ({
+  ...(await original<typeof import("../lib/tickets-api")>()),
+  listOwnTickets: vi.fn(async () => ({ kind: "success", data: [] })),
+}));
+
 import AccountPage from "../app/account/page";
 
 function fakeToken(): string {

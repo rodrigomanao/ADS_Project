@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 
-/** Signs out of this browser (FR-010) and returns to the home page. */
-export default function SignOutButton() {
+/** Signs out of this browser (FR-010) and returns to the home page. Shown in the passenger and staff areas. */
+export default function SignOutButton({ className = "btn btn--ghost" }: { className?: string }) {
   const router = useRouter();
 
   async function signOut() {
@@ -13,7 +13,7 @@ export default function SignOutButton() {
   }
 
   return (
-    <button type="button" className="btn btn--ghost" onClick={signOut}>
+    <button type="button" className={className} onClick={signOut}>
       Sign out
     </button>
   );
