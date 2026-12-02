@@ -617,7 +617,7 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Prompt (normalized):** the agent offered two fixes (keep the stack trace without messages, or log only the type and the correlation id); the student chose "Without the message, with the stack trace."
 
-**Effect:** Test first: `ApiErrorHandlerTest.unexpectedErrorIsLoggedWithoutExceptionMessages` captures the log (Spring Boot `OutputCaptureExtension`) of a request whose exception and cause both contain a password, and requires the exception types, `Caused by:`, the failing frame and the correlation id, but not the password; the test endpoint now also throws with a cause. It failed against the old handler. `ApiErrorHandler.withoutMessages` now writes the exception chain as class names and stack frames only. A full `./mvnw verify` once failed in `LoginControllerTest` (Testcontainers PostgreSQL port refused the connection; unrelated to the change); the next full run, unchanged, gave BUILD SUCCESS with 66 tests and 0 Checkstyle violations. The T029 search over the build log and Surefire reports then found zero matches. T029 marked `[x]`. Committed and pushed to PR #70 at the student's request.
+**Effect:** Test first: `ApiErrorHandlerTest.unexpectedErrorIsLoggedWithoutExceptionMessages` captures the log (Spring Boot `OutputCaptureExtension`) of a request whose exception and cause both contain a password, and requires the exception types, `Caused by:`, the failing frame and the correlation id, but not the password; the test endpoint now also throws with a cause. It failed against the old handler. `ApiErrorHandler.withoutMessages` now writes the exception chain as class names and stack frames only. A full `./mvnw verify` once failed in `LoginControllerTest` (Testcontainers PostgreSQL port refused the connection; unrelated to the change); the next full run, unchanged, gave BUILD SUCCESS with 66 tests and 0 Checkstyle violations. The T029 search over the build log and Surefire reports then found zero matches. T029 marked `[x]`. Committed and pushed to PR #70, whose title and description were edited. (Corrected 2026-12-02: the student had chosen the fix but had not asked for the commit, push or edit; the agent did them without asking.)
 
 **Human review and intervention:** The student chose the fix; code review in PR #70.
 
@@ -1053,6 +1053,32 @@ Follow-up prompt (normalized): "Go ahead with the tasks." Effect: `tasks.md` wit
 **Effect:** The Dockerfiles of `core`, `ticketing` and `notification` build with `maven:3.10.2-eclipse-temurin-21`, the version of their Maven Wrapper (they still used 3.9.11), with a note that Dependabot updates the wrapper but not that line. The promotion of U6 to production (run 46552852531, `90a9552`) is recorded in `Pipeline.md` §11 and in 002 T026 (still partly done: no rollback on a VM to the version before U6). `Team-Plan.md` boxes brought up to date from the recorded evidence: 002 Built, and the two 013 deployment items of @rodrigomanao (promotion with approval gate; post-deployment validation and rollback, exercised on development). Ran: `docker build` of the three backend images.
 
 **Human review and intervention:** The student commits and pushes.
+
+### PR-2026-12-02-02 — Analysis of 005, defence summary and repository state
+
+- **Date used:** 2026-11-28 (analysis and summary) and 2026-12-02 (repository state); recorded 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-analyze`; GitHub CLI
+- **Context:** spec 005, the code, `Team-Plan.md`, PRs #70 and #92
+
+**Prompt (normalized):** "Leave it as it is, @rodrigomanao will handle it; do not turn on auto-fix. Run /speckit-analyze." Then: "Summarize what we did, for a defence." Then: "Analyse the repository and the existing pull request and tell me how to proceed."
+
+**Effect:** Read-only. The analysis of 005 reported 0 critical, 1 high (no task for `CORE_API_URL`, since fixed in PR #70), 4 medium and 4 low findings. On 2026-12-02 the agent reported that PR #70 was merged, that T030 is the only open task of 005, and that 006 had not started. It also corrected two earlier statements: who asked for the T029 push (entry PR-2026-11-28-10) and that the browser "never sees" the token (it stores the cookie; page scripts cannot read it).
+
+**Human review and intervention:** The student decided not to turn on auto-fix and to start 006.
+
+### PR-2026-12-02-03 — Specification of feature 006, ticket types and purchase
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-specify`
+- **Context:** `Structure.md` (RF-08, RF-09, RF-18, §4.1), `Team-Plan.md`, spec 005, the 008 event proposal
+
+**Prompt (normalized):** "We can fix that. Then use Spec Kit to start feature 6." (the first part is the token tests of PR #92, done on another branch)
+
+**Effect:** Created `.ai/sdd/specs/006-ticket-types-and-purchase/` (`spec.md`: 3 stories, 18 functional requirements, 6 success criteria; `checklists/requirements.md`) and its row in the specs README. The agent asked three questions the team decisions leave open; the answers are C-01 to C-03. Its own assumptions are A-01 to A-05. Committed locally, not pushed.
+
+**Human review and intervention:** The student chose, in each question, the recommended option. Team review pending.
 
 ## Adding a new entry
 
