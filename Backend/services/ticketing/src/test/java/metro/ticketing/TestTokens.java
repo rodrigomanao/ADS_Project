@@ -26,6 +26,8 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 public final class TestTokens {
 
     private static final KeyPair KEYS = generate();
+    private static final KeyPair OTHER_KEYS = generate();
+    private static final Duration VALIDITY = Duration.ofHours(8);
 
     private TestTokens() {
     }
@@ -38,17 +40,39 @@ public final class TestTokens {
 
     /** A valid token of the given profile (PASSENGER or STAFF). */
     public static String token(String profile) {
-        RSAKey jwk = new RSAKey.Builder((RSAPublicKey) KEYS.getPublic())
-                .privateKey((RSAPrivateKey) KEYS.getPrivate()).keyID("metro-core-1").build();
+        return sign(KEYS, SecurityConfig.ISSUER, SecurityConfig.AUDIENCE, profile, Instant.now());
+    }
+
+    /** Like {@link #token}, with the same key id, but signed with a key that is not core's. */
+    public static String tokenSignedWithAnotherKey(String profile) {
+        return sign(OTHER_KEYS, SecurityConfig.ISSUER, SecurityConfig.AUDIENCE, profile, Instant.now());
+    }
+
+    public static String tokenFromIssuer(String issuer, String profile) {
+        return sign(KEYS, issuer, SecurityConfig.AUDIENCE, profile, Instant.now());
+    }
+
+    public static String tokenForAudience(String audience, String profile) {
+        return sign(KEYS, SecurityConfig.ISSUER, audience, profile, Instant.now());
+    }
+
+    /** Expired one hour ago, well beyond the 60 seconds of clock skew. */
+    public static String expiredToken(String profile) {
+        return sign(KEYS, SecurityConfig.ISSUER, SecurityConfig.AUDIENCE, profile,
+                Instant.now().minus(VALIDITY).minus(Duration.ofHours(1)));
+    }
+
+    private static String sign(KeyPair keys, String issuer, String audience, String profile, Instant issuedAt) {
+        RSAKey jwk = new RSAKey.Builder((RSAPublicKey) keys.getPublic())
+                .privateKey((RSAPrivateKey) keys.getPrivate()).keyID("metro-core-1").build();
         NimbusJwtEncoder encoder = new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(jwk)));
-        Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer(SecurityConfig.ISSUER)
-                .audience(List.of(SecurityConfig.AUDIENCE))
+                .issuer(issuer)
+                .audience(List.of(audience))
                 .subject("00000000-0000-0000-0000-000000000001")
                 .claim(SecurityConfig.PROFILE_CLAIM, profile)
-                .issuedAt(now)
-                .expiresAt(now.plus(Duration.ofHours(8)))
+                .issuedAt(issuedAt)
+                .expiresAt(issuedAt.plus(VALIDITY))
                 .build();
         JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).keyId("metro-core-1").build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

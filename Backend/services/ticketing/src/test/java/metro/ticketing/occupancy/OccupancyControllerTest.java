@@ -67,7 +67,33 @@ class OccupancyControllerTest {
 
     @Test
     void tripsRefuseATokenSignedWithAnotherKey() throws Exception {
-        mvc.perform(trips().header("Authorization", "Bearer x.y.z")).andExpect(status().isUnauthorized());
+        expectUnauthenticated(TestTokens.tokenSignedWithAnotherKey("STAFF"));
+    }
+
+    @Test
+    void tripsRefuseAMalformedToken() throws Exception {
+        expectUnauthenticated("x.y.z");
+    }
+
+    @Test
+    void tripsRefuseATokenOfAnotherIssuer() throws Exception {
+        expectUnauthenticated(TestTokens.tokenFromIssuer("someone-else", "STAFF"));
+    }
+
+    @Test
+    void tripsRefuseATokenForAnotherAudience() throws Exception {
+        expectUnauthenticated(TestTokens.tokenForAudience("other-audience", "STAFF"));
+    }
+
+    @Test
+    void tripsRefuseAnExpiredToken() throws Exception {
+        expectUnauthenticated(TestTokens.expiredToken("STAFF"));
+    }
+
+    private void expectUnauthenticated(String token) throws Exception {
+        mvc.perform(trips().header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
     }
 
     @Test
