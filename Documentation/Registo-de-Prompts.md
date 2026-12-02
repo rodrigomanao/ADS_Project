@@ -1106,6 +1106,19 @@ Follow-up prompt (normalized): "Go ahead with the tasks." Effect: `tasks.md` wit
 
 **Human review and intervention:** The student accepted the prices proposed by the agent.
 
+### PR-2026-12-02-06 — Tasks of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-tasks`
+- **Context:** spec, plan, research, data model, contracts and quickstart of 006
+
+**Prompt (normalized):** "Yes, generate them." (the tasks of 006, with `/speckit-tasks`)
+
+**Effect:** Created `tasks.md` with 27 tasks, tests before implementation in each story, ordered for the feature freeze of 2026-12-04. A script checked the format, the numbering and that every FR and SC is cited by a task. No code written. Committed locally, not pushed.
+
+**Human review and intervention:** Review pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
