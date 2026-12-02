@@ -1,0 +1,56 @@
+# Validation — Ticket Types and Purchase (006)
+
+What was run, where, and what happened. The scenarios are those of [quickstart.md](quickstart.md). Nothing here ran
+on the development deployment yet (T026).
+
+## Automated checks (T024, 2026-12-02)
+
+Code of commit `a6a4c5d` (branch `006-staff-types`), on the development machine of the feature owner.
+
+| Check | Result |
+|---|---|
+| `./mvnw verify` in `ticketing` (JDK 21, Docker 28.4.0) | BUILD SUCCESS, 155 tests, 0 Checkstyle violations |
+| `npm run lint`, `typecheck`, `test`, `build` in `web` (Node 26; the project targets Node 22) | all pass, 144 tests |
+| Search of those outputs for tokens, private keys, BCrypt hashes and the literal test passwords of the web tests | 0 matches |
+
+- Some earlier runs failed with lost or refused connections to the PostgreSQL container (also in classes of 008) and
+  one hung and was stopped; in that one no database session was blocked. The same code passed when run again. The
+  cause on this machine was not confirmed.
+- CI: not run for this branch. The backend part (PR #95, `b849c04`) passed every job except "Secret scan", which
+  reported the text `routing_key = 'ticket.purchased.v1'` of a test as an API key (false positive, open).
+
+## Scenarios on a local stack (T025, 2026-12-02)
+
+Seven containers built from branch `006-staff-types` (`infra/dev/compose.yaml` and `infra/local/compose.override.yaml`,
+started with `docker compose`, because `make` is not installed on this machine), with throw-away keys and accounts,
+removed afterwards. API calls through the gateway, by a script; every check of it passed. The browser steps were made
+by the agent in the built-in browser, earlier on the same day.
+
+| # | Scenario | Result |
+|---|---|---|
+| 1 | Buy | **Pass** (script; browser on `688cf33`) |
+| 2 | Repeat | **Pass.** 2 and 10 requests, in sequence and in parallel: one `201`, the rest `200`, one ticket, one event. Same key with another type: `PURCHASE_REQUEST_REUSED`. Browser (`688cf33`): answer lost with `ticketing` paused, page reloaded, purchase finished: one ticket, one event |
+| 3 | Access | **Pass** (script): visitor 401/401/401, passenger 201/200/403, staff 403/403/200 (buy, list, staff types); two passengers see only their own |
+| 4 | Staff edit | **Pass** (script, and browser on the code of `a6a4c5d`): earlier ticket unchanged, `PRICE_CHANGED`, off sale, outdated version refused |
+| 5 | Expiry | **Automated only**, as planned (`OwnTicketsTest`) |
+| 6 | Broker down | **Pass** (script): purchase confirmed with `rabbitmq` stopped, event published after it returned |
+| 7 | `core` down | **Pass** (script; browser on `688cf33`) |
+| 8 | `ticketing` down | **Pass** (script): `/tickets` says it is unavailable; `/`, `/timetables` and `core`'s lines answer 200; the tickets are there when it returns |
+| 9 | Time (SC-006) | **Pending 012** |
+
+Logs of the stack: 0 generated passwords, tokens, keys or hashes (the search was checked against a known match). The
+only `ERROR` lines are 5 of `ticketing`, from the RabbitMQ listener of 008 while the broker was stopped.
+
+## Success criteria
+
+| Criterion | State |
+|---|---|
+| SC-001, SC-002, SC-003, SC-004, SC-005 | Met locally; development deployment pending (T026) |
+| SC-006 | Pending 012 (O-05) |
+
+## Found on the way
+
+- A price of 150.9 was cut to 150: fixed (T010).
+- `/api/session/expired` (005) redirects to `http://0.0.0.0:3000` in the container: fixed in PR #96, not merged yet.
+  The stack above did not have that fix.
+- Known limit (P-09): closing the tab, or opening another one, after a lost answer loses the stored request.

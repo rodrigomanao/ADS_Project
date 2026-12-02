@@ -1307,6 +1307,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** Review pending.
 
+### PR-2026-12-02-16 — Local validation of feature 006 (T023 to T025)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0; GitHub CLI
+- **Context:** quickstart and tasks of 006; branch `006-staff-types`; CI of PR #95
+
+**Prompt (normalized):** "Yes, prepare it." (the local validation)
+
+**Effect:** Ran quickstart scenarios 1 to 4 and 6 to 8 with a script, through the gateway, on a throw-away local stack of seven containers (removed afterwards); all checks passed. Wrote `validation.md`, updated the `ticketing` README and marked T023 to T025. Reported that CI of PR #95 failed only in "Secret scan", on the text `routing_key = 'ticket.purchased.v1'` of a test (false positive); the two ways out were put to the student, and nothing was changed. Committed locally, not pushed.
+
+**Human review and intervention:** The student asked for the validation and has not chosen yet how to solve the secret scan.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
