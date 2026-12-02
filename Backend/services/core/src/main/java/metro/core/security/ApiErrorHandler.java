@@ -17,6 +17,8 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import tools.jackson.core.JacksonException;
 
 /**
  * Turns exceptions into the structured error body (contracts/access-token.md, section 4). Messages are fixed per
@@ -29,7 +31,7 @@ public class ApiErrorHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiError> handleApi(ApiException exception, HttpServletRequest request) {
-        return respond(exception.code(), request);
+        return respond(exception.code(), request, exception.fieldErrors());
     }
 
     /** A valid token whose profile may not run this operation (@PreAuthorize); must not fall into the 500 handler. */
@@ -56,14 +58,23 @@ public class ApiErrorHandler {
         List<ApiError.FieldMessage> fields = exception.getBindingResult().getFieldErrors().stream()
                 .map(error -> new ApiError.FieldMessage(error.getField(), error.getDefaultMessage()))
                 .toList();
-        ErrorCode code = ErrorCode.VALIDATION_FAILED;
-        return ResponseEntity.status(code.status())
-                .body(new ApiError(code.name(), code.defaultMessage(), CorrelationIdFilter.of(request), fields));
+        return respond(ErrorCode.VALIDATION_FAILED, request, fields);
     }
 
+    /** Malformed JSON, or a value of the wrong type: the field is named, the value received never is. */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    ResponseEntity<ApiError> handleUnreadableBody(HttpServletRequest request) {
+    ResponseEntity<ApiError> handleUnreadableBody(HttpMessageNotReadableException exception,
+            HttpServletRequest request) {
+        if (exception.getCause() instanceof JacksonException mismatch && !mismatch.getPath().isEmpty()) {
+            return invalidValue(mismatch.getPath().getFirst().getPropertyName(), request);
+        }
         return respond(ErrorCode.VALIDATION_FAILED, request);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ApiError> handleWrongParameter(MethodArgumentTypeMismatchException exception,
+            HttpServletRequest request) {
+        return invalidValue(exception.getName(), request);
     }
 
     /**
@@ -103,7 +114,18 @@ public class ApiErrorHandler {
         return text.toString();
     }
 
+    private static ResponseEntity<ApiError> invalidValue(String field, HttpServletRequest request) {
+        return respond(ErrorCode.VALIDATION_FAILED, request,
+                field == null ? null : List.of(new ApiError.FieldMessage(field, "has an invalid value")));
+    }
+
     private static ResponseEntity<ApiError> respond(ErrorCode code, HttpServletRequest request) {
-        return ResponseEntity.status(code.status()).body(ApiError.of(code, CorrelationIdFilter.of(request)));
+        return respond(code, request, null);
+    }
+
+    private static ResponseEntity<ApiError> respond(ErrorCode code, HttpServletRequest request,
+            List<ApiError.FieldMessage> fields) {
+        return ResponseEntity.status(code.status())
+                .body(new ApiError(code.name(), code.defaultMessage(), CorrelationIdFilter.of(request), fields));
     }
 }

@@ -60,6 +60,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/.well-known/jwks.json", "/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/lines", "/api/v1/lines/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v2/lines", "/api/v2/lines/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/disruptions/effects").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer

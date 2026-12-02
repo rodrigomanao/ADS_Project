@@ -12,6 +12,9 @@ public enum ErrorCode {
     LINE_NOT_FOUND(HttpStatus.NOT_FOUND, "The requested line does not exist."),
     DIRECTION_NOT_FOUND(HttpStatus.NOT_FOUND, "The requested direction does not belong to this line."),
     INVALID_SERVICE_DAY_TYPE(HttpStatus.BAD_REQUEST, "The requested service-day category is not supported."),
+    DISRUPTION_NOT_FOUND(HttpStatus.NOT_FOUND, "The requested disruption does not exist."),
+    DISRUPTION_REQUEST_REUSED(HttpStatus.CONFLICT, "This request was already used for another disruption."),
+    DISRUPTION_ENDED(HttpStatus.CONFLICT, "This disruption has already ended."),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error. Please try again later.");
 
