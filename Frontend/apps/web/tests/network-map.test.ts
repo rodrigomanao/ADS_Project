@@ -55,6 +55,33 @@ function along(shapeId: string, point: [number, number]): number {
   return best.s;
 }
 
+describe("layoutNetwork after staff changes (feature 003, US3)", () => {
+  it("gives a stop one marker per line when staff move it to a different place on one line", () => {
+    // Staff moved República on line 1 between Portagem and Parque; line 3 still ends there.
+    const moved = [...NORTH.slice(1), "Portagem", "República", ...TRUNK.slice(1)];
+    const layout = layoutNetwork([DEMO[0], DEMO[1], DEMO[2]].map((entry, i) => (i === 0 ? line("line-1", "República – Serpins", moved) : entry)));
+    const markers = layout.stops.filter((item) => item.stopId === id("República"));
+
+    expect(markers).toHaveLength(2);
+    expect(new Set(markers.map((marker) => marker.key)).size).toBe(2);
+    for (const marker of markers) {
+      const [lineId] = marker.lines.map((entry) => entry.lineId);
+      const own = layout.lines.find((placed) => placed.lineId === lineId)!.stops.find((item) => item.stopId === id("República"))!;
+      expect(distance(marker.point, own.point)).toBeLessThan(1);
+    }
+  });
+
+  it("places a new stop that only one line serves", () => {
+    const withNew = line("line-3", "Coimbra-B – República", [...WEST.slice(0, 3), "Paço Novo", "Arnado", ...[...NORTH].reverse()]);
+    const layout = layoutNetwork([DEMO[0], DEMO[1], withNew]);
+    const added = layout.stops.find((item) => item.name === "Paço Novo")!;
+
+    expect(added.lines.map((entry) => entry.lineId)).toEqual(["line-3"]);
+    expect(added.point[0]).toBeGreaterThan(0);
+    expect(added.point[0]).toBeLessThan(VIEW.w);
+  });
+});
+
 describe("layoutNetwork", () => {
   const layout = layoutNetwork(DEMO);
   const stop = (name: string) => layout.stops.find((item) => item.name === name)!;

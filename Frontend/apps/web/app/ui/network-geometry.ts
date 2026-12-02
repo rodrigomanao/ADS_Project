@@ -20,6 +20,9 @@ const VALLEY: Point = [1150, 830];
 const EAST: Point = [1520, 460];
 
 const GAP = 8; // half the distance between two lines that share a corridor
+// Lines that place one stop within this distance share one marker; farther apart (a stop staff moved to a
+// different place on one line), each place gets its own marker instead of one floating between them.
+const MERGE = 6 * GAP;
 const STOP_SPACING = 120; // decorative stops, when no network data is shown
 const EDGE = 70; // keep data stops this far inside the view
 const TERMINAL = 26; // the line runs this far past its first and last stop on the map
@@ -187,6 +190,8 @@ export type PlacedLine = {
   span: [number, number];
 };
 export type PlacedStop = {
+  /** Unique per marker: the stop id, plus a suffix when lines place the same stop in different spots. */
+  key: string;
   stopId: string;
   name: string;
   point: Point;
@@ -336,27 +341,29 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
     };
   });
 
-  const stops = new Map<string, PlacedStop & { points: Point[] }>();
+  type Marker = Omit<PlacedStop, "point"> & { points: Point[] };
+  const stops = new Map<string, Marker[]>();
   placed.forEach((line) => {
     const target = SHAPES.find((shape) => shape.id === line.shapeId)!;
     line.stops.forEach((stop, index) => {
-      const entry =
-        stops.get(stop.stopId) ??
-        ({
+      const markers = stops.get(stop.stopId) ?? [];
+      let entry = markers.find((marker) => marker.points.some((point) => distance(point, stop.point) <= MERGE));
+      if (!entry) {
+        const slope = slopeAt(target.points, stop.s);
+        entry = {
+          key: markers.length === 0 ? stop.stopId : `${stop.stopId}#${markers.length + 1}`,
           stopId: stop.stopId,
           name: stop.name,
-          point: stop.point,
           points: [],
           lines: [],
-          label: (() => {
-            const slope = slopeAt(target.points, stop.s);
-            return slope === "flat" ? "up" : slope === "down" ? "left" : "right";
-          })(),
+          label: slope === "flat" ? "up" : slope === "down" ? "left" : "right",
           interchange: false,
-        } as PlacedStop & { points: Point[] });
+        };
+        markers.push(entry);
+      }
       entry.points.push(stop.point);
       entry.lines.push({ lineId: line.lineId, designation: line.designation, colour: line.colour, position: index + 1, count: line.stops.length });
-      stops.set(stop.stopId, entry);
+      stops.set(stop.stopId, markers);
     });
   });
   // A stop is an interchange where two lines that serve it part ways: on one of them, the stop before or
@@ -372,18 +379,20 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
         return [own[i - 1], own[i + 1]].some((next) => next !== undefined && !other.has(next));
       }),
     );
-  const result = [...stops.values()].map(({ points, ...stop }) => {
+  const result: PlacedStop[] = [...stops.values()].flat().map(({ points, ...stop }) => {
     const point = round(scale(points.reduce((sum, p) => add(sum, p), [0, 0] as Point), 1 / points.length));
     return { ...stop, point, interchange: stop.lines.length > 1 && partsWays(stop.stopId, stop.lines.map((line) => line.lineId)) };
   });
-  const byId = new Map(result.map((stop) => [stop.stopId, stop]));
+  // The marker of a line's stop: the one that lists this line.
+  const markerOf = (lineId: string, stopId: string) =>
+    result.find((stop) => stop.stopId === stopId && stop.lines.some((line) => line.lineId === lineId))!;
   placed.forEach((line) => {
     let afterInterchange = false;
     line.stops.forEach((placedStop, i) => {
-      const stop = byId.get(placedStop.stopId)!;
+      const stop = markerOf(line.lineId, placedStop.stopId);
       // At the bottom of a V the name goes below the tip, clear of both arms.
-      const before = line.stops[i - 1] && byId.get(line.stops[i - 1].stopId)!;
-      const after = line.stops[i + 1] && byId.get(line.stops[i + 1].stopId)!;
+      const before = line.stops[i - 1] && markerOf(line.lineId, line.stops[i - 1].stopId);
+      const after = line.stops[i + 1] && markerOf(line.lineId, line.stops[i + 1].stopId);
       if (stop.label === "up" && before && after && before.point[1] < stop.point[1] - 5 && after.point[1] < stop.point[1] - 5) {
         stop.label = "down";
       }

@@ -18,6 +18,7 @@ const TASKS: Task[] = [
     colour: "var(--line-blue)",
     requirement: "RF-18 · feature 003",
     icon: <MapIcon />,
+    href: "/staff/timetables",
   },
   {
     title: "Disruptions",
@@ -52,7 +53,7 @@ const TASKS: Task[] = [
 
 /**
  * Landing page of the staff area (plan.md P-12). A task becomes a link when its feature is delivered
- * (occupancy: feature 008); the others are listed but not linked, so they do not react to the pointer. Access by profile is enforced by
+ * (network and timetables: feature 003; occupancy: feature 008); the others are listed but not linked, so they do not react to the pointer. Access by profile is enforced by
  * `proxy.ts` (T024) and, for every operation, by the services (FR-007). Sign-out is in the header.
  */
 export default function StaffPage() {

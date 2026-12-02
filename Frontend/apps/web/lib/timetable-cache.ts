@@ -1,8 +1,9 @@
 import { getLineTimetable, getLines, type CoreResult, type NetworkLine, type ServiceDayType, type TimetableData } from "./core-api";
 
 /**
- * Timetables change only with a new migration, so the web keeps what `core` answered for a few minutes
- * instead of asking again for every visitor and every minute of the stop card.
+ * Timetables change rarely (a migration, or a staff version that starts on a later service day, Q-06), so the web
+ * keeps what `core` answered for a few minutes instead of asking again for every visitor and every minute of the
+ * stop card. A staff stop-sequence change clears this cache (feature 003, T022).
  */
 const TTL_MS = 10 * 60 * 1000;
 const cache = new Map<string, { until: number; value: Promise<CoreResult<unknown>> }>();
