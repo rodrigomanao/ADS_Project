@@ -1,0 +1,200 @@
+openapi: 3.1.0
+info:
+  title: MetroIsJustABus ticketing — ticket types and purchase
+  version: 1.0.0
+  description: >
+    Feature 006 (RF-08, RF-09, RF-18; Q-01, Q-05, TD-03). Token and common errors: 005 contracts/access-token.md.
+    Every error has code, message and correlationId. 503 SERVICE_UNAVAILABLE when the data store is unavailable.
+servers:
+  - url: http://ticketing:8080
+    description: inside the stack; /api/ticketing through the gateway
+paths:
+  /api/v1/ticket-types:
+    get:
+      operationId: listTicketTypesOnSale
+      summary: Types on sale (FR-002)
+      x-access: public
+      responses:
+        '200':
+          description: Types on sale.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TicketType' } }
+  /api/v1/staff/ticket-types:
+    get:
+      operationId: listAllTicketTypes
+      summary: Both types, on sale or not (FR-012)
+      x-access: staff
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: All types.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/StaffTicketType' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/staff/ticket-types/{code}:
+    put:
+      operationId: updateTicketType
+      summary: Change name, price, conditions and sale status (FR-012 to FR-015)
+      x-access: staff
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: code, in: path, required: true, schema: { $ref: '#/components/schemas/TypeCode' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TicketTypeUpdate' }
+      responses:
+        '200':
+          description: Updated type, with its new version.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffTicketType' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/TypeNotFound' }
+        '409':
+          description: TICKET_TYPE_CHANGED, the version is outdated; nothing changed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/tickets:
+    post:
+      operationId: buyTicket
+      summary: Buy one ticket (FR-003 to FR-008)
+      x-access: passenger
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PurchaseRequest' }
+      responses:
+        '201':
+          description: Purchase confirmed, ticket created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ticket' }
+        '200':
+          description: Repeated request; the ticket already created, with its current state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ticket' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/TypeNotFound' }
+        '409':
+          description: >
+            TICKET_TYPE_NOT_ON_SALE, PRICE_CHANGED, or PURCHASE_REQUEST_REUSED (same key, different type or
+            price). No ticket created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    get:
+      operationId: listOwnTickets
+      summary: All tickets of the caller, newest first (FR-009, FR-010)
+      x-access: passenger
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: The caller's tickets; empty when there are none.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Ticket' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    TypeCode: { type: string, enum: [SINGLE, PASS_24H] }
+    TicketType:
+      type: object
+      required: [code, name, priceCents, conditions, validity, permittedTrips]
+      properties:
+        code: { $ref: '#/components/schemas/TypeCode' }
+        name: { type: string }
+        priceCents: { type: integer }
+        conditions: { type: string }
+        validity:
+          type: string
+          enum: [THIRTY_DAYS_FROM_PURCHASE, TWENTY_FOUR_HOURS_FROM_FIRST_VALIDATION]
+        permittedTrips: { type: string, enum: [ONE, UNLIMITED] }
+    StaffTicketType:
+      allOf:
+        - { $ref: '#/components/schemas/TicketType' }
+        - type: object
+          required: [onSale, version, updatedAt]
+          properties:
+            onSale: { type: boolean }
+            version: { type: integer }
+            updatedAt: { type: string, format: date-time }
+    TicketTypeUpdate:
+      type: object
+      required: [name, priceCents, conditions, onSale, version]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        priceCents: { type: integer, minimum: 1, maximum: 100000 }
+        conditions: { type: string, minLength: 1, maxLength: 1000 }
+        onSale: { type: boolean }
+        version: { type: integer, description: The version that was read }
+    PurchaseRequest:
+      type: object
+      required: [purchaseRequestId, ticketType, priceCents]
+      properties:
+        purchaseRequestId: { type: string, format: uuid, description: Request key; the same value on every retry }
+        ticketType: { $ref: '#/components/schemas/TypeCode' }
+        priceCents: { type: integer, description: The price shown to the passenger }
+    Ticket:
+      type: object
+      required: [id, ticketType, name, conditions, status, pricePaidCents, purchasedAt, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        ticketType: { $ref: '#/components/schemas/TypeCode' }
+        name: { type: string, description: As at purchase }
+        conditions: { type: string, description: As at purchase }
+        status: { type: string, enum: [ACTIVE, USED, EXPIRED] }
+        pricePaidCents: { type: integer }
+        purchasedAt: { type: string, format: date-time }
+        expiresAt: { type: [string, 'null'], format: date-time }
+    Error:
+      type: object
+      required: [code, message, correlationId]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        correlationId: { type: string }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+  responses:
+    ValidationFailed:
+      description: VALIDATION_FAILED, with one entry per field.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthenticated:
+      description: UNAUTHENTICATED.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: FORBIDDEN, the profile may not perform this operation.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TypeNotFound:
+      description: TICKET_TYPE_NOT_FOUND.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

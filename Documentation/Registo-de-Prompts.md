@@ -1080,6 +1080,19 @@ Follow-up prompt (normalized): "Go ahead with the tasks." Effect: `tasks.md` wit
 
 **Human review and intervention:** The student chose, in each question, the recommended option. Team review pending.
 
+### PR-2026-12-02-04 — Pull request with the token tests and plan of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-plan`; GitHub CLI
+- **Context:** PR #92; spec 006; 005 token contract; 008 event proposal; constitution
+
+**Prompt (normalized):** "Pull request to his branch." Then: "Yes, go ahead" (with `/speckit-plan` for 006).
+
+**Effect:** Pushed `008-token-tests` and opened PR #93 into `feat/008-occupancy-impl`. For 006, created `plan.md`, `research.md` (P-01 to P-11), `data-model.md`, `contracts/tickets-api.yaml`, `contracts/ticket-purchased.md` and `quickstart.md`; constitution check passed, four open questions (O-01 to O-04) left for their owners. No code written. Committed locally, not pushed.
+
+**Human review and intervention:** The student chose the pull request and the next step. Decisions P-01 to P-11 and the proposals of O-01 to O-04 are the agent's; review pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
