@@ -1229,6 +1229,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** Review of PR #94 pending.
 
+### PR-2026-12-02-09 — Foundation of feature 006 (T003 to T005)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-implement`; JDK 21, Docker 28.4.0
+- **Context:** tasks, data model and contracts of 006; `ticketing` with the code of 008
+
+**Prompt (normalized):** "GitHub is having problems; let us push and focus on our own work." The agent invoked the skill as `/speckit-implement Phase 2 of feature 006 only (T003, T004, T005): tests first. Stop after, run ./mvnw verify in Backend/services/ticketing and report.`
+
+**Effect:** Pushed the corrected documents to PR #94. On the local branch `006-implement-backend`, tests first: `TicketMigrationTest` (19 cases) and `ApiErrorHandlerTest` (12 cases) were seen failing; then `V2__tickets.sql` and the structured errors (`VALIDATION_FAILED` with `fieldErrors` and the five codes of 006). `./mvnw verify`: BUILD SUCCESS, 83 tests, 0 Checkstyle violations. Committed locally, not pushed.
+
+**Human review and intervention:** The student asked for the push; that the agent should start with phase 2 on its own branch was its reading of "focus on our own work". Review of this phase pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
