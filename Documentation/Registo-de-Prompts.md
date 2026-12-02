@@ -1125,6 +1125,19 @@ The tests were written right after the code, not before it; this is stated in `v
 
 Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't like the black with the yellow highlight." Effect: the focus of every text field now uses one colour family. The edge is a deep amber, a mix of `--accent-strong` and `--accent-ink` with about 3.6:1 contrast on white, above the 3:1 a focus indicator needs. Around it are a soft amber halo and a light shadow, and the field's icon turns amber. Before, the edge was black (`--ink`) with an amber glow. Ran: web tests (77); `make up`; a Playwright screenshot of the sign-in form with the email field focused.
 
+### PR-2026-12-02-01 — Token tests of `ticketing` (review of PR #92)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker 28.4.0
+- **Context:** PR #92 (feature 008); 005 `contracts/access-token.md`; core's `SecurityConfigTest`
+
+**Prompt (normalized):** "Review it and tell me whether I can merge." Then: "Publish only the most necessary, such as the security test." Then: "We can fix that."
+
+**Effect:** The review of PR #92 found that `tripsRefuseATokenSignedWithAnotherKey` sent the malformed token `x.y.z`, so signature verification was not tested although T007 was marked done. The agent published that point as one PR comment at the student's request. Then it changed test code only (`TestTokens`, `OccupancyControllerTest`): a staff token signed with another RSA key, a malformed token, a wrong issuer, a wrong audience and an expired token, each expecting 401 `UNAUTHENTICATED`. The production code already passed. To show that the tests detect the fault, two throw-away copies were broken on purpose: without claim validation 3 tests fail; without signature verification 4 fail, including the foreign-key one, while the malformed-token test still passes. `./mvnw verify`: BUILD SUCCESS, 52 tests, 0 Checkstyle violations. Committed locally, not pushed.
+
+**Human review and intervention:** The student chose what to publish and asked for the fix. Review by the owner of 008 (@rodrigomanao) pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
