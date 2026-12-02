@@ -58,4 +58,9 @@ only `ERROR` lines are 5 of `ticketing`, from the RabbitMQ listener of 008 while
 - A price of 150.9 was cut to 150: fixed (T010).
 - `/api/session/expired` (005) redirects to `http://0.0.0.0:3000` in the container: fixed in PR #96, merged.
   On `b3124b1`, an invalid cookie leads to `/login?expired=1` through the gateway.
+- Forms that use server actions (registration, profile, purchase, staff types) answer an error at
+  `http://localhost:8000`: the gateway sends the host without the port and Next.js refuses the request. Found by the
+  student; the browser steps above used port 3000, without the gateway. Not fixed (`infra/dev/gateway/nginx.conf`,
+  `$host`); with `$http_host` in a temporary gateway the request was accepted. The virtual machines use port 80, where
+  it should not happen; not checked.
 - Known limit (P-09): closing the tab, or opening another one, after a lost answer loses the stored request.

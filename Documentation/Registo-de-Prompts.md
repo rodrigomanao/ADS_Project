@@ -1358,6 +1358,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** The student tests the site locally; result pending.
 
+### PR-2026-12-02-19 — Registration error at the local gateway
+
+- **Date used:** 2026-12-02 (first prompt); push prompt recorded in the same entry
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0; GitHub CLI
+- **Context:** local stack of 006; a screenshot of `localhost:8000/register` with "A server error occurred"
+
+**Prompt (normalized):** "I cannot create an account." Then, after the agent offered to fix the gateway: "No need; push what is necessary and tell me which branches I have open and with what."
+
+**Effect:** Found in the web log that Next.js refuses server actions at port 8000, because the gateway sends the host without the port; the agent had tested forms only at port 3000. A temporary gateway with `$http_host` accepted the request. `nginx.conf` was not changed. Recorded in `validation.md`. Pushed `006-staff-types`; no pull request opened.
+
+**Human review and intervention:** The student found the problem and decided not to change the gateway.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
