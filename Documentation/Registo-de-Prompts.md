@@ -1371,6 +1371,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** The student found the problem and decided not to change the gateway.
 
+### PR-2026-12-02-20 — Pull request of the 006 pages and secret scan
+
+- **Date used:** from 2026-12-02; recorded with the commit that adds this entry
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 in Docker (the version of CI); GitHub CLI
+- **Context:** PR #97; CI run 46950742989; `.gitleaks.toml`
+
+**Prompt (normalized):** "I merged #95. Open the pull request." Then: "Look at the pull request, it did not pass the secret scan." Then: "Allow the name." (chosen over rewriting the branch)
+
+**Effect:** Merged `main` and opened PR #97. Its scan reported three times the public event name, which the agent had quoted in `validation.md` and in this log when explaining the earlier false positive, without running the scan before the push. The exception for commit `8459f38` was replaced by one for that exact value in any file. In a throw-away clone of the branch: the ranges of #95 and #97 give no finding; a random key, and the name followed by other text, are still found. Committed locally; the student is asked before the push.
+
+**Human review and intervention:** The student chose the exception; @rodrigomanao should review it.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
