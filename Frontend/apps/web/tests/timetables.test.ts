@@ -7,6 +7,7 @@ import { nextDepartures, type LineTimetable } from "../lib/departures";
 import { isPublicHoliday, lisbonNow, previousDate, serviceDayOf } from "../lib/service-day";
 import { MIN_CHANGE, planJourneys } from "../lib/journeys";
 import { clearTimetableCache } from "../lib/timetable-cache";
+import { getOccupancyLevels } from "../lib/ticketing-api";
 
 vi.mock("../lib/core-api", async (original) => ({
   ...(await original<typeof import("../lib/core-api")>()),
@@ -25,9 +26,17 @@ const timetable = (trips: TimetableData["trips"], extra: Partial<LineTimetable> 
   ...extra,
 });
 
+// Feature 008: occupancy levels come from ticketing; by default it does not answer (FR-012).
+vi.mock("../lib/ticketing-api", async (original) => ({
+  ...(await original<typeof import("../lib/ticketing-api")>()),
+  getOccupancyLevels: vi.fn(async () => null),
+}));
+
 afterEach(() => {
   vi.useRealTimers();
   clearTimetableCache();
+  vi.mocked(getOccupancyLevels).mockReset();
+  vi.mocked(getOccupancyLevels).mockResolvedValue(null);
 });
 
 describe("service day at the local time of Portugal", () => {
@@ -72,7 +81,8 @@ describe("next departures from a stop", () => {
   it("counts yesterday's trips after midnight as this morning's departures", () => {
     const yesterday = [timetable([{ tripId: "late", stops: [stop("se", "Serpins", "23:40"), stop("cb", "Coimbra-B", "00:30", 1), stop("x", "Arnado", "00:33", 1)] }])];
     const departures = nextDepartures("cb", { date: "2026-12-01", minutes: 10 }, today, yesterday);
-    expect(departures[0]).toMatchObject({ tripId: "late", time: "00:30", inMinutes: 20 });
+    expect(departures[0]).toMatchObject({ tripId: "late", time: "00:30", inMinutes: 20, serviceDate: "2026-11-30" });
+    expect(departures[1]).toMatchObject({ serviceDate: "2026-12-01" });
   });
 });
 
@@ -177,5 +187,78 @@ describe("GET /api/journeys", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ journeys: [{ departure: "09:00", arrival: "10:10", minutes: 70, changes: 0 }] });
+  });
+});
+
+describe("occupancy levels for passengers (feature 008)", () => {
+  const oneLine = () => {
+    vi.mocked(getLines).mockResolvedValue({
+      kind: "success",
+      data: [{ lineId: "line-2", designation: "Coimbra-B – Serpins", directions: [{ directionId: "outbound", originLabel: "Coimbra-B", destinationLabel: "Serpins" }] }],
+    });
+    vi.mocked(getLineTimetable).mockImplementation(async (lineId, directionId, serviceDayType) => ({
+      kind: "success",
+      data: {
+        lineId,
+        directionId,
+        serviceDayType,
+        source: null,
+        trips:
+          serviceDayType === "WEEKDAY"
+            ? [
+                { tripId: "b", stops: [stop("cb", "Coimbra-B", "08:10"), stop("se", "Serpins", "09:20")] },
+                { tripId: "e", stops: [stop("cb", "Coimbra-B", "08:40"), stop("se", "Serpins", "09:50")] },
+              ]
+            : [],
+      },
+    }));
+  };
+
+  it("adds each departure's level when ticketing answers, never a number", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T08:05:00Z"));
+    oneLine();
+    vi.mocked(getOccupancyLevels).mockResolvedValue(new Map([["b", "HIGH"]]));
+    const { GET } = await import("../app/api/departures/route");
+
+    const response = await GET(new Request("http://localhost/api/departures?stopId=cb"));
+    const text = await response.text();
+
+    expect(vi.mocked(getOccupancyLevels)).toHaveBeenCalledWith("2026-11-30", ["b", "e"]);
+    expect(JSON.parse(text).departures).toMatchObject([{ tripId: "b", level: "HIGH" }, { tripId: "e" }]);
+    expect(JSON.parse(text).departures[1].level).toBeUndefined();
+    expect(text).not.toContain("boardings");
+    expect(text).not.toContain("capacity");
+  });
+
+  it("answers the departures without levels when ticketing fails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T08:05:00Z"));
+    oneLine();
+    const { GET } = await import("../app/api/departures/route");
+
+    const response = await GET(new Request("http://localhost/api/departures?stopId=cb"));
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.departures).toHaveLength(2);
+    expect(body.departures.every((departure: { level?: string }) => departure.level === undefined)).toBe(true);
+  });
+
+  it("adds levels to the journeys of today's service day only", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T07:00:00Z")); // Monday
+    oneLine();
+    vi.mocked(getOccupancyLevels).mockResolvedValue(new Map([["b", "MEDIUM"]]));
+    const { GET } = await import("../app/api/journeys/route");
+
+    const today = await (await GET(new Request("http://localhost/api/journeys?from=cb&to=se&day=WEEKDAY&after=08:00"))).json();
+    expect(today.journeys[0].legs[0]).toMatchObject({ tripId: "b", level: "MEDIUM" });
+    expect(today.journeys[1].legs[0].level).toBeUndefined();
+    expect(vi.mocked(getOccupancyLevels)).toHaveBeenCalledWith("2026-11-30", ["b", "e"]);
+
+    vi.mocked(getOccupancyLevels).mockClear();
+    await GET(new Request("http://localhost/api/journeys?from=cb&to=se&day=SATURDAY&after=08:00"));
+    expect(vi.mocked(getOccupancyLevels)).not.toHaveBeenCalled();
   });
 });

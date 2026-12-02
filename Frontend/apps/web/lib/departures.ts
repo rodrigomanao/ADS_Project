@@ -1,5 +1,6 @@
 import type { ServiceDayType, TimetableData } from "./core-api";
-import type { LocalMoment } from "./service-day";
+import { previousDate, type LocalMoment } from "./service-day";
+import type { OccupancyLevel } from "./ticketing-api";
 
 /** A timetable of one line and direction, as `core` returns it, with the line it belongs to. */
 export type LineTimetable = TimetableData & { designation: string };
@@ -15,6 +16,10 @@ export type Departure = {
   time: string;
   /** Minutes from now. */
   inMinutes: number;
+  /** Service day the trip belongs to (YYYY-MM-DD): yesterday's for a trip after midnight. */
+  serviceDate: string;
+  /** How full the trip is (feature 008); absent when unknown. */
+  level?: OccupancyLevel;
 };
 
 export type DeparturesAnswer = {
@@ -47,6 +52,7 @@ export function nextDepartures(
         const at = minutesOf(stop.scheduledTime) + (stop.dayOffset + dayShift) * 1440;
         if (at < now.minutes) continue;
         found.push({
+          serviceDate: dayShift === 0 ? now.date : previousDate(now.date),
           lineId: timetable.lineId,
           designation: timetable.designation,
           directionId: timetable.directionId,
@@ -64,7 +70,7 @@ export function nextDepartures(
   return found
     .sort((a, b) => a.at - b.at || a.lineId.localeCompare(b.lineId))
     .slice(0, limit)
-    .map(({ lineId, designation, directionId, tripId, destination, time, inMinutes }) => ({
+    .map(({ lineId, designation, directionId, tripId, destination, time, inMinutes, serviceDate }) => ({
       lineId,
       designation,
       directionId,
@@ -72,5 +78,6 @@ export function nextDepartures(
       destination,
       time,
       inMinutes,
+      serviceDate,
     }));
 }
