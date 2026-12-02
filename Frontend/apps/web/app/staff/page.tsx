@@ -32,6 +32,7 @@ const TASKS: Task[] = [
     colour: "var(--accent)",
     requirement: "RF-08, RF-18 · feature 006",
     icon: <TicketIcon />,
+    href: "/staff/ticket-types",
   },
   {
     title: "Validation activity",
