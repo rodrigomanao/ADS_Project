@@ -1268,6 +1268,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** The student approved the previous phase. Review of this one pending.
 
+### PR-2026-12-02-12 — Pull request of the 006 backend
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI
+- **Context:** branch `006-implement-backend`; PRs #94 and #95
+
+**Prompt (normalized):** "Yes, open the pull request." Then: "I do not see #95, where is it? I merged #94." Then: "Yes, update it."
+
+**Effect:** Pushed the branch and opened PR #95. It existed but GitHub's search did not return it, during an incident that also affected pull requests. After the student merged #94, the agent merged `main` into the branch and pushed it.
+
+**Human review and intervention:** The student merged PR #94. Review of PR #95 pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
