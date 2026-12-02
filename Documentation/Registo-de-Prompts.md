@@ -1041,6 +1041,18 @@ Follow-up prompt (normalized): "Yes, go ahead with the contracts." Effect: `.ai/
 Follow-up prompt (normalized): "Go ahead with the plan." Effect: `plan.md` (summary, technical context, constitution check, research summary, design of the `ticketing` consumer, counter, level, outbox publisher and security, web staff page and passenger levels, validation, project structure, complexity tracking), `research.md` (R-01 counting in `ticketing` fed by the event; R-02 idempotency table; R-03 transactional outbox; R-04 unknown-trip check through `core`'s public timetable API with a 10-minute cache, `core` down as transient; R-05 counts for staff and levels for passengers, merged by the web; R-06 staff page polling every 3 seconds; R-07 hand-published events until 007, no fake endpoint), `data-model.md` (`trip_occupancy`, `counted_validation`, `outbox_event` in schema `ticketing`, invariants and level arithmetic), `contracts/occupancy-api.md` (staff counts, public levels without numbers) and `quickstart.md` (eight scenarios). Checked: `rabbitmqadmin` 2.35 ships in `rabbitmq:4.1-management-alpine`; the quickstart uses its 2.x syntax (long options).
 
 Follow-up prompt (normalized): "Go ahead with the tasks." Effect: `tasks.md` with 33 tasks in six phases: setup of `ticketing` (dependencies, configuration, Testcontainers, `TICKETING_API_URL` for web), foundational (V1 migration, resource-server security, event envelope, outbox publisher, each with its test), US1 counting (level and flow tests first, then trip check, level, repository, counter, listener), US2 staff (API and web tests first, then controller, web client, route and page), US3 passengers (levels API and web tests first, then the public operation, levels in departures and journeys, labels in the stop card and the planner), and polish (README and CI, quickstart on the development VM into `validation.md`, switch to 007's real event, Team-Plan). Each task names its files, a completion condition and its requirements; dependencies, parallel work and an MVP strategy (US3 is the part to cut if the 2026-12-04 freeze is near) are stated.
+### PR-2026-12-01-04 — Backend images built with the wrapper's Maven; U6 in production recorded
+
+- **Date used:** 2026-12-01
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Docker (image builds); `gh`
+- **Context:** the three backend Dockerfiles, `maven-wrapper.properties` (Maven 3.10.2 since Dependabot PR #87), *Promote to production* run 46552852531, `Team-Plan.md`, 002 `tasks.md`
+
+**Prompt (normalized):** "Now let's do what was left pending: the new Maven version." (The first attempt of 2026-12-01 had been discarded by the student before it was committed.)
+
+**Effect:** The Dockerfiles of `core`, `ticketing` and `notification` build with `maven:3.10.2-eclipse-temurin-21`, the version of their Maven Wrapper (they still used 3.9.11), with a note that Dependabot updates the wrapper but not that line. The promotion of U6 to production (run 46552852531, `90a9552`) is recorded in `Pipeline.md` §11 and in 002 T026 (still partly done: no rollback on a VM to the version before U6). `Team-Plan.md` boxes brought up to date from the recorded evidence: 002 Built, and the two 013 deployment items of @rodrigomanao (promotion with approval gate; post-deployment validation and rollback, exercised on development). Ran: `docker build` of the three backend images.
+
+**Human review and intervention:** The student commits and pushes.
 
 ### PR-2026-12-01-06: Implementation of feature 008, occupancy
 

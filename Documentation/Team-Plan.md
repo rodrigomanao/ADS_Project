@@ -55,7 +55,7 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
 - **001 consulta-paragens-ordenadas** [@hramos08] | Start after: H3
   - [x] Spec (D-01 ratified; A-01 superseded on 2026-11-30)  - [x] Plan (initial T002 contract; direction-aware v2 contract added for 003)  - [x] Built (original one-sequence scope implemented; direction extension pending in 003)  - [ ] Dev
 - **002 ci-cd-pipeline** [@rodrigomanao] | Start after: none
-  - [x] Spec  - [x] Plan  - [ ] Built (T006 permission tests, T016 failed-deploy exercise, T017, T018 open)  - [x] Dev (DEI VM, commit `26de864`, 2026-11-16)
+  - [x] Spec  - [x] Plan  - [x] Built (all tasks done on 2026-11-30 and 2026-12-01: permission tests, failed-deploy exercise, rollback, Maven Wrapper, Dependabot; T026 for U6 partly done; `Pipeline.md` §6, §9, §11)  - [x] Dev (DEI VM, commit `26de864`, 2026-11-16)
 
 #### Web foundation
 - **010 web-foundation** [@rodrigomanao] | Start after: none
@@ -103,8 +103,8 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
 - **013 production-and-observability** [@rodrigomanao deployment pipeline, @Paulo71092 infrastructure and monitoring] | Start after: U8, 002 Built
   - [ ] Spec  - [ ] Plan (deployment strategy chosen and justified: rolling, blue-green, canary, shadow or A/B)
   - [ ] Production host provisioned and reproducible: Compose, networks, persistent data, backups (@Paulo71092) Built (RNF-14)
-  - [ ] Production environment with approval gate and promotion of the tested SHA-tagged images (@rodrigomanao) Built (RNF-13, RNF-17)
-  - [ ] Post-deployment validation and rollback exercised (@rodrigomanao) Built (RNF-15)
+  - [x] Production environment with approval gate and promotion of the tested SHA-tagged images (@rodrigomanao) Built (RNF-13, RNF-17) (D-08: manual *Promote to production* of a commit that passed development; a failed one is refused, run 46529123215; 002 T025)
+  - [x] Post-deployment validation and rollback exercised (@rodrigomanao) Built (RNF-15) (on development, 2026-11-30: failed deployment returned automatically, manual rollback there and back; 002 T016, T024; on production not exercised)
   - [ ] Prometheus, Grafana and Loki deployed with dashboards for services and events (@Paulo71092) Built (RNF-08)
   - [ ] Production running the final version (statement, final delivery)
 
