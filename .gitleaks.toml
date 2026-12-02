@@ -1,6 +1,6 @@
 # Secret scan configuration (CI job "Secret scan", gitleaks). Keeps all default rules.
 #
-# The only exception covers two known false positives in ONE historical commit, 45ec54a (feature 005):
+# The first exception covers two known false positives in ONE historical commit, 45ec54a (feature 005):
 #   - SigningKeys.java declared the PEM header and footer strings it parses ("BEGIN/END PRIVATE KEY");
 #   - SigningKeysTest.java used a deliberately invalid, fake PEM to check that such keys are rejected.
 # Neither is a key. Both files were changed afterwards so the literals no longer exist, but the scan of a pull
@@ -22,4 +22,18 @@ commits = ["45ec54aabf25026518ea5c43b428779b9e4b93e2"]
 paths = [
   '''^Backend/services/core/src/main/java/metro/core/security/SigningKeys\.java$''',
   '''^Backend/services/core/src/test/java/metro/core/security/SigningKeysTest\.java$''',
+]
+
+# Second exception, in ONE commit, 8459f38 (feature 006): PurchaseFlowTest.java compared the column routing_key with
+# the public name of the event TicketPurchased, which the rule reads as an API key. The text was removed afterwards.
+# As above, it applies only when BOTH the commit and the file match.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Event name compared with routing_key in commit 8459f38 (PurchaseFlowTest), feature 006"
+condition = "AND"
+commits = ["8459f38788639adee1281400b11931d8bf01b406"]
+paths = [
+  '''^Backend/services/ticketing/src/test/java/metro/ticketing/tickets/PurchaseFlowTest\.java$''',
 ]
