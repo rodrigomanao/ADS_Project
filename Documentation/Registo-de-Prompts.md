@@ -1054,6 +1054,90 @@ Follow-up prompt (normalized): "Go ahead with the tasks." Effect: `tasks.md` wit
 
 **Human review and intervention:** The student commits and pushes.
 
+### PR-2026-12-01-06: Implementation of feature 008, occupancy
+
+- **Date used:** 2026-12-01
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** `AGENTS.md`, `.ai/sdd/specs/008-occupancy/` (spec, contracts, plan, research, data model, quickstart, tasks), core's security classes (as the model for ticketing's resource server), the 005 `access-token.md` contract, and the web's `lib/` and routes of feature 003
+
+**Prompt (normalized):** "Go ahead with the implementation." The prompt was given twice; the agent continued from where it was.
+
+**Effect:** The work was done on branch `feat/008-occupancy-impl`, created from `feat/008-occupancy`.
+
+*`ticketing`:*
+- Dependencies:
+  - Spring Boot 4.2 moved the RabbitMQ client to `spring-boot-starter-rabbitmq` (`-amqp` is now the generic AMQP 1.0 client).
+  - JDBC, Flyway, PostgreSQL, resource server and validation were added; tests add Testcontainers and Awaitility.
+- Configuration: schema `ticketing`, RabbitMQ publisher confirms, prefetch 10, and the listener retry policy.
+  - Boot 4.2 ignores `max-attempts`. The policy uses `max-retries=5`, as the contract's "retried at most 5 times".
+  - A malformed message goes to the DLQ without retries.
+- Migration `V1__occupancy.sql`.
+- Security on the 005 contract: tokens verified offline with `METRO_JWT_PUBLIC_KEY`, structured errors, correlation id. Without the key the service starts and refuses every token.
+- Event envelope and broker objects: `metro.events`, `occupancy.ticket-validated` and its `.dlq`.
+- Transactional outbox and its publisher.
+- Occupancy:
+  - level (integer boundaries of TD-04) and service days (the web's rule);
+  - trip check through core's public timetables (2 s timeout, 10-minute cache);
+  - an idempotent counter (`ON CONFLICT DO NOTHING` plus upsert plus outbox row, in one transaction) and the listener;
+  - `GET /api/v1/occupancy/trips` (staff) and `/levels` (public, levels only).
+- Tests (48):
+  - level and service days; public key; controller (401, 403, foreign token, staff, 400, no numbers in levels);
+  - startup and migration; outbox;
+  - `TicketValidatedFlowTest`: count and event fields, 10 duplicates counted once, separate service days, 40 boardings give MEDIUM, 81 give HIGH, unknown trip, malformed message to the DLQ at once, 6 attempts then the DLQ while core is down, counted once core is back.
+- README updated.
+
+*`web`:*
+- `lib/ticketing-api.ts`: 1.5 s timeout, no retry, groups of 50 trips.
+- Departures carry their service date and level.
+- Journeys carry levels only when the chosen day type is today's: levels belong to dated trips, and the planner chooses a type.
+- `/api/staff/occupancy` merges core's timetable with the counts. Trips without boardings show 0 and Low; with `ticketing` down, trips are listed without counts.
+- `/staff/occupancy` board:
+  - controls: line, direction and date;
+  - one row per trip: time, route, "n of 80", share, bar and level;
+  - polling every 3 seconds while the page is visible, and the boardings-only note;
+  - linked from the staff area.
+- `OccupancyTag` in the stop card and the planner: a word and a dot, never a number.
+- 15 new tests (77 in total).
+
+*Infra:* `TICKETING_API_URL` for web in the compose file and the local override; the compose comment no longer calls ticketing a skeleton.
+
+*Records:* `tasks.md` marks T001–T029 with what was checked (four are partial), `validation.md`, and the specs README row.
+
+Ran:
+- `./mvnw verify` in Docker (48 tests, Checkstyle).
+- Web lint, typecheck, tests (77) and build.
+- `make up`, then by hand with `rabbitmqadmin`:
+  - one validation 3 times counted once; 40 validations gave MEDIUM, and the 40 events were published;
+  - an unknown trip was not counted and was logged;
+  - staff 200 and anonymous 401 through the gateway, and the web route listed 38 trips;
+  - with `ticketing` stopped, departures answered 200 in 54 ms without levels;
+  - a validation published while it was stopped was counted after restart.
+
+Not run:
+- the visual check of the staff page and labels;
+- the CI job;
+- the development VM.
+
+The tests were written right after the code, not before it; this is stated in `validation.md`.
+
+**Human review and intervention:** The student reviews the diff and does the commit, push and pull request. Before the staff page works on the VMs, the GitHub variable `METRO_JWT_PUBLIC_KEY` (core's public key) must exist in both environments. The `TicketValidated` contract still needs @Paulo71092's agreement (U4).
+
+Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't like the black with the yellow highlight." Effect: the focus of every text field now uses one colour family. The edge is a deep amber, a mix of `--accent-strong` and `--accent-ink` with about 3.6:1 contrast on white, above the 3:1 a focus indicator needs. Around it are a soft amber halo and a light shadow, and the field's icon turns amber. Before, the edge was black (`--ink`) with an amber glow. Ran: web tests (77); `make up`; a Playwright screenshot of the sign-in form with the email field focused.
+
+### PR-2026-12-02-01 — Token tests of `ticketing` (review of PR #92)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker 28.4.0
+- **Context:** PR #92 (feature 008); 005 `contracts/access-token.md`; core's `SecurityConfigTest`
+
+**Prompt (normalized):** "Review it and tell me whether I can merge." Then: "Publish only the most necessary, such as the security test." Then: "We can fix that."
+
+**Effect:** The review of PR #92 found that `tripsRefuseATokenSignedWithAnotherKey` sent the malformed token `x.y.z`, so signature verification was not tested although T007 was marked done. The agent published that point as one PR comment at the student's request. Then it changed test code only (`TestTokens`, `OccupancyControllerTest`): a staff token signed with another RSA key, a malformed token, a wrong issuer, a wrong audience and an expired token, each expecting 401 `UNAUTHENTICATED`. The production code already passed. To show that the tests detect the fault, two throw-away copies were broken on purpose: without claim validation 3 tests fail; without signature verification 4 fail, including the foreign-key one, while the malformed-token test still passes. `./mvnw verify`: BUILD SUCCESS, 52 tests, 0 Checkstyle violations. Committed locally, not pushed.
+
+**Human review and intervention:** The student chose what to publish and asked for the fix. Review by the owner of 008 (@rodrigomanao) pending.
+
 ### PR-2026-12-02-02 — Analysis of 005, defence summary and repository state
 
 - **Date used:** 2026-11-28 (analysis and summary) and 2026-12-02 (repository state); recorded 2026-12-02
@@ -1118,6 +1202,19 @@ Follow-up prompt (normalized): "Go ahead with the tasks." Effect: `tasks.md` wit
 **Effect:** Created `tasks.md` with 27 tasks, tests before implementation in each story, ordered for the feature freeze of 2026-12-04. A script checked the format, the numbering and that every FR and SC is cited by a task. No code written. Committed locally, not pushed.
 
 **Human review and intervention:** Review pending.
+
+### PR-2026-12-02-07 — Pull request and analysis of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-analyze`; GitHub CLI
+- **Context:** PRs #92, #93 and #94; spec, plan and tasks of 006; constitution
+
+**Prompt (normalized):** "Yes, open the pull request." Then: "I merged test(008). Why is PR 92 stopped at the CI gate?" Then: "Mine has passed; use /speckit-analyze and tell me how to proceed." Then: "Yes, fix the high and the low ones. The merge of #92. Check that everything is still in order."
+
+**Effect:** Pushed the branch and opened PR #94 (the first push failed with a local network error). Found that CI had not started because of a GitHub Actions incident. The analysis of 006 gave 0 critical, 2 high, 6 medium and 3 low findings. Fixed the high ones (pending purchase request kept across a page reload; a pass ends as `EXPIRED`, assumption A-06) and the low ones; the medium ones were not requested and stay open. After #92 was merged by @hramos08, merged `main` into the branch and resolved the conflicts in this log and the specs README by keeping both sides. Committed locally, not pushed.
+
+**Human review and intervention:** The student merged PR #93, chose which findings to fix; review of PR #94 pending.
 
 ## Adding a new entry
 

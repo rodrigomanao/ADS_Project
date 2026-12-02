@@ -44,3 +44,4 @@ services:
       # The web calls core from server code; inside Docker, core is reached by
       # its service name, not localhost (feature 005).
       CORE_API_URL: http://core:8080
+      TICKETING_API_URL: http://ticketing:8080

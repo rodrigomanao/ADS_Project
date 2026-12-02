@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { ServiceDayType } from "../../../lib/core-api";
 import { nextDepartures, type DeparturesAnswer, type LineTimetable } from "../../../lib/departures";
 import { lisbonNow, previousDate, serviceDayOf } from "../../../lib/service-day";
+import { getOccupancyLevels } from "../../../lib/ticketing-api";
 import { cachedLines, cachedTimetable } from "../../../lib/timetable-cache";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +10,8 @@ export const dynamic = "force-dynamic";
 /**
  * The next three departures from a stop, at the local time of Portugal, for the stop card of the home page map.
  * GET ?stopId=stop-coimbra-b. 200 `DeparturesAnswer`; 400 without a stop; 503 when `core` is unavailable;
- * 502 when it answers something unexpected.
+ * 502 when it answers something unexpected. Each departure carries its occupancy level when `ticketing` answers
+ * (feature 008, FR-011); without it the departures are answered as before (FR-012).
  */
 export async function GET(request: Request) {
   const stopId = new URL(request.url).searchParams.get("stopId");
@@ -35,6 +37,15 @@ export async function GET(request: Request) {
     const kind = typeof today === "string" ? today : yesterday;
     return NextResponse.json({ message: "Timetables are temporarily unavailable." }, { status: kind === "unavailable" ? 503 : 502 });
   }
-  const answer: DeparturesAnswer = { stopId, serviceDay, departures: nextDepartures(stopId, now, today, yesterday as LineTimetable[], 3) };
+  const departures = nextDepartures(stopId, now, today, yesterday as LineTimetable[], 3);
+  const dates = [...new Set(departures.map((departure) => departure.serviceDate))];
+  const levels = await Promise.all(
+    dates.map((date) => getOccupancyLevels(date, departures.filter((d) => d.serviceDate === date).map((d) => d.tripId))),
+  );
+  const withLevels = departures.map((departure) => {
+    const level = levels[dates.indexOf(departure.serviceDate)]?.get(departure.tripId);
+    return level ? { ...departure, level } : departure;
+  });
+  const answer: DeparturesAnswer = { stopId, serviceDay, departures: withLevels };
   return NextResponse.json(answer, { headers: { "Cache-Control": "no-store" } });
 }

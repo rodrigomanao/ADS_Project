@@ -6,6 +6,7 @@ import type { Journey } from "../../lib/journeys";
 import { lisbonNow, serviceDayOf } from "../../lib/service-day";
 import type { JourneysAnswer } from "../api/journeys/route";
 import { waitText } from "../StationDepartures";
+import { OccupancyTag } from "../ui/OccupancyTag";
 import { Segmented } from "../ui/Segmented";
 
 export type PlannerStop = { stopId: string; name: string; lineIds: string[] };
@@ -399,6 +400,14 @@ function JourneyCard({
               ·
             </span>
             {duration(journey.minutes)}
+            {journey.legs[0].level && (
+              <>
+                <span className="journey__dot" aria-hidden="true">
+                  ·
+                </span>
+                <OccupancyTag level={journey.legs[0].level} />
+              </>
+            )}
           </span>
           {wait !== null && wait >= 0 && <span className={`journey__wait${soon ? " is-soon" : ""}`}>{waitText(wait)}</span>}
         </span>
@@ -413,6 +422,7 @@ function JourneyCard({
                   <span className="journey__line-tip" aria-hidden="true" />
                   {leg.designation}
                   <span className="journey__towards">to {leg.destination}</span>
+                  <OccupancyTag level={leg.level} />
                 </p>
                 <ol>
                   {leg.stops.map((stop, k, all) => {
