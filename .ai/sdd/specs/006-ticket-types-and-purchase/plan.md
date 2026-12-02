@@ -72,7 +72,7 @@ web timeout, no automatic retry (P-09); no password or token in logs
 
 | Id | Question | Proposal | Who answers | Blocks |
 |---|---|---|---|---|
-| O-01 | Initial prices and texts of the two types? (fictitious data) | Single ticket 1.50 €, 24-hour pass 4.50 €; texts in `data-model.md` | feature owner | migration `V2` |
+| O-01 | Initial prices of the two types? (fictitious data) | **Answered 2026-12-02 by the feature owner (@Gmoreira346)**: single ticket 1.50 €, 24-hour pass 4.50 €. The texts in `data-model.md` are the agent's, from Q-01; staff can change them | — | — |
 | O-02 | U4: does `TicketPurchased` use 008's envelope and exchange, with these fields? | Yes | team (U4) | freezing the event contract |
 | O-03 | Which state does a pass have after its 24 hours, and does 007 accept P-06? Q-01 allows `USED` or `EXPIRED` | `EXPIRED`; 007 writes `USED` for a single ticket and `expires_at` for a pass | @Paulo71092 | 007 |
 | O-04 | When is PR #92 merged? | Before 006 code | @rodrigomanao | implementation on `main` |

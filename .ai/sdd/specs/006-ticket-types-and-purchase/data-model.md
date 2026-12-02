@@ -17,7 +17,7 @@ timestamps with time zone. Nothing is deleted (FR-018; TD-06).
 
 Validity and permitted trips follow from `code` and are not stored (Q-01, C-01).
 
-Initial rows (**O-01, fictitious proposal**), both on sale:
+Initial rows (fictitious prices accepted by the feature owner, O-01, 2026-12-02), both on sale:
 
 | `code` | `name` | `price_cents` | `conditions` |
 |---|---|---|---|

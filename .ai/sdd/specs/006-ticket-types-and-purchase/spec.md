@@ -190,7 +190,7 @@ Proposed by the agent, not team decisions; to be confirmed in review.
   information, but buying still needs a passenger account.
 - **A-02**: A passenger never pays a price they did not see.
 - **A-03**: Prices are in euros, greater than zero. The initial prices are fictitious demonstration data
-  (`Structure.md` §4.1) and will be proposed in the plan.
+  (`Structure.md` §4.1), in the plan (O-01).
 - **A-04**: A conflicting staff edit is refused instead of overwriting the other one.
 - **A-05**: One ticket per purchase; buying several means several purchases.
 - **Dependencies**: 005 for the signed-in session; U4 for the event contract (008 proposed a common envelope,

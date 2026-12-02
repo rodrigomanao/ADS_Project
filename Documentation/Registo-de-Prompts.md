@@ -1093,6 +1093,19 @@ Follow-up prompt (normalized): "Go ahead with the tasks." Effect: `tasks.md` wit
 
 **Human review and intervention:** The student chose the pull request and the next step. Decisions P-01 to P-11 and the proposals of O-01 to O-04 are the agent's; review pending.
 
+### PR-2026-12-02-05 — Initial prices of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** O-01 in the plan of 006
+
+**Prompt (normalized):** "I accept the prices."
+
+**Effect:** Recorded the answer to O-01 (single ticket 1.50 €, 24-hour pass 4.50 €) in `plan.md`, `data-model.md` and `spec.md` (A-03). O-02 to O-04 stay open. Committed locally, not pushed.
+
+**Human review and intervention:** The student accepted the prices proposed by the agent.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
