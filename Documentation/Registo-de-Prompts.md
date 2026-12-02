@@ -1281,6 +1281,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** The student merged PR #94. Review of PR #95 pending.
 
+### PR-2026-12-02-17 — Review of PR #95: retry race and secret scan
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker 28.4.0; gitleaks 8.24.3 in Docker; GitHub CLI
+- **Context:** review of PR #95 by @MikeCelos; CI run 46937577580
+
+**Prompt (normalized):** "Minimal exception." (chosen between an exception in `.gitleaks.toml` and rewriting the commit; the agent had proposed to fix the review finding in the same push)
+
+**Effect:** The review found a defect of the agent's design (P-03): a retry that missed the ticket and then locked the type after the first purchase and a staff change answered `PRICE_CHANGED` or `TICKET_TYPE_NOT_ON_SALE` instead of the first ticket. `PurchaseRetryRaceTest` reproduced both answers first; the ticket is now looked for again after the lock. `./mvnw verify`: BUILD SUCCESS, 134 tests, 0 Checkstyle violations. `.gitleaks.toml` gains an exception on `generic-api-key` for commit `8459f38` and `PurchaseFlowTest.java` only; in a throw-away clone, the range of the pull request gives 1 finding without it and 0 with it, and random keys in the same file, in another file and a private key are still found. Committed locally; the student is asked before the push.
+
+**Human review and intervention:** @MikeCelos found the defect. The student chose the exception; @rodrigomanao should review it.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
