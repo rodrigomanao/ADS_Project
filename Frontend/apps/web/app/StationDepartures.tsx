@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { DeparturesAnswer } from "../lib/departures";
 import { ArrowRightIcon } from "./ui/icons";
+import { OccupancyTag } from "./ui/OccupancyTag";
 
 type Props = {
   stopId: string;
@@ -75,7 +76,10 @@ export function StationDepartures({ stopId, colours }: Props) {
                 </span>
                 <span className="departures__when">
                   <time className="departures__time">{departure.time}</time>
-                  <span className="departures__wait">{waitText(departure.inMinutes)}</span>
+                  <span className="departures__wait">
+                    {waitText(departure.inMinutes)}
+                    <OccupancyTag level={departure.level} />
+                  </span>
                 </span>
               </li>
             ))}

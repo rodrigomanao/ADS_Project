@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { isServiceDayType } from "../../../lib/core-api";
 import { planJourneys, type Journey, type PlanTimetable } from "../../../lib/journeys";
+import { lisbonNow, serviceDayOf } from "../../../lib/service-day";
+import { getOccupancyLevels } from "../../../lib/ticketing-api";
 import { cachedLines, cachedTimetable } from "../../../lib/timetable-cache";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +13,8 @@ export type JourneysAnswer = { from: string; to: string; serviceDay: string; aft
  * Journeys between two stops on a service day, leaving at or after a time, from the official timetables in
  * `core` (feature 003, RF-03, RF-04). GET ?from=stop-coimbra-b&to=stop-serpins&day=WEEKDAY&after=08:30.
  * 200 `JourneysAnswer`; 400 for a missing or invalid parameter; 503/502 as the other network routes.
+ * When the chosen service day is today's, each leg carries its trip's occupancy level if `ticketing` answers
+ * (feature 008, FR-011); the planner works the same without it (FR-012).
  */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
@@ -35,6 +39,20 @@ export async function GET(request: Request) {
     result.kind === "success" ? [{ ...result.data, designation: pairs[i].line.designation }] : [],
   );
   const minutes = Number(after.slice(0, 2)) * 60 + Number(after.slice(3, 5));
-  const answer: JourneysAnswer = { from, to, serviceDay: day, after, journeys: planJourneys(timetables, from, to, minutes) };
+  let journeys = planJourneys(timetables, from, to, minutes);
+  const today = lisbonNow().date;
+  if (serviceDayOf(today) === day && journeys.length > 0) {
+    const levels = await getOccupancyLevels(today, journeys.flatMap((journey) => journey.legs.map((leg) => leg.tripId)));
+    if (levels) {
+      journeys = journeys.map((journey) => ({
+        ...journey,
+        legs: journey.legs.map((leg) => {
+          const level = levels.get(leg.tripId);
+          return level ? { ...leg, level } : leg;
+        }),
+      }));
+    }
+  }
+  const answer: JourneysAnswer = { from, to, serviceDay: day, after, journeys };
   return NextResponse.json(answer, { headers: { "Cache-Control": "no-store" } });
 }

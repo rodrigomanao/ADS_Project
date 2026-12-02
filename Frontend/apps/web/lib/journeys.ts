@@ -1,4 +1,5 @@
 import type { TimetableData } from "./core-api";
+import type { OccupancyLevel } from "./ticketing-api";
 
 /** A timetable of one line and direction, with the line it belongs to. */
 export type PlanTimetable = TimetableData & { designation: string };
@@ -14,6 +15,8 @@ export type Leg = {
   destination: string;
   /** The stops travelled, boarding stop first and alighting stop last. */
   stops: LegStop[];
+  /** How full the trip is (feature 008); only for today's service day, absent when unknown. */
+  level?: OccupancyLevel;
 };
 
 export type Journey = {

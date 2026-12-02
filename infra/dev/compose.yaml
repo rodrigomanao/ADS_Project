@@ -85,9 +85,9 @@ services:
       retries: 10
       start_period: 20s
 
-  # ticketing and notification (U6 skeletons): only /health so far. The settings below are for
-  # the features that add the database (own schema, TD-02), RabbitMQ and token verification;
-  # Spring ignores them until then. No port is published: they are reached through the gateway.
+  # ticketing (feature 008: occupancy; schema "ticketing", RabbitMQ, tokens verified with
+  # METRO_JWT_PUBLIC_KEY) and notification (U6 skeleton, only /health; it ignores these settings
+  # until its feature needs them). No port is published: they are reached through the gateway.
   ticketing:
     image: ghcr.io/rodrigomanao/ads_project/ticketing:${IMAGE_TAG:?set IMAGE_TAG}
     restart: unless-stopped
@@ -127,6 +127,8 @@ services:
     environment:
       PORT: "3000"
       CORE_API_URL: http://core:8080
+      # Occupancy counts and levels (feature 008), read from server code only.
+      TICKETING_API_URL: http://ticketing:8080
     ports:
       # Only for the deployment check (localhost on the VM) and local use; browsers come through
       # the gateway on port 80 (the DEI network drops 3000 from the VPN).

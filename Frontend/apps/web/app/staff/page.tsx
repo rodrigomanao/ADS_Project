@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { AlertIcon, CheckSquareIcon, MapIcon, PeopleIcon, TicketIcon } from "../ui/icons";
 import PageIntro from "../ui/PageIntro";
@@ -7,7 +8,7 @@ export const metadata: Metadata = {
   title: "Staff area — MetroIsJustABus",
 };
 
-type Task = { title: string; text: string; colour: string; icon: ReactNode; requirement: string };
+type Task = { title: string; text: string; colour: string; icon: ReactNode; requirement: string; href?: string };
 
 /** The operations tasks every staff member may perform (Q-05). Each one is delivered by its own feature. */
 const TASKS: Task[] = [
@@ -45,12 +46,13 @@ const TASKS: Task[] = [
     colour: "var(--line-blue)",
     requirement: "RF-13, RF-14 · feature 008",
     icon: <PeopleIcon />,
+    href: "/staff/occupancy",
   },
 ];
 
 /**
- * Landing page of the staff area (plan.md P-12). The tasks are listed but not linked (so they do not react
- * to the pointer): each one becomes a link when its feature is delivered. Access by profile is enforced by
+ * Landing page of the staff area (plan.md P-12). A task becomes a link when its feature is delivered
+ * (occupancy: feature 008); the others are listed but not linked, so they do not react to the pointer. Access by profile is enforced by
  * `proxy.ts` (T024) and, for every operation, by the services (FR-007). Sign-out is in the header.
  */
 export default function StaffPage() {
@@ -62,10 +64,10 @@ export default function StaffPage() {
           <li key={task.title}>
             <article className="glass glass--card tile" style={{ ["--tile-colour" as string]: task.colour }}>
               <span className="tile__icon">{task.icon}</span>
-              <h2>{task.title}</h2>
+              <h2>{task.href ? <Link className="tile__link" href={task.href}>{task.title}</Link> : task.title}</h2>
               <p>{task.text}</p>
               <div className="tile__meta">
-                <span className="badge">Not available yet</span>
+                <span className="badge">{task.href ? "Open" : "Not available yet"}</span>
                 <span className="tile__req">{task.requirement}</span>
               </div>
             </article>
