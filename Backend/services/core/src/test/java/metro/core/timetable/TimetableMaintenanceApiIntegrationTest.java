@@ -257,8 +257,21 @@ class TimetableMaintenanceApiIntegrationTest {
     }
 
     @Test
-    void movingAStopMovesItsPublishedTimesWithIt() throws Exception {
+    void movingAStopSoThatTimesGoBackwardsIsRefusedUntilStaffTypeNewTimes() throws Exception {
+        // FR-010 (D-5, 2026-12-03): the swap would make the trip go 06:40 -> 06:00, so it is refused and nothing
+        // changes. This replaces the assertion of 2026-12-02 that the swap was saved as it was.
         mockMvc.perform(asStaff(putStops(stops("stop-serpins", "stop-republica"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("STOP_TIMES_NOT_INCREASING"));
+        mockMvc.perform(get("/api/v2/lines/{lineId}/stops", LINE_ID).param("directionId", DIRECTION_ID))
+                .andExpect(jsonPath("$.stops[0].stopId").value("stop-republica"));
+
+        // With the time staff typed, the change is saved and the other time follows its stop.
+        mockMvc.perform(asStaff(putStops("""
+                        {"stops": [{"stopId": "stop-serpins"}, {"stopId": "stop-republica"}],
+                         "stopTimes": [{"tripId": "maintenance-current-trip", "stopId": "stop-republica",
+                                        "scheduledTime": "07:10", "dayOffset": 0}]}
+                        """)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stops[0].stopId").value("stop-serpins"));
 
@@ -268,7 +281,7 @@ class TimetableMaintenanceApiIntegrationTest {
                 .andExpect(jsonPath("$.trips[0].stops[0].stopId").value("stop-serpins"))
                 .andExpect(jsonPath("$.trips[0].stops[0].scheduledTime").value("06:40"))
                 .andExpect(jsonPath("$.trips[0].stops[1].stopId").value("stop-republica"))
-                .andExpect(jsonPath("$.trips[0].stops[1].scheduledTime").value("06:00"));
+                .andExpect(jsonPath("$.trips[0].stops[1].scheduledTime").value("07:10"));
     }
 
     @Test
@@ -381,6 +394,256 @@ class TimetableMaintenanceApiIntegrationTest {
                 .orElseThrow();
         assertThat(fromTomorrow.source()).isNull();
         assertThat(fromTomorrow.trips()).hasSize(1);
+    }
+
+    // ---- D-5 (FR-008 to FR-010): propagation over a synthetic network --------------------------------------------
+    //
+    // prop-a/out: s1 s2 s3 s4    prop-a/ret: s4 s3 s2 s1
+    // prop-b/out: s5 s2 s3       prop-b/ret: s3 s2 s5
+    // Every direction has one weekday trip whose times increase along its stops.
+
+    private static final String PROP_STOPS_URL = "/api/v2/staff/lines/{lineId}/directions/{directionId}/stops";
+    private static final String PREVIEW_URL = PROP_STOPS_URL + "/preview";
+
+    private void seedPropagationNetwork() {
+        clearPropagationNetwork();
+        jdbc.sql("""
+                        INSERT INTO network_stop (id, name) VALUES ('prop-s1', 'P1'), ('prop-s2', 'P2'),
+                            ('prop-s3', 'P3'), ('prop-s4', 'P4'), ('prop-s5', 'P5')
+                        """).update();
+        jdbc.sql("INSERT INTO network_line (id, designation) VALUES ('prop-a', 'Prop A'), ('prop-b', 'Prop B')")
+                .update();
+        direction("prop-a", "out", "prop-s1", "prop-s2", "prop-s3", "prop-s4");
+        direction("prop-a", "ret", "prop-s4", "prop-s3", "prop-s2", "prop-s1");
+        direction("prop-b", "out", "prop-s5", "prop-s2", "prop-s3");
+        direction("prop-b", "ret", "prop-s3", "prop-s2", "prop-s5");
+    }
+
+    private void direction(String lineId, String directionId, String... stopIds) {
+        jdbc.sql("""
+                        INSERT INTO network_direction (line_id, direction_id, origin_label, destination_label)
+                        VALUES (:lineId, :directionId, 'From', 'To')
+                        """).param("lineId", lineId).param("directionId", directionId).update();
+        String version = lineId + "-" + directionId + "-v";
+        String trip = lineId + "-" + directionId + "-trip";
+        jdbc.sql("""
+                        INSERT INTO timetable_version (timetable_version_id, line_id, direction_id, service_day_type,
+                            effective_from) VALUES (:version, :lineId, :directionId, 'WEEKDAY', :from)
+                        """)
+                .param("version", version).param("lineId", lineId).param("directionId", directionId)
+                .param("from", today().minusDays(5)).update();
+        jdbc.sql("""
+                        INSERT INTO scheduled_trip (trip_id, timetable_version_id, line_id, direction_id, sequence)
+                        VALUES (:trip, :version, :lineId, :directionId, 1)
+                        """)
+                .param("trip", trip).param("version", version).param("lineId", lineId)
+                .param("directionId", directionId).update();
+        for (int index = 0; index < stopIds.length; index++) {
+            jdbc.sql("""
+                            INSERT INTO stop_on_direction (line_id, direction_id, position, stop_id)
+                            VALUES (:lineId, :directionId, :position, :stopId)
+                            """)
+                    .param("lineId", lineId).param("directionId", directionId)
+                    .param("position", index + 1).param("stopId", stopIds[index]).update();
+            jdbc.sql("""
+                            INSERT INTO scheduled_stop_time (trip_id, line_id, direction_id, position, stop_id,
+                                local_time, day_offset)
+                            VALUES (:trip, :lineId, :directionId, :position, :stopId, :time, 0)
+                            """)
+                    .param("trip", trip).param("lineId", lineId).param("directionId", directionId)
+                    .param("position", index + 1).param("stopId", stopIds[index])
+                    .param("time", java.time.LocalTime.of(10, 0).plusMinutes(5L * index)).update();
+        }
+    }
+
+    private void clearPropagationNetwork() {
+        jdbc.sql("DELETE FROM scheduled_stop_time WHERE line_id LIKE 'prop-%'").update();
+        jdbc.sql("DELETE FROM scheduled_trip WHERE line_id LIKE 'prop-%'").update();
+        jdbc.sql("DELETE FROM timetable_version WHERE line_id LIKE 'prop-%'").update();
+        jdbc.sql("DELETE FROM stop_on_direction WHERE line_id LIKE 'prop-%'").update();
+        jdbc.sql("DELETE FROM network_direction WHERE line_id LIKE 'prop-%'").update();
+        jdbc.sql("DELETE FROM network_line WHERE id LIKE 'prop-%'").update();
+        jdbc.sql("DELETE FROM network_stop WHERE id LIKE 'prop-%' OR id LIKE 'stop-prop-%'").update();
+    }
+
+    private java.util.List<String> sequence(String lineId, String directionId) {
+        return jdbc.sql("""
+                        SELECT stop_id FROM stop_on_direction WHERE line_id = :lineId AND direction_id = :directionId
+                        ORDER BY position
+                        """)
+                .param("lineId", lineId).param("directionId", directionId).query(String.class).list();
+    }
+
+    private String timeAt(String tripId, String stopId) {
+        return jdbc.sql("SELECT local_time FROM scheduled_stop_time WHERE trip_id = :trip AND stop_id = :stop")
+                .param("trip", tripId).param("stop", stopId).query(java.time.LocalTime.class).single().toString();
+    }
+
+    private static MockHttpServletRequestBuilder putPropStops(String lineId, String directionId, String body) {
+        return put(PROP_STOPS_URL, lineId, directionId).contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    private static MockHttpServletRequestBuilder previewPropStops(String lineId, String directionId, String body) {
+        return org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .post(PREVIEW_URL, lineId, directionId).contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    private static final String SWAP_S2_S3 = stops("prop-s1", "prop-s3", "prop-s2", "prop-s4");
+
+    @Test
+    void thePreviewListsEveryDirectionTheSwapChangesAndTheTripsThatNeedTimesWithoutWriting() throws Exception {
+        seedPropagationNetwork();
+        mockMvc.perform(asStaff(previewPropStops("prop-a", "out", SWAP_S2_S3)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.changes.length()").value(4))
+                .andExpect(jsonPath("$.changes[0].lineId").value("prop-a"))
+                .andExpect(jsonPath("$.changes[0].directionId").value("out"))
+                .andExpect(jsonPath("$.changes[0].propagated").value(false))
+                .andExpect(jsonPath("$.changes[0].before[1].stopId").value("prop-s2"))
+                .andExpect(jsonPath("$.changes[0].after[1].stopId").value("prop-s3"))
+                .andExpect(jsonPath("$.changes[?(@.lineId == 'prop-a' && @.directionId == 'ret')].propagated")
+                        .value(true))
+                .andExpect(jsonPath("$.changes[?(@.lineId == 'prop-b' && @.directionId == 'out')].after[*].stopId")
+                        .value(org.hamcrest.Matchers.contains("prop-s5", "prop-s3", "prop-s2")))
+                .andExpect(jsonPath("$.changes[?(@.lineId == 'prop-b' && @.directionId == 'ret')].after[*].stopId")
+                        .value(org.hamcrest.Matchers.contains("prop-s2", "prop-s3", "prop-s5")))
+                .andExpect(jsonPath("$.changes[?(@.lineId == 'prop-a' && @.directionId == 'ret')].after[*].stopId")
+                        .value(org.hamcrest.Matchers.contains("prop-s4", "prop-s2", "prop-s3", "prop-s1")))
+                .andExpect(jsonPath("$.tripsNeedingTimes.length()").value(4))
+                .andExpect(jsonPath("$.tripsNeedingTimes[0].serviceDayType").value("WEEKDAY"))
+                .andExpect(jsonPath("$.tripsNeedingTimes[0].stops[0].scheduledTime").isNotEmpty());
+
+        assertThat(sequence("prop-b", "out")).containsExactly("prop-s5", "prop-s2", "prop-s3");
+        assertThat(sequence("prop-a", "out")).containsExactly("prop-s1", "prop-s2", "prop-s3", "prop-s4");
+    }
+
+    @Test
+    void aSwapThatBreaksTimesIsRefusedAndNothingIsWritten() throws Exception {
+        seedPropagationNetwork();
+        mockMvc.perform(asStaff(putPropStops("prop-a", "out", SWAP_S2_S3)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("STOP_TIMES_NOT_INCREASING"));
+        assertThat(sequence("prop-a", "out")).containsExactly("prop-s1", "prop-s2", "prop-s3", "prop-s4");
+        assertThat(sequence("prop-a", "ret")).containsExactly("prop-s4", "prop-s3", "prop-s2", "prop-s1");
+        assertThat(sequence("prop-b", "out")).containsExactly("prop-s5", "prop-s2", "prop-s3");
+        assertThat(sequence("prop-b", "ret")).containsExactly("prop-s3", "prop-s2", "prop-s5");
+        assertThat(timeAt("prop-b-out-trip", "prop-s2")).isEqualTo("10:05");
+    }
+
+    @Test
+    void aSwapWithTypedTimesIsAppliedToTheOtherLineAndTheReverseDirectionsInOneSave() throws Exception {
+        seedPropagationNetwork();
+        // In each trip, the stop that now comes second of the pair gets a later time typed by staff.
+        String body = """
+                {"stops": [{"stopId": "prop-s1"}, {"stopId": "prop-s3"}, {"stopId": "prop-s2"},
+                           {"stopId": "prop-s4"}],
+                 "stopTimes": [
+                   {"tripId": "prop-a-out-trip", "stopId": "prop-s3", "scheduledTime": "10:04", "dayOffset": 0},
+                   {"tripId": "prop-a-ret-trip", "stopId": "prop-s2", "scheduledTime": "10:04", "dayOffset": 0},
+                   {"tripId": "prop-b-out-trip", "stopId": "prop-s3", "scheduledTime": "10:04", "dayOffset": 0},
+                   {"tripId": "prop-b-ret-trip", "stopId": "prop-s2", "scheduledTime": "09:58", "dayOffset": 0}]}
+                """;
+        mockMvc.perform(asStaff(previewPropStops("prop-a", "out", body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tripsNeedingTimes").isEmpty());
+        mockMvc.perform(asStaff(putPropStops("prop-a", "out", body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stops[1].stopId").value("prop-s3"))
+                .andExpect(jsonPath("$.changedDirections.length()").value(3));
+
+        assertThat(sequence("prop-a", "out")).containsExactly("prop-s1", "prop-s3", "prop-s2", "prop-s4");
+        assertThat(sequence("prop-a", "ret")).containsExactly("prop-s4", "prop-s2", "prop-s3", "prop-s1");
+        assertThat(sequence("prop-b", "out")).containsExactly("prop-s5", "prop-s3", "prop-s2");
+        assertThat(sequence("prop-b", "ret")).containsExactly("prop-s2", "prop-s3", "prop-s5");
+        assertThat(timeAt("prop-b-out-trip", "prop-s3")).isEqualTo("10:04");
+        assertThat(timeAt("prop-b-out-trip", "prop-s2")).isEqualTo("10:05");
+
+        mockMvc.perform(get("/api/v2/lines/{lineId}/stops", "prop-b").param("directionId", "out"))
+                .andExpect(jsonPath("$.stops[1].stopId").value("prop-s3"));
+    }
+
+    @Test
+    void removingAStopOfASharedStretchRemovesItFromTheOtherDirectionsAndTheirTimes() throws Exception {
+        seedPropagationNetwork();
+        mockMvc.perform(asStaff(putPropStops("prop-a", "out", stops("prop-s1", "prop-s3", "prop-s4"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.changedDirections.length()").value(3));
+        assertThat(sequence("prop-a", "ret")).containsExactly("prop-s4", "prop-s3", "prop-s1");
+        assertThat(sequence("prop-b", "out")).containsExactly("prop-s5", "prop-s3");
+        assertThat(sequence("prop-b", "ret")).containsExactly("prop-s3", "prop-s5");
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM scheduled_stop_time WHERE stop_id = 'prop-s2'")
+                .query(Integer.class).single()).isZero();
+        assertThat(timeAt("prop-b-out-trip", "prop-s3")).isEqualTo("10:10");
+    }
+
+    @Test
+    void stopsOfOneLineAndNewStopsDoNotChangeOtherDirections() throws Exception {
+        seedPropagationNetwork();
+        // s1 and s4 are only on line A; a new stop is created between s1 and s2.
+        mockMvc.perform(asStaff(putPropStops("prop-a", "out", """
+                        {"stops": [{"stopId": "prop-s1"}, {"name": "Prop Nova"}, {"stopId": "prop-s2"},
+                                   {"stopId": "prop-s3"}, {"stopId": "prop-s4"}]}
+                        """)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stops[1].stopId").value("stop-prop-nova"))
+                .andExpect(jsonPath("$.changedDirections").isEmpty());
+        assertThat(sequence("prop-a", "ret")).containsExactly("prop-s4", "prop-s3", "prop-s2", "prop-s1");
+        assertThat(sequence("prop-b", "out")).containsExactly("prop-s5", "prop-s2", "prop-s3");
+
+        // The new stop is listed by the public stops read, between its neighbours.
+        mockMvc.perform(get("/api/v2/lines/{lineId}/stops", "prop-a").param("directionId", "out"))
+                .andExpect(jsonPath("$.stops[1].name").value("Prop Nova"))
+                .andExpect(jsonPath("$.stops[2].stopId").value("prop-s2"));
+
+        // Removing s5 from prop-b/out: s5 is only on line B, so line A is untouched, but s5-s2 is a stretch that
+        // prop-b/ret runs backwards, so the removal reaches it (answer of 2026-12-03).
+        mockMvc.perform(asStaff(previewPropStops("prop-b", "out", stops("prop-s2", "prop-s3"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.changes.length()").value(2))
+                .andExpect(jsonPath("$.changes[0].directionId").value("out"))
+                .andExpect(jsonPath("$.changes[1].lineId").value("prop-b"))
+                .andExpect(jsonPath("$.changes[1].directionId").value("ret"))
+                .andExpect(jsonPath("$.changes[1].after[*].stopId")
+                        .value(org.hamcrest.Matchers.contains("prop-s3", "prop-s2")));
+    }
+
+    @Test
+    void typedTimesMustNameAStopTimeOfAChangedDirection() throws Exception {
+        seedPropagationNetwork();
+        mockMvc.perform(asStaff(putPropStops("prop-a", "out", """
+                        {"stops": [{"stopId": "prop-s1"}, {"stopId": "prop-s2"}, {"stopId": "prop-s3"},
+                                   {"stopId": "prop-s4"}],
+                         "stopTimes": [{"tripId": "no-such-trip", "stopId": "prop-s2", "scheduledTime": "10:00",
+                                        "dayOffset": 0}]}
+                        """)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
+    void onlyStaffMayPreviewAStopSequenceChange() throws Exception {
+        seedPropagationNetwork();
+        mockMvc.perform(previewPropStops("prop-a", "out", SWAP_S2_S3))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+        mockMvc.perform(previewPropStops("prop-a", "out", SWAP_S2_S3)
+                        .header("Authorization", "Bearer " + TestKeys.token("PASSENGER")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        mockMvc.perform(putPropStops("prop-a", "out", SWAP_S2_S3)
+                        .header("Authorization", "Bearer " + TestKeys.token("PASSENGER")))
+                .andExpect(status().isForbidden());
+        assertThat(sequence("prop-a", "out")).containsExactly("prop-s1", "prop-s2", "prop-s3", "prop-s4");
+    }
+
+    @Test
+    void stopSequenceChangesDoNotCreateTimetableVersions() throws Exception {
+        // Q-06: only the timetable operation creates versions, and only from a later service day.
+        seedPropagationNetwork();
+        mockMvc.perform(asStaff(putPropStops("prop-a", "out", stops("prop-s1", "prop-s3", "prop-s4"))))
+                .andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM timetable_version WHERE line_id LIKE 'prop-%'")
+                .query(Integer.class).single()).isEqualTo(4);
     }
 
     private static String stops(String... stopIds) {

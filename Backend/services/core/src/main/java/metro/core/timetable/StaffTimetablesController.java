@@ -1,11 +1,10 @@
 package metro.core.timetable;
 
 import jakarta.validation.Valid;
-import java.util.List;
-import metro.core.orderedstops.LineStopsV2Response;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,13 +24,16 @@ public class StaffTimetablesController {
     }
 
     @PutMapping("/stops")
-    public LineStopsV2Response replaceStops(@PathVariable String lineId, @PathVariable String directionId,
-            @Valid @RequestBody StopSequenceUpdateRequest request) {
-        List<LineStopsV2Response.Stop> stops = maintenance.replaceStopSequence(lineId, directionId, request.stops())
-                .stream()
-                .map(stop -> new LineStopsV2Response.Stop(stop.stopId(), stop.stopName()))
-                .toList();
-        return new LineStopsV2Response(lineId, directionId, stops);
+    public StopSequenceChangeResponses.Saved replaceStops(@PathVariable String lineId,
+            @PathVariable String directionId, @Valid @RequestBody StopSequenceUpdateRequest request) {
+        return maintenance.replaceStopSequence(lineId, directionId, request);
+    }
+
+    /** What a stop-sequence change would do, without writing (D-5: confirmation and trips needing times). */
+    @PostMapping("/stops/preview")
+    public StopSequenceChangeResponses.Preview previewStops(@PathVariable String lineId,
+            @PathVariable String directionId, @Valid @RequestBody StopSequenceUpdateRequest request) {
+        return maintenance.previewStopSequence(lineId, directionId, request);
     }
 
     @PutMapping("/timetables/{serviceDayType}")

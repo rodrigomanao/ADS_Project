@@ -82,7 +82,7 @@ The body may also carry `stopTimes`, the times staff typed for trips that the ch
 
 **Propagation (D-5, FR-008).** A *shared stretch* is a run of two or more stops of another direction (of any line, the edited line's other direction included) whose consecutive stops are also consecutive on the edited direction before the change, all in the same order or all in reverse order. When the change reorders the stops of a shared stretch or removes some of them, that stretch takes the stops' new order on the edited direction (reversed for a reverse stretch), without the removed ones. New stops and stops outside a shared stretch never change another direction. A direction that lists one stop twice is left out (open question O-03). All changed directions are written in one transaction.
 
-**Times must keep increasing (FR-010).** In the edited direction and every changed direction, each trip's times (with `dayOffset`, to the second) must never go backwards along the new order. Otherwise nothing is written and the answer is `409 STOP_TIMES_NOT_INCREASING`; the preview lists the trips. `core` never generates a time.
+**Times must keep increasing (FR-010).** In the edited direction and every changed direction, each trip's times (with `dayOffset`, compared to the minute as the API shows them) must never go backwards along the new order. Otherwise nothing is written and the answer is `409 STOP_TIMES_NOT_INCREASING`; the preview lists the trips. `core` never generates a time.
 
 ### Preview a stop-sequence change
 

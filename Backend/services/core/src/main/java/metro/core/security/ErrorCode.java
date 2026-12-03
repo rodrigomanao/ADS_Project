@@ -21,6 +21,8 @@ public enum ErrorCode {
             "Each trip must list stops of this direction in order, with times that do not go backwards."),
     TIMETABLE_VERSION_EXISTS(HttpStatus.CONFLICT, "A timetable version already starts on this date."),
     INVALID_STOP_SEQUENCE(HttpStatus.BAD_REQUEST, "The stop sequence names a stop that does not exist."),
+    STOP_TIMES_NOT_INCREASING(HttpStatus.CONFLICT,
+            "After this change some trips would have times that go backwards; give them new times first."),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error. Please try again later.");
 

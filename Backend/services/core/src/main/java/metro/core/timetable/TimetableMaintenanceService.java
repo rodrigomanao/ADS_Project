@@ -13,9 +13,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import metro.core.orderedstops.DirectionalNetworkRepository;
-import metro.core.orderedstops.StopOnDirection;
+import metro.core.orderedstops.LineStopsV2Response;
+import metro.core.security.ApiError;
 import metro.core.security.ApiException;
 import metro.core.security.ErrorCode;
+import metro.core.timetable.JdbcTimetableMaintenanceRepository.DirectionKey;
 import metro.core.timetable.JdbcTimetableMaintenanceRepository.PositionedStopTime;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -25,12 +27,17 @@ import org.springframework.transaction.annotation.Transactional;
  * Staff maintenance of the network and timetables (RF-18, feature 003 US3). Timetable changes follow Q-06: they
  * create a new version that starts on a later service day, and earlier versions are kept.
  *
+ * <p>Stop-sequence changes may rewrite the times of existing versions (owner decision of 2026-12-03, O-01).
+ *
  * <p>Publishing {@code ScheduleChanged} (T023) waits for the U4 event contract and is not done here yet.
  */
 @Service
 public class TimetableMaintenanceService {
     private static final ZoneId NETWORK_ZONE = ZoneId.of("Europe/Lisbon");
     private static final int MINUTES_PER_DAY = 24 * 60;
+    private static final String NEW_STOP = "\u0000new:";
+    private static final java.time.format.DateTimeFormatter MINUTES =
+            java.time.format.DateTimeFormatter.ofPattern("HH:mm");
 
     private final DirectionalNetworkRepository network;
     private final JdbcTimetableMaintenanceRepository repository;
@@ -79,16 +86,99 @@ public class TimetableMaintenanceService {
     }
 
     /**
-     * Replaces a direction's stop sequence (decision of 2026-12-02: staff may change it freely). An entry with only
-     * a name creates a stop; an entry with an identifier and a name also renames that stop. Published times follow
-     * their stop to its new position; the times of a removed stop are deleted, and trips left without times too.
+     * Replaces a direction's stop sequence (decisions of 2026-12-02 and 2026-12-03). An entry with only a name
+     * creates a stop; an entry with an identifier and a name also renames that stop. A change of order, or a
+     * removal, inside a stretch shared with other directions is applied to them too (D-5, FR-008). Published times
+     * follow their stop; the times of a removed stop are deleted, and trips left without times too; typed
+     * {@code stopTimes} replace the matching times. If a trip's times would go backwards in any changed direction,
+     * nothing is written (FR-010). Everything is written in this one transaction.
      */
     @Transactional
-    public List<StopOnDirection> replaceStopSequence(
-            String lineId, String directionId, List<StopSequenceUpdateRequest.Entry> entries) {
+    public StopSequenceChangeResponses.Saved replaceStopSequence(
+            String lineId, String directionId, StopSequenceUpdateRequest request) {
+        Plan plan = plan(lineId, directionId, request);
+        if (!plan.failingTrips().isEmpty()) {
+            throw new ApiException(ErrorCode.STOP_TIMES_NOT_INCREASING);
+        }
+
+        Map<String, String> createdIds = new HashMap<>();
+        Set<String> taken = new HashSet<>(plan.namedStops());
+        for (Map.Entry<String, String> created : plan.newStops().entrySet()) {
+            String stopId = newStopId(created.getValue(), taken);
+            repository.createStop(stopId, created.getValue());
+            taken.add(stopId);
+            createdIds.put(created.getKey(), stopId);
+        }
+        plan.renames().forEach(repository::renameStop);
+
+        List<StopSequenceChangeResponses.DirectionRef> changed = new ArrayList<>();
+        for (DirectionPlan direction : plan.directions()) {
+            List<String> stopIds = direction.after().stream().map(id -> createdIds.getOrDefault(id, id)).toList();
+            repository.replaceStopSequence(direction.key().lineId(), direction.key().directionId(), stopIds,
+                    direction.stopTimes());
+            if (direction.propagated()) {
+                changed.add(new StopSequenceChangeResponses.DirectionRef(
+                        direction.key().lineId(), direction.key().directionId()));
+            }
+        }
+        List<LineStopsV2Response.Stop> stops = network.findStops(lineId, directionId).stream()
+                .map(stop -> new LineStopsV2Response.Stop(stop.stopId(), stop.stopName()))
+                .toList();
+        return new StopSequenceChangeResponses.Saved(lineId, directionId, stops, changed);
+    }
+
+    /** What {@link #replaceStopSequence} would do, without writing anything (FR-009, FR-010). */
+    @Transactional(readOnly = true)
+    public StopSequenceChangeResponses.Preview previewStopSequence(
+            String lineId, String directionId, StopSequenceUpdateRequest request) {
+        Plan plan = plan(lineId, directionId, request);
+        Set<String> known = new HashSet<>();
+        plan.directions().forEach(direction -> {
+            known.addAll(direction.before());
+            known.addAll(direction.after());
+        });
+        Map<String, String> names = repository.findStopNames(known);
+        names.putAll(plan.renames());
+        java.util.function.Function<List<String>, List<LineStopsV2Response.Stop>> describe = ids -> ids.stream()
+                .map(id -> plan.newStops().containsKey(id)
+                        ? new LineStopsV2Response.Stop(null, plan.newStops().get(id))
+                        : new LineStopsV2Response.Stop(id, names.get(id)))
+                .toList();
+
+        List<StopSequenceChangeResponses.Change> changes = plan.directions().stream()
+                .filter(direction -> direction.propagated() || !direction.before().equals(direction.after()))
+                .map(direction -> new StopSequenceChangeResponses.Change(direction.key().lineId(),
+                        direction.key().directionId(), direction.propagated(), describe.apply(direction.before()),
+                        describe.apply(direction.after())))
+                .toList();
+
+        Map<String, JdbcTimetableMaintenanceRepository.TripInfo> trips =
+                repository.findTrips(plan.failingTrips().keySet());
+        List<StopSequenceChangeResponses.TripNeedingTimes> needing = new ArrayList<>();
+        plan.failingTrips().forEach((tripId, failing) -> {
+            JdbcTimetableMaintenanceRepository.TripInfo info = trips.get(tripId);
+            List<TimetableResponse.StopTime> stops = failing.stopTimes().stream()
+                    .map(stopTime -> new TimetableResponse.StopTime(stopTime.stopId(), names.get(stopTime.stopId()),
+                            stopTime.localTime().format(MINUTES), stopTime.dayOffset()))
+                    .toList();
+            needing.add(new StopSequenceChangeResponses.TripNeedingTimes(failing.key().lineId(),
+                    failing.key().directionId(), info.timetableVersionId(), info.serviceDayType(),
+                    info.effectiveFrom(), tripId, stops));
+        });
+        needing.sort(java.util.Comparator
+                .comparing(StopSequenceChangeResponses.TripNeedingTimes::lineId)
+                .thenComparing(StopSequenceChangeResponses.TripNeedingTimes::directionId)
+                .thenComparing(trip -> trip.serviceDayType().ordinal())
+                .thenComparing(StopSequenceChangeResponses.TripNeedingTimes::effectiveFrom)
+                .thenComparing(trip -> trip.stops().isEmpty() ? "" : trip.stops().get(0).scheduledTime()));
+        return new StopSequenceChangeResponses.Preview(changes, needing);
+    }
+
+    /** The edited direction and every direction the change reaches, with their times after the change. */
+    private Plan plan(String lineId, String directionId, StopSequenceUpdateRequest request) {
         requireDirection(lineId, directionId);
         Set<String> named = new HashSet<>();
-        for (StopSequenceUpdateRequest.Entry entry : entries) {
+        for (StopSequenceUpdateRequest.Entry entry : request.stops()) {
             if (entry.stopId() != null) {
                 named.add(entry.stopId());
             }
@@ -97,30 +187,112 @@ public class TimetableMaintenanceService {
             throw new ApiException(ErrorCode.INVALID_STOP_SEQUENCE);
         }
 
-        List<String> stopIds = new ArrayList<>();
-        Set<String> taken = new HashSet<>(named);
-        for (StopSequenceUpdateRequest.Entry entry : entries) {
+        // New stops get a placeholder that no stop identifier can have until they are created.
+        List<String> after = new ArrayList<>();
+        Map<String, String> newStops = new java.util.LinkedHashMap<>();
+        Map<String, String> renames = new java.util.LinkedHashMap<>();
+        for (StopSequenceUpdateRequest.Entry entry : request.stops()) {
             if (entry.stopId() == null) {
-                String stopId = newStopId(entry.name(), taken);
-                repository.createStop(stopId, entry.name());
-                taken.add(stopId);
-                stopIds.add(stopId);
+                String placeholder = NEW_STOP + (newStops.size() + 1);
+                newStops.put(placeholder, entry.name());
+                after.add(placeholder);
             } else {
                 if (entry.name() != null) {
-                    repository.renameStop(entry.stopId(), entry.name());
+                    renames.put(entry.stopId(), entry.name());
                 }
-                stopIds.add(entry.stopId());
+                after.add(entry.stopId());
             }
         }
 
-        List<String> previous = repository.findStopSequence(lineId, directionId);
-        Map<Integer, Integer> newPosition = mapPositions(previous, stopIds);
-        List<PositionedStopTime> remapped = repository.findStopTimes(lineId, directionId).stream()
-                .filter(stopTime -> newPosition.containsKey(stopTime.position()))
-                .map(stopTime -> stopTime.at(newPosition.get(stopTime.position())))
-                .toList();
-        repository.replaceStopSequence(lineId, directionId, stopIds, remapped);
-        return network.findStops(lineId, directionId);
+        DirectionKey edited = new DirectionKey(lineId, directionId);
+        Map<DirectionKey, List<String>> sequences = repository.findAllSequences();
+        List<String> before = sequences.getOrDefault(edited, List.of());
+        List<DirectionKey> keys = new ArrayList<>();
+        List<List<String>> afters = new ArrayList<>();
+        keys.add(edited);
+        afters.add(after);
+        sequences.forEach((key, sequence) -> {
+            if (key.equals(edited)) {
+                return;
+            }
+            List<String> propagated = StopSequencePropagation.propagate(before, after, sequence);
+            if (!propagated.equals(sequence)) {
+                keys.add(key);
+                afters.add(propagated);
+            }
+        });
+
+        Map<String, List<StopSequenceUpdateRequest.TypedStopTime>> typed = new HashMap<>();
+        request.stopTimes().forEach(time -> typed.computeIfAbsent(time.tripId(), id -> new ArrayList<>()).add(time));
+        Set<StopSequenceUpdateRequest.TypedStopTime> used = new HashSet<>();
+
+        List<DirectionPlan> directions = new ArrayList<>();
+        Map<String, FailingTrip> failing = new java.util.LinkedHashMap<>();
+        for (int index = 0; index < keys.size(); index++) {
+            DirectionKey key = keys.get(index);
+            List<String> previous = sequences.getOrDefault(key, List.of());
+            Map<Integer, Integer> newPosition = mapPositions(previous, afters.get(index));
+            List<PositionedStopTime> remapped = new ArrayList<>();
+            for (PositionedStopTime stopTime : repository.findStopTimes(key.lineId(), key.directionId())) {
+                Integer position = newPosition.get(stopTime.position());
+                if (position == null) {
+                    continue;
+                }
+                PositionedStopTime moved = stopTime.at(position);
+                for (StopSequenceUpdateRequest.TypedStopTime time : typed.getOrDefault(stopTime.tripId(), List.of())) {
+                    if (time.stopId().equals(stopTime.stopId())) {
+                        moved = moved.withTime(time.scheduledTime().withSecond(0).withNano(0), time.dayOffset());
+                        used.add(time);
+                    }
+                }
+                remapped.add(moved);
+            }
+            directions.add(new DirectionPlan(key, index > 0, previous, afters.get(index), remapped));
+            collectFailingTrips(key, remapped, failing);
+        }
+
+        List<ApiError.FieldMessage> unknown = new ArrayList<>();
+        for (int index = 0; index < request.stopTimes().size(); index++) {
+            if (!used.contains(request.stopTimes().get(index))) {
+                unknown.add(new ApiError.FieldMessage("stopTimes[" + index + "]",
+                        "no such trip and stop in the directions this change reaches"));
+            }
+        }
+        if (!unknown.isEmpty()) {
+            throw new ApiException(unknown);
+        }
+        return new Plan(directions, failing, newStops, renames, named);
+    }
+
+    /** Trips whose times go backwards along the new order, compared to the minute as staff see them. */
+    private static void collectFailingTrips(
+            DirectionKey key, List<PositionedStopTime> stopTimes, Map<String, FailingTrip> failing) {
+        Map<String, List<PositionedStopTime>> byTrip = new java.util.LinkedHashMap<>();
+        stopTimes.forEach(stopTime -> byTrip.computeIfAbsent(stopTime.tripId(), id -> new ArrayList<>()).add(stopTime));
+        byTrip.forEach((tripId, times) -> {
+            times.sort(java.util.Comparator.comparingInt(PositionedStopTime::position));
+            int last = -1;
+            for (PositionedStopTime time : times) {
+                int minute = time.dayOffset() * MINUTES_PER_DAY + time.localTime().getHour() * 60
+                        + time.localTime().getMinute();
+                if (minute < last) {
+                    failing.put(tripId, new FailingTrip(key, times));
+                    return;
+                }
+                last = minute;
+            }
+        });
+    }
+
+    private record DirectionPlan(DirectionKey key, boolean propagated, List<String> before, List<String> after,
+            List<PositionedStopTime> stopTimes) {
+    }
+
+    private record FailingTrip(DirectionKey key, List<PositionedStopTime> stopTimes) {
+    }
+
+    private record Plan(List<DirectionPlan> directions, Map<String, FailingTrip> failingTrips,
+            Map<String, String> newStops, Map<String, String> renames, Set<String> namedStops) {
     }
 
     /**

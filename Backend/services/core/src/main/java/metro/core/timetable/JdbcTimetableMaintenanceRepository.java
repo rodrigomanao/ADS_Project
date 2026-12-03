@@ -2,7 +2,9 @@ package metro.core.timetable;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -31,6 +33,57 @@ public class JdbcTimetableMaintenanceRepository {
                 .param("directionId", directionId)
                 .query(String.class)
                 .list();
+    }
+
+    /** Every direction's stop identifiers in order, by line and direction. */
+    public Map<DirectionKey, List<String>> findAllSequences() {
+        Map<DirectionKey, List<String>> sequences = new LinkedHashMap<>();
+        jdbc.sql("""
+                        SELECT line_id, direction_id, stop_id FROM stop_on_direction
+                        ORDER BY line_id, direction_id, position
+                        """)
+                .query((row, number) -> {
+                    sequences.computeIfAbsent(
+                                    new DirectionKey(row.getString("line_id"), row.getString("direction_id")),
+                                    key -> new java.util.ArrayList<>())
+                            .add(row.getString("stop_id"));
+                    return null;
+                })
+                .list();
+        return sequences;
+    }
+
+    public Map<String, String> findStopNames(Set<String> stopIds) {
+        Map<String, String> names = new java.util.HashMap<>();
+        if (stopIds.isEmpty()) {
+            return names;
+        }
+        jdbc.sql("SELECT id, name FROM network_stop WHERE id IN (:stopIds)")
+                .param("stopIds", stopIds)
+                .query((row, number) -> names.put(row.getString("id"), row.getString("name")))
+                .list();
+        return names;
+    }
+
+    /** Version, service day and effective date of each trip. */
+    public Map<String, TripInfo> findTrips(Set<String> tripIds) {
+        Map<String, TripInfo> trips = new java.util.HashMap<>();
+        if (tripIds.isEmpty()) {
+            return trips;
+        }
+        jdbc.sql("""
+                        SELECT t.trip_id, t.timetable_version_id, v.service_day_type, v.effective_from
+                        FROM scheduled_trip t JOIN timetable_version v
+                          ON v.timetable_version_id = t.timetable_version_id
+                        WHERE t.trip_id IN (:tripIds)
+                        """)
+                .param("tripIds", tripIds)
+                .query((row, number) -> trips.put(row.getString("trip_id"), new TripInfo(
+                        row.getString("timetable_version_id"),
+                        ServiceDayType.valueOf(row.getString("service_day_type")),
+                        row.getObject("effective_from", LocalDate.class))))
+                .list();
+        return trips;
     }
 
     public Set<String> findExistingStops(Set<String> stopIds) {
@@ -186,11 +239,23 @@ public class JdbcTimetableMaintenanceRepository {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
+    /** A line direction. */
+    public record DirectionKey(String lineId, String directionId) {
+    }
+
+    /** Where a trip belongs. */
+    public record TripInfo(String timetableVersionId, ServiceDayType serviceDayType, LocalDate effectiveFrom) {
+    }
+
     /** A stop time resolved to its position in the direction's sequence. */
     public record PositionedStopTime(String tripId, int position, String stopId, LocalTime localTime, int dayOffset) {
 
         public PositionedStopTime at(int newPosition) {
             return new PositionedStopTime(tripId, newPosition, stopId, localTime, dayOffset);
+        }
+
+        public PositionedStopTime withTime(LocalTime newTime, int newDayOffset) {
+            return new PositionedStopTime(tripId, position, stopId, newTime, newDayOffset);
         }
     }
 }
