@@ -201,3 +201,34 @@ Ran:
 - Built-in browser: with a trial stop put in `localStorage`, the home map showed the note and the stop's card ("Trial stop: it is not saved and has no times yet"). The test entry was removed afterwards.
 
 Not run: the staff editor by hand (only through Playwright).
+
+### Times of a stop added in trial mode (2026-12-03, @hramos08)
+
+Request: when a stop is added between two stops, ask how long it takes to reach it and how long from it to the next stop, and update every affected timetable. At the first position, only the minutes to the next stop; at the last, only the minutes from the stop before.
+
+The student's answers:
+- first position: the trips leave the new stop earlier, and their other times stay;
+- the recalculated times stay in the browser as a trial.
+
+Rules (`lib/trial-timetables.ts`):
+- **Between two stops:** in every trip that runs from the stop before to the stop after, the new stop comes `toNew` minutes after the stop before. The stop after and every later stop move by `toNew + toNext` minus the minutes the trip took between the two.
+- **First position:** trips that start at the old first stop leave the new stop `toNext` minutes earlier. A trip that would have to leave before the start of its service day refuses the change.
+- **Last position:** trips that end at the old last stop reach the new stop `toNew` minutes later.
+- **Other trips:** trips that do not run past the new stop are unchanged; no time is invented.
+- **Removed stops:** they lose their times, also in the directions the removal propagates to.
+- **Two new stops next to each other:** they are applied one at a time.
+
+Where it shows, on that browser only:
+- the stop editor ("Minutes from the stop before" and "Minutes to the stop after", only those that exist at the position; "The times of N trips were recalculated");
+- `/staff/timetables`: the trial stops and times, with saving off and a note;
+- the home map's next departures: `POST /api/departures` with the browser's trial timetables, used for that answer only.
+
+Ran:
+- Web: lint, typecheck, `npm test` (353 tests: new `tests/trial-timetables.test.ts` with 7 tests, plus editor, staff timetables, map and `POST /api/departures` tests) and `npm run build`: all pass. The new tests were red first.
+- `make up`, then `npm run e2e`: **4 passed**. The staff journey adds a stop with 2 and 3 minutes, and `/staff/timetables` shows trip 1 with the new stop 2 minutes after Coimbra-B and Casa do Sal 5 minutes after it.
+- Database counts are the same before and after (36, 142, 18, 16162).
+- Through the gateway:
+  - `POST /api/departures` with trial timetables of `line-3` outbound answered the next three departures of the trial stop;
+  - an invalid body gave 400.
+
+Not run: the staff pages by hand (only Playwright).

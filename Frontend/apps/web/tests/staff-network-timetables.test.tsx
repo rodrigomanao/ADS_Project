@@ -541,6 +541,7 @@ describe("stop editor in trial mode", () => {
     expect(within(review).queryByRole("button", { name: "Confirm and save" })).toBeNull();
     fireEvent.click(within(review).getByRole("button", { name: "Apply on this page" }));
 
+    await screen.findByText(/only on this page/);
     expect(names()).toEqual(["Alpha", "Charlie"]);
     expect(screen.getByRole("status")).toHaveTextContent(/only on this page/i);
     expect(screen.getByRole("status")).toHaveTextContent("Line 2 · Charlie → Delta");
@@ -548,9 +549,9 @@ describe("stop editor in trial mode", () => {
     fireEvent.change(screen.getByLabelText("Direction"), { target: { value: "return" } });
     expect(names()).toEqual(["Charlie", "Delta"]);
 
-    // Only the read-only preview reached core; nothing was written.
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // Only reads reached core (the preview and the timetables to recalculate); nothing was written.
     expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/stops\/preview$/);
+    expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "PUT")).toBe(false);
   });
 
   it("keeps a new stop on the page and sends it as new in the next review; discarding restores the saved network", async () => {
@@ -563,16 +564,20 @@ describe("stop editor in trial mode", () => {
     render(<StopSequenceForm lines={LINES} trial />);
     fireEvent.change(screen.getByLabelText("Name of the new stop"), { target: { value: "Echo" } });
     fireEvent.change(screen.getByLabelText("Position (empty: at the end)"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Minutes to the stop after"), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
     fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
     fireEvent.click(await screen.findByRole("button", { name: "Apply on this page" }));
+    expect(await screen.findByText(/only on this page/)).toBeInTheDocument();
     expect(names()).toEqual(["Alpha", "Echo", "Bravo", "Charlie"]);
 
+    fetchMock.mockReset();
     fetchMock.mockResolvedValueOnce(json(200, { changes: [], tripsNeedingTimes: [] }));
     fireEvent.click(screen.getByRole("button", { name: "Remove Charlie" }));
     fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
     await screen.findByRole("region", { name: "Changes before saving" });
-    expect(JSON.parse(String((fetchMock.mock.calls[1] as [string, RequestInit])[1].body)).stops).toEqual([
+    expect(JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body)).stops).toEqual([
       { stopId: "stop-a" },
       { name: "Echo" },
       { stopId: "stop-b" },
@@ -595,9 +600,12 @@ describe("stop editor in trial mode", () => {
     const first = render(<StopSequenceForm lines={LINES} trial />);
     fireEvent.change(screen.getByLabelText("Name of the new stop"), { target: { value: "Echo" } });
     fireEvent.change(screen.getByLabelText("Position (empty: at the end)"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Minutes to the stop after"), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
     fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
     fireEvent.click(await screen.findByRole("button", { name: "Apply on this page" }));
+    await screen.findByText(/only on this page/);
     first.unmount();
 
     render(<StopSequenceForm lines={LINES} trial />);
@@ -605,5 +613,144 @@ describe("stop editor in trial mode", () => {
     expect(screen.getByRole("button", { name: "Discard trial changes" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Discard trial changes" }));
     expect(window.localStorage.getItem("metro.staff.trialNetwork")).toBeNull();
+  });
+});
+
+// Times of an added stop (2026-12-03, @hramos08): the minutes from the stop before and to the stop after.
+describe("stop editor in trial mode: times of an added stop", () => {
+  const WEEKDAY = {
+    lineId: "line-1",
+    directionId: "outbound",
+    serviceDayType: "WEEKDAY",
+    trips: [
+      {
+        tripId: "t-1",
+        stops: [
+          { stopId: "stop-a", name: "Alpha", scheduledTime: "07:00", dayOffset: 0 },
+          { stopId: "stop-b", name: "Bravo", scheduledTime: "07:10", dayOffset: 0 },
+          { stopId: "stop-c", name: "Charlie", scheduledTime: "07:20", dayOffset: 0 },
+        ],
+      },
+    ],
+  };
+
+  function answerCore(after: { stopId: string | null; name: string }[]) {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith("/stops/preview")) {
+        return json(200, { changes: [{ lineId: "line-1", directionId: "outbound", propagated: false, before: STOPS, after }], tripsNeedingTimes: [] });
+      }
+      if (url.includes("/timetables") && url.includes("serviceDayType=WEEKDAY")) return json(200, WEEKDAY);
+      return json(404, { code: "TIMETABLE_NOT_FOUND", message: "No timetable." });
+    });
+  }
+
+  const add = (name: string, position: string) => {
+    fireEvent.change(screen.getByLabelText("Name of the new stop"), { target: { value: name } });
+    fireEvent.change(screen.getByLabelText("Position (empty: at the end)"), { target: { value: position } });
+  };
+
+  it("asks the minutes from the stop before and to the stop after, only those that exist at the position", () => {
+    render(<StopSequenceForm lines={LINES} trial />);
+    add("Echo", "2");
+    expect(screen.getByLabelText("Minutes from the stop before")).toBeInTheDocument();
+    expect(screen.getByLabelText("Minutes to the stop after")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to the list" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "3" } });
+    expect(screen.getByRole("button", { name: "Add to the list" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Minutes to the stop after"), { target: { value: "4" } });
+    expect(screen.getByRole("button", { name: "Add to the list" })).toBeEnabled();
+
+    add("Echo", "1");
+    expect(screen.queryByLabelText("Minutes from the stop before")).toBeNull();
+    expect(screen.getByLabelText("Minutes to the stop after")).toBeInTheDocument();
+
+    add("Echo", "");
+    expect(screen.getByLabelText("Minutes from the stop before")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Minutes to the stop after")).toBeNull();
+  });
+
+  it("does not ask for minutes outside trial mode", () => {
+    render(<StopSequenceForm lines={LINES} />);
+    add("Echo", "2");
+    expect(screen.queryByLabelText("Minutes from the stop before")).toBeNull();
+    expect(screen.queryByLabelText("Minutes to the stop after")).toBeNull();
+  });
+
+  it("recalculates every trip that runs past the new stop and keeps the times in the browser", async () => {
+    answerCore([STOPS[0], { stopId: null, name: "Echo" }, STOPS[1], STOPS[2]]);
+    render(<StopSequenceForm lines={LINES} trial />);
+    add("Echo", "2");
+    fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Minutes to the stop after"), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Apply on this page" }));
+
+    expect(await screen.findByText(/times of 1 trip were recalculated/i)).toBeInTheDocument();
+    const kept = JSON.parse(window.localStorage.getItem("metro.staff.trialTimetables") ?? "{}");
+    expect(Object.keys(kept)).toEqual(["line-1|outbound|WEEKDAY"]);
+    expect(kept["line-1|outbound|WEEKDAY"].trips[0].stops.map((stop: { name: string; scheduledTime: string }) => `${stop.name} ${stop.scheduledTime}`)).toEqual([
+      "Alpha 07:00",
+      "Echo 07:03",
+      "Bravo 07:07",
+      "Charlie 07:17",
+    ]);
+    expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "PUT")).toBe(false);
+  });
+
+  it("puts a first stop before the trips' old first stop, earlier by the minutes to it", async () => {
+    answerCore([{ stopId: null, name: "Zulu" }, ...STOPS]);
+    render(<StopSequenceForm lines={LINES} trial />);
+    add("Zulu", "1");
+    fireEvent.change(screen.getByLabelText("Minutes to the stop after"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Apply on this page" }));
+
+    await screen.findByText(/times of 1 trip were recalculated/i);
+    const kept = JSON.parse(window.localStorage.getItem("metro.staff.trialTimetables") ?? "{}");
+    expect(kept["line-1|outbound|WEEKDAY"].trips[0].stops.map((stop: { name: string; scheduledTime: string }) => `${stop.name} ${stop.scheduledTime}`)).toEqual([
+      "Zulu 06:55",
+      "Alpha 07:00",
+      "Bravo 07:10",
+      "Charlie 07:20",
+    ]);
+  });
+});
+
+describe("staff timetables with trial changes", () => {
+  it("shows the recalculated trial timetable with the trial stop, and does not save it", async () => {
+    window.localStorage.setItem(
+      "metro.staff.trialNetwork",
+      JSON.stringify({ "line-1|outbound": [STOPS[0], { stopId: "trial-new-1", name: "Echo" }, STOPS[1], STOPS[2]] }),
+    );
+    window.localStorage.setItem(
+      "metro.staff.trialTimetables",
+      JSON.stringify({
+        "line-1|outbound|WEEKDAY": {
+          lineId: "line-1",
+          directionId: "outbound",
+          serviceDayType: "WEEKDAY",
+          trips: [
+            {
+              tripId: "t-1",
+              stops: [
+                { stopId: "stop-a", name: "Alpha", scheduledTime: "07:00", dayOffset: 0 },
+                { stopId: "trial-new-1", name: "Echo", scheduledTime: "07:03", dayOffset: 0 },
+                { stopId: "stop-b", name: "Bravo", scheduledTime: "07:07", dayOffset: 0 },
+                { stopId: "stop-c", name: "Charlie", scheduledTime: "07:17", dayOffset: 0 },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    fetchMock.mockImplementation(() => new Promise(() => {}));
+    render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+
+    expect(await screen.findByText(/trial timetable/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Trip 1, Echo")).toHaveValue("07:03");
+    expect(screen.getByLabelText("Trip 1, Bravo")).toHaveValue("07:07");
+    expect(screen.getByRole("button", { name: "Preview changes" })).toBeDisabled();
   });
 });

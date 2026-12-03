@@ -3,9 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { checkTrip, normaliseTime } from "../../../lib/staff-maintenance";
-import { clearTrialNetwork, nextTrialStopId, TRIAL_NEW, useTrialNetwork, writeTrialNetwork } from "../../../lib/trial-network";
+import type { ServiceDayType, TimetableData } from "../../../lib/core-api";
+import { clearTrialNetwork, nextTrialStopId, readTrialTimetables, TRIAL_NEW, useTrialNetwork, writeTrialNetwork, type TrialTimetables } from "../../../lib/trial-network";
+import { dropStops, insertStop, type Travel } from "../../../lib/trial-timetables";
 import type { MaintainedLine } from "../maintenance-data";
 import {
+  loadDirectionTimetables,
   previewStopSequence,
   saveStopSequence,
   type StopEntry,
@@ -22,7 +25,11 @@ import {
 type Props = { lines: MaintainedLine[]; trial?: boolean };
 
 /** A row of the editor: an existing stop, or a new stop to create when saving. */
-type Row = { key: string; stopId?: string; name: string; savedName?: string };
+type Row = { key: string; stopId?: string; name: string; savedName?: string; travel?: Travel };
+
+const SERVICE_DAYS: ServiceDayType[] = ["WEEKDAY", "SATURDAY", "SUNDAY_OR_HOLIDAY"];
+/** Whole minutes between two stops, as staff type them. */
+const MINUTES = /^\d{1,3}$/;
 
 const NEW = "__new__";
 
@@ -51,7 +58,14 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
   // (`lib/trial-network.ts`), and the last change applied.
   const trialNetwork = useTrialNetwork();
   const trialStops = trial ? trialNetwork : {};
-  const [trialApplied, setTrialApplied] = useState<{ key: string; others: { lineId: string; directionId: string }[] } | null>(null);
+  const [trialApplied, setTrialApplied] = useState<{
+    key: string;
+    others: { lineId: string; directionId: string }[];
+    recalculated: number;
+    timesUnknown: boolean;
+  } | null>(null);
+  const [applying, setApplying] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
   const lines = savedLines.map((item) => ({
     ...item,
     directions: item.directions.map((entry) => ({ ...entry, stops: trialStops[`${item.lineId}|${entry.directionId}`] ?? entry.stops })),
@@ -75,18 +89,32 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
   const [choice, setChoice] = useState(NEW);
   const [newName, setNewName] = useState("");
   const [position, setPosition] = useState("");
+  // Trial mode: the minutes from the stop before and to the stop after, for the times of the added stop.
+  const [toNew, setToNew] = useState("");
+  const [toNext, setToNext] = useState("");
+  const slot = Number(position);
+  const insertAt = Number.isInteger(slot) && slot >= 1 && slot <= rows.length ? slot - 1 : rows.length;
+  const asksToNew = trial && rows.length > 0 && insertAt > 0;
+  const asksToNext = trial && rows.length > 0 && insertAt < rows.length;
+  const minutesReady = (!asksToNew || MINUTES.test(toNew.trim())) && (!asksToNext || MINUTES.test(toNext.trim()));
 
   const add = () => {
     const name = choice === NEW ? newName.trim() : (knownStops.get(choice) ?? choice);
     if (!name) return;
-    const row: Row = choice === NEW ? { key: `new-${nextId()}`, name } : { key: `${choice}-${nextId()}`, stopId: choice, name, savedName: name };
-    const at = Number(position);
-    const index = Number.isInteger(at) && at >= 1 && at <= rows.length ? at - 1 : rows.length;
+    if (!minutesReady) return;
+    const travel: Travel | undefined =
+      asksToNew || asksToNext
+        ? { ...(asksToNew && { toNew: Number(toNew.trim()) }), ...(asksToNext && { toNext: Number(toNext.trim()) }) }
+        : undefined;
+    const base: Row = choice === NEW ? { key: `new-${nextId()}`, name } : { key: `${choice}-${nextId()}`, stopId: choice, name, savedName: name };
+    const row: Row = travel ? { ...base, travel } : base;
     const next = [...rows];
-    next.splice(index, 0, row);
+    next.splice(insertAt, 0, row);
     setRows(next);
     setNewName("");
     setPosition("");
+    setToNew("");
+    setToNext("");
   };
   const dirty =
     rows.length !== saved.length || rows.some((row, index) => row.stopId !== saved[index].stopId || row.name.trim() !== saved[index].name);
@@ -123,8 +151,16 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
     }
   };
 
-  const applyOnPage = () => {
+  const applyOnPage = async () => {
     if (current?.kind !== "preview") return;
+    setApplyError(null);
+    // Two stops added next to each other in one change: the minutes of the first would point at a stop that has no
+    // times yet. Staff apply them one at a time.
+    const added = rows.map((row) => Boolean(row.travel));
+    if (added.some((isAdded, index) => isAdded && added[index + 1])) {
+      setApplyError("Two new stops are next to each other. Add and apply the first one, then the second.");
+      return;
+    }
     const next = { ...trialStops };
     let taken = 0;
     const newId = () => nextTrialStopId(trialStops, (taken += 1));
@@ -140,10 +176,61 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
     if (!current.changes.some((change) => change.lineId === line.lineId && change.directionId === direction.directionId)) {
       next[selection] = rows.map((row) => ({ stopId: row.stopId ?? newId(), name: row.name.trim() }));
     }
-    writeTrialNetwork(next);
+
+    // The times: each changed direction loses the times of its removed stops, and the edited direction gets times
+    // for each added stop from the minutes staff gave (`lib/trial-timetables.ts`).
+    setApplying(true);
+    const timetables: TrialTimetables = { ...readTrialTimetables() };
+    let recalculated = 0;
+    let timesUnknown = false;
+    const beforeMidnight: string[] = [];
+    const directions = [...new Set([...current.changes.map((change) => `${change.lineId}|${change.directionId}`), selection])];
+    try {
+      for (const key of directions) {
+        const [lineOf, directionOf] = key.split("|");
+        let loaded: Partial<Record<ServiceDayType, TimetableData>> | null = {};
+        if (SERVICE_DAYS.some((day) => !timetables[`${key}|${day}`])) {
+          loaded = await loadDirectionTimetables(lineOf, directionOf).catch(() => null);
+        }
+        if (loaded === null) {
+          timesUnknown = true;
+          continue;
+        }
+        const sequence = next[key] ?? [];
+        const kept = new Set(sequence.map((stop) => stop.stopId));
+        for (const day of SERVICE_DAYS) {
+          const base = timetables[`${key}|${day}`] ?? loaded[day];
+          if (!base) continue;
+          let timetable = dropStops(base, kept);
+          if (key === selection && sequence.length === rows.length) {
+            rows.forEach((row, index) => {
+              if (!row.travel) return;
+              const result = insertStop(timetable, sequence[index - 1]?.stopId ?? null, sequence[index + 1]?.stopId ?? null, sequence[index], row.travel);
+              timetable = result.timetable;
+              recalculated += result.changedTrips;
+              beforeMidnight.push(...result.beforeMidnight);
+            });
+          }
+          timetables[`${key}|${day}`] = timetable;
+        }
+      }
+    } finally {
+      setApplying(false);
+    }
+    if (beforeMidnight.length > 0) {
+      setApplyError(
+        `${beforeMidnight.length === 1 ? "1 trip" : `${beforeMidnight.length} trips`} would have to leave the new stop before the start of ` +
+          "the service day. Use fewer minutes to the next stop.",
+      );
+      return;
+    }
+
+    writeTrialNetwork(next, timetables);
     setTrialApplied({
       key: selection,
       others: current.changes.filter((change) => `${change.lineId}|${change.directionId}` !== selection),
+      recalculated,
+      timesUnknown,
     });
     setReview(null);
   };
@@ -203,6 +290,10 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
         <p role="status" className="notice notice--success">
           Change applied only on this page and kept in this browser; nothing was saved.
           {trialApplied.others.length > 0 && <> Also changed here: {trialApplied.others.map((item) => label(item.lineId, item.directionId)).join("; ")}.</>}
+          {trialApplied.recalculated > 0 && (
+            <> The times of {trialApplied.recalculated === 1 ? "1 trip were" : `${trialApplied.recalculated} trips were`} recalculated.</>
+          )}
+          {trialApplied.timesUnknown && <> The timetables could not be loaded, so their times were not changed.</>}
         </p>
       )}
       {state.kind === "refused" && (
@@ -279,8 +370,26 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
             <label htmlFor="addPosition">Position (empty: at the end)</label>
             <input id="addPosition" type="number" min={1} max={rows.length + 1} className="maintenance__select" value={position} onChange={(event) => setPosition(event.target.value)} />
           </div>
+          {asksToNew && (
+            <div className="field">
+              <label htmlFor="toNew">Minutes from the stop before</label>
+              <input id="toNew" type="number" min={0} max={999} inputMode="numeric" className="maintenance__select" value={toNew} onChange={(event) => setToNew(event.target.value)} />
+            </div>
+          )}
+          {asksToNext && (
+            <div className="field">
+              <label htmlFor="toNext">Minutes to the stop after</label>
+              <input id="toNext" type="number" min={0} max={999} inputMode="numeric" className="maintenance__select" value={toNext} onChange={(event) => setToNext(event.target.value)} />
+            </div>
+          )}
         </div>
-        <button type="button" className="btn btn--outline" onClick={add} disabled={choice === NEW && !newName.trim()}>
+        {(asksToNew || asksToNext) && (
+          <p className="field__hint">
+            The times of the trips are recalculated from these minutes: the new stop comes that long after the stop
+            before, and the following stops move to match. At the first position, the trips leave the new stop earlier.
+          </p>
+        )}
+        <button type="button" className="btn btn--outline" onClick={add} disabled={(choice === NEW && !newName.trim()) || !minutesReady}>
           Add to the list
         </button>
       </fieldset>
@@ -376,12 +485,18 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
               </fieldset>
             );
           })}
+          {applyError && (
+            <p role="alert" className="notice notice--error">
+              {applyError}
+            </p>
+          )}
           <div className="maintenance__row">
             <button type="button" className="btn btn--ghost" onClick={() => setReview(null)}>
               Back to editing
             </button>
             {trial ? (
-              <button type="button" className="btn btn--primary" onClick={applyOnPage}>
+              <button type="button" className="btn btn--primary" onClick={applyOnPage} disabled={applying} aria-busy={applying}>
+                {applying && <span className="btn__spinner" aria-hidden="true" />}
                 Apply on this page
               </button>
             ) : (

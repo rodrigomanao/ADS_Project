@@ -2094,6 +2094,29 @@ Prompt 3: the stop editor no longer offers moving or renaming, only adding and r
 
 **Human review and intervention:** the choice of keeping changes in the browser was made by @hramos08. The student still has to check the editor by hand.
 
+### PR-2026-12-03-12 — Times of a stop added in trial mode (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-11; the staff stop editor, `/staff/timetables` and the home map
+
+**Prompt:** "When a stop is added between two stops, could you ask how long it takes to reach that stop and how long it takes to reach the next stop, and update every affected timetable? At the first position it only needs the time to the next stop, and at the last only the time to reach the new stop."
+
+The agent asked two questions:
+- First position: the student chose "Leave earlier" (other times unchanged).
+- Where the times are kept: the student chose "In the browser, as a trial".
+
+**Effect:**
+- `lib/trial-timetables.ts` holds the rules.
+- The editor asks the minutes, recalculates the three service days of the direction, and keeps them in the browser.
+- `/staff/timetables` shows the trial times with saving off.
+- The map's next departures use them through `POST /api/departures`.
+- Tests were written first; 353 tests, lint, typecheck and build pass. `npm run e2e`: 4 passed. The database is unchanged.
+- Details are in `validation.md`.
+
+**Human review and intervention:** @hramos08 made the two choices above. The student still has to check the pages by hand.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

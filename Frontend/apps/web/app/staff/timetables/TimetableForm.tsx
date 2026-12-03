@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { checkGrid, compareTimetables, copyTrip, shiftTrip, type GridTrip } from "../../../lib/staff-maintenance";
+import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, shiftTrip, type GridTrip } from "../../../lib/staff-maintenance";
+import { useTrialNetwork, useTrialTimetables } from "../../../lib/trial-network";
 import type { MaintainedLine } from "../maintenance-data";
 import { loadCurrentTrips, saveTimetable, type TimetableSaveState } from "./actions";
 
@@ -20,6 +21,10 @@ type Loaded = { selection: string; trips: GridTrip[] } | { selection: string; er
  * timetable in effect opens as a grid with one column per trip and one row per stop. Copy a trip with a shift,
  * shift or remove a trip, and fix the cells flagged in red. Saving shows a before/after preview first; the new
  * version applies from a later service day (tomorrow by default) and needs no source document.
+ *
+ * When the staff member has trial stop changes for the direction (`lib/trial-network.ts`, 2026-12-03), the grid shows
+ * the trial stops and the recalculated trial times instead; they are never saved, so saving is off until the trial
+ * changes are discarded on the network page.
  */
 export function TimetableForm({ lines, firstAllowedDate }: Props) {
   const [state, formAction, pending] = useActionState(saveTimetable, { kind: "idle" } as TimetableSaveState);
@@ -49,14 +54,24 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
     };
   }, [line.lineId, direction.directionId, serviceDayType, selection]);
 
-  const ready = loaded?.selection === selection ? loaded : null;
+  const trialNetwork = useTrialNetwork();
+  const trialTimetables = useTrialTimetables();
+  const trialStops = trialNetwork[`${line.lineId}|${direction.directionId}`];
+  const trialTimetable = trialTimetables[selection];
+  const trying = Boolean(trialStops || trialTimetable);
+  const stops = trialStops ?? direction.stops;
+  const trialTrips: GridTrip[] = trialTimetable
+    ? gridFromTimetable(trialTimetable, stops).map((row, index) => ({ tripId: trialTimetable.trips[index].tripId, ...row }))
+    : [];
+
+  const loadedHere = loaded?.selection === selection ? loaded : null;
+  const ready: Loaded | null = trying ? { selection, trips: trialTrips } : loadedHere;
   const original: GridTrip[] = ready && "trips" in ready ? ready.trips : [];
   const trips: GridTrip[] = edited?.selection === selection ? edited.trips : original;
   const setTrips = (next: GridTrip[]) => {
     setEdited({ selection, trips: next });
     setPreviewing(false);
   };
-  const stops = direction.stops;
   const checked = checkGrid(trips, stops);
   const minutes = Number.parseInt(shift, 10) || 0;
 
@@ -135,6 +150,13 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
         does not stop. A trip that passes midnight is marked &quot;next day&quot;.
       </p>
 
+      {trying && (
+        <p className="notice notice--info">
+          <strong>Trial timetable:</strong> these are your trial stops and the times recalculated from them. They are
+          kept in this browser only and cannot be saved; discard the trial changes on the network page to save
+          timetables again.
+        </p>
+      )}
       {!ready && <p role="status">Loading the timetable…</p>}
       {ready && "error" in ready && (
         <p role="alert" className="notice notice--error">
@@ -244,7 +266,7 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
             <button type="button" className="btn btn--ghost" onClick={() => setPreviewing(false)}>
               Back to editing
             </button>
-            <button type="submit" className="btn btn--primary" disabled={pending} aria-busy={pending}>
+            <button type="submit" className="btn btn--primary" disabled={pending || trying} aria-busy={pending}>
               {pending && <span className="btn__spinner" aria-hidden="true" />}
               Confirm and save
             </button>
@@ -254,7 +276,7 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
 
       <input type="hidden" name="trips" value={JSON.stringify(trips)} />
       {!comparison && (
-        <button type="button" className="btn btn--primary" onClick={() => setPreviewing(true)} disabled={!usable || !checked.valid || !effectiveFrom}>
+        <button type="button" className="btn btn--primary" onClick={() => setPreviewing(true)} disabled={trying || !usable || !checked.valid || !effectiveFrom}>
           Preview changes
         </button>
       )}

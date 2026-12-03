@@ -69,6 +69,33 @@ describe("home map with trial changes", () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("trial-new-1"))).toBe(false);
   });
 
+  it("asks the next departures of a trial stop with the trial timetables when there are some", async () => {
+    writeTrialNetwork(
+      { "line-1|outbound": [{ stopId: "stop-a", name: "Alpha" }, { stopId: "trial-new-1", name: "Echo" }, { stopId: "stop-b", name: "Bravo" }] },
+      {
+        "line-1|outbound|WEEKDAY": {
+          lineId: "line-1",
+          directionId: "outbound",
+          serviceDayType: "WEEKDAY",
+          trips: [{ tripId: "t1", stops: [{ stopId: "trial-new-1", name: "Echo", scheduledTime: "07:03", dayOffset: 0 }] }],
+        },
+      },
+    );
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) =>
+      url === "/api/network" && !init?.method ? new Response(JSON.stringify({ lines: LINES }), { status: 200 }) : new Promise<Response>(() => {}),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<NetworkMapSection />);
+    const stops = await screen.findByRole("list", { name: "Stops" });
+    await act(async () => within(stops).getByRole("button", { name: "Echo" }).click());
+
+    const asked = fetchMock.mock.calls.find(([url]) => String(url) === "/api/departures");
+    expect(asked).toBeDefined();
+    const init = asked![1] as RequestInit;
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toMatchObject({ stopId: "trial-new-1", timetables: [{ lineId: "line-1", directionId: "outbound" }] });
+  });
+
   it("shows the saved network when there are no trial changes", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => (url === "/api/network" ? new Response(JSON.stringify({ lines: LINES }), { status: 200 }) : new Promise<Response>(() => {}))));
     render(<NetworkMapSection />);

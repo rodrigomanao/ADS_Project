@@ -6,7 +6,7 @@ import type { NoticesAnswer } from "./api/network/notices/route";
 import { MapClosures } from "./MapClosures";
 import { ServiceNotices, type NoticesLoad } from "./ServiceNotices";
 import { StationDepartures } from "./StationDepartures";
-import { TRIAL_NEW, useTrialNetwork, withTrialNetwork } from "../lib/trial-network";
+import { TRIAL_NEW, useTrialNetwork, useTrialTimetables, withTrialNetwork } from "../lib/trial-network";
 import { ArrowRightIcon } from "./ui/icons";
 import { layoutNetwork, VIEW, type DataLine } from "./ui/network-geometry";
 import { setNetworkState, useNetworkState } from "./ui/network-store";
@@ -32,6 +32,8 @@ export default function NetworkMapSection() {
   const [notices, setNotices] = useState<NoticesLoad>({ kind: "loading" });
   const { ready, selected } = useNetworkState();
   const trial = useTrialNetwork();
+  const trialTimetables = useTrialTimetables();
+  const timesOnTrial = Object.keys(trialTimetables).length > 0;
   const trying = load.kind === "ready" && Object.keys(trial).length > 0;
   const lines = useMemo(() => (load.kind === "ready" ? withTrialNetwork(load.lines, trial) : null), [load, trial]);
   const layout = useMemo(() => (lines ? layoutNetwork(lines) : null), [lines]);
@@ -134,10 +136,13 @@ export default function NetworkMapSection() {
                   .
                 </p>
               )}
-              {stop.stopId.startsWith(TRIAL_NEW) ? (
+              {stop.stopId.startsWith(TRIAL_NEW) && !timesOnTrial ? (
                 <p className="station-card__hint">Trial stop: it is not saved and has no times yet.</p>
               ) : (
-                <StationDepartures key={stop.stopId} stopId={stop.stopId} colours={colours} />
+                <>
+                  {stop.stopId.startsWith(TRIAL_NEW) && <p className="station-card__hint">Trial stop: it is not saved; its times are your trial times.</p>}
+                  <StationDepartures key={stop.stopId} stopId={stop.stopId} colours={colours} trialTimetables={timesOnTrial ? trialTimetables : undefined} />
+                </>
               )}
             </div>
           ) : (

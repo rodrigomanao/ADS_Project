@@ -78,6 +78,9 @@ test("staff try adding and removing stops on the page only; the saved network do
   await page.getByLabel("Stop", { exact: true }).selectOption({ label: "New stop…" });
   await page.getByLabel("Name of the new stop").fill(NEW_STOP);
   await page.getByLabel("Position (empty: at the end)").fill("2");
+  // The trip times follow from the minutes from the stop before and to the stop after.
+  await page.getByLabel("Minutes from the stop before").fill("2");
+  await page.getByLabel("Minutes to the stop after").fill("3");
   await page.getByRole("button", { name: "Add to the list" }).click();
   await page.getByRole("button", { name: "Review changes" }).click();
   let review = page.getByRole("region", { name: "Changes before saving" });
@@ -86,7 +89,24 @@ test("staff try adding and removing stops on the page only; the saved network do
   await expect(review.getByRole("button", { name: "Confirm and save" })).toHaveCount(0);
   await review.getByRole("button", { name: "Apply on this page" }).click();
   await expect(page.getByRole("status").filter({ hasText: "only on this page" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(/The times of \d+ trips? were recalculated/);
   expect((await listed(page)).slice(0, 3)).toEqual(["Coimbra-B", NEW_STOP, "Casa do Sal"]);
+
+  // The staff timetables page shows the trial times: the new stop 2 min after Coimbra-B, Casa do Sal 3 min later.
+  const weekday = await (await fetch(`${CORE}/api/v2/lines/line-3/timetables?directionId=outbound&serviceDayType=WEEKDAY`)).json();
+  const firstTrip = weekday.trips[0].stops as { name: string; scheduledTime: string }[];
+  expect(firstTrip.slice(0, 2).map((stop) => stop.name)).toEqual(["Coimbra-B", "Casa do Sal"]);
+  const later = (time: string, minutes: number) => {
+    const total = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) + minutes;
+    return `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  };
+  await page.goto("/staff/timetables");
+  await page.getByLabel("Line", { exact: true }).selectOption({ label: LINE_3 });
+  await page.getByLabel("Direction").selectOption({ label: "Coimbra-B → República" });
+  await expect(page.getByText("Trial timetable:")).toBeVisible();
+  await expect(page.getByLabel(`Trip 1, ${NEW_STOP}`, { exact: true })).toHaveValue(later(firstTrip[0].scheduledTime, 2));
+  await expect(page.getByLabel("Trip 1, Casa do Sal", { exact: true })).toHaveValue(later(firstTrip[0].scheduledTime, 5));
+  await expect(page.getByRole("button", { name: "Preview changes" })).toBeDisabled();
 
   // The home map on this browser draws the trial stop and says it is a trial; coming back, the editor still has it.
   await expect(await mapMarkers(page, NEW_STOP)).toHaveCount(1);

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { DataLine } from "../app/ui/network-geometry";
+import type { TimetableData } from "./core-api";
 
 /**
  * Trial changes to the network (2026-12-03, @hramos08): staff try stop changes without saving them in `core`.
@@ -8,14 +9,19 @@ import type { DataLine } from "../app/ui/network-geometry";
  */
 export type TrialStop = { stopId: string; name: string };
 export type TrialNetwork = Record<string, TrialStop[]>;
+/** Timetables recalculated for the trial network, by "lineId|directionId|serviceDayType" (`trial-timetables.ts`). */
+export type TrialTimetables = Record<string, TimetableData>;
 
 /** Identifier prefix of a stop created in trial mode; `core` has never seen it. */
 export const TRIAL_NEW = "trial-new-";
 
 const KEY = "metro.staff.trialNetwork";
+const TIMETABLES_KEY = "metro.staff.trialTimetables";
 const EMPTY: TrialNetwork = {};
+const NO_TIMETABLES: TrialTimetables = {};
 const listeners = new Set<() => void>();
 let cached: { raw: string | null; value: TrialNetwork } = { raw: null, value: EMPTY };
+let cachedTimetables: { raw: string | null; value: TrialTimetables } = { raw: null, value: NO_TIMETABLES };
 
 function storage(): Storage | null {
   try {
@@ -45,22 +51,46 @@ export function readTrialNetwork(): TrialNetwork {
   return cached.value;
 }
 
-export function writeTrialNetwork(network: TrialNetwork) {
+function parseTimetables(raw: string | null): TrialTimetables {
+  if (!raw) return NO_TIMETABLES;
+  try {
+    const value = JSON.parse(raw) as unknown;
+    if (!value || typeof value !== "object" || Array.isArray(value)) return NO_TIMETABLES;
+    const valid = Object.values(value).every((timetable) => timetable && typeof timetable.lineId === "string" && Array.isArray(timetable.trips));
+    return valid ? (value as TrialTimetables) : NO_TIMETABLES;
+  } catch {
+    return NO_TIMETABLES;
+  }
+}
+
+export function readTrialTimetables(): TrialTimetables {
+  const raw = storage()?.getItem(TIMETABLES_KEY) ?? null;
+  if (raw !== cachedTimetables.raw) cachedTimetables = { raw, value: parseTimetables(raw) };
+  return cachedTimetables.value;
+}
+
+function put(store: Storage, key: string, value: object) {
+  if (Object.keys(value).length === 0) store.removeItem(key);
+  else store.setItem(key, JSON.stringify(value));
+}
+
+export function writeTrialNetwork(network: TrialNetwork, timetables?: TrialTimetables) {
   const store = storage();
   if (!store) return;
-  if (Object.keys(network).length === 0) store.removeItem(KEY);
-  else store.setItem(KEY, JSON.stringify(network));
+  put(store, KEY, network);
+  if (timetables) put(store, TIMETABLES_KEY, timetables);
   listeners.forEach((listener) => listener());
 }
 
+/** Clears the trial stops and their recalculated timetables. */
 export function clearTrialNetwork() {
-  writeTrialNetwork({});
+  writeTrialNetwork({}, {});
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === KEY || event.key === null) listener();
+    if (event.key === KEY || event.key === TIMETABLES_KEY || event.key === null) listener();
   };
   window.addEventListener("storage", onStorage);
   return () => {
@@ -72,6 +102,11 @@ function subscribe(listener: () => void) {
 /** The trial changes of this browser; none while the page is rendered on the server. */
 export function useTrialNetwork(): TrialNetwork {
   return useSyncExternalStore(subscribe, readTrialNetwork, () => EMPTY);
+}
+
+/** The trial timetables of this browser; none while the page is rendered on the server. */
+export function useTrialTimetables(): TrialTimetables {
+  return useSyncExternalStore(subscribe, readTrialTimetables, () => NO_TIMETABLES);
 }
 
 /** A new identifier for a trial stop, after the ones already in use. */

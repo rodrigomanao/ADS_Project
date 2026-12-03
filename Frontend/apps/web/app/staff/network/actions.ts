@@ -1,6 +1,6 @@
 "use server";
 
-import type { LineStop } from "../../../lib/core-api";
+import { getLineTimetable, type LineStop, type ServiceDayType, type TimetableData } from "../../../lib/core-api";
 import { callCoreAsUser, isNextRedirect } from "../../../lib/session";
 import { refusalMessage } from "../../../lib/staff-maintenance";
 import { clearTimetableCache } from "../../../lib/timetable-cache";
@@ -134,4 +134,19 @@ export async function saveStopSequence(_previous: StopSequenceState, formData: F
     if (isNextRedirect(error)) throw error;
     return { kind: "refused", message: UNAVAILABLE };
   }
+}
+
+/**
+ * The timetables in effect of a direction for each service day, read from `core` (public data), for the times of
+ * trial changes (2026-12-03). A day without a timetable is left out; null when `core` cannot answer.
+ */
+export async function loadDirectionTimetables(lineId: string, directionId: string): Promise<Partial<Record<ServiceDayType, TimetableData>> | null> {
+  const days: ServiceDayType[] = ["WEEKDAY", "SATURDAY", "SUNDAY_OR_HOLIDAY"];
+  const results = await Promise.all(days.map((day) => getLineTimetable(lineId, directionId, day)));
+  if (results.some((result) => result.kind !== "success" && result.kind !== "not-found")) return null;
+  const answer: Partial<Record<ServiceDayType, TimetableData>> = {};
+  results.forEach((result, index) => {
+    if (result.kind === "success") answer[days[index]] = result.data;
+  });
+  return answer;
 }
