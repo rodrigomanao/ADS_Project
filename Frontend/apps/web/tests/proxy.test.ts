@@ -68,4 +68,36 @@ describe("Route guard (proxy.ts)", () => {
     expect(rendersPage(response)).toBe(false);
     expect(redirectedTo(response)).toBe("/api/session/expired");
   });
+
+  // 004 quickstart, scenario 10: a redirected POST reaches a route that only has GET, and the form gets no answer.
+  describe("a form saved after the session ended", () => {
+    const save = (path: string, token?: string, headers: Record<string, string> = { "next-action": "00aa" }, method = "POST") =>
+      proxy(
+        new NextRequest(`http://localhost:3000${path}`, {
+          method,
+          headers: { ...headers, ...(token ? { cookie: `metro_session=${token}` } : {}) },
+        }),
+      );
+
+    it.each([
+      ["no session", undefined],
+      ["a session that cannot be read", "x.y.z"],
+      ["an expired session", fakeToken("STAFF", -60)],
+    ])("reaches its action, which asks to sign in again: %s", (_case, token) => {
+      expect(rendersPage(save("/staff/disruptions", token))).toBe(true);
+      expect(rendersPage(save("/account", token))).toBe(true);
+    });
+
+    it("still renders no page: only the request of an action passes", () => {
+      for (const token of [undefined, "x.y.z"]) {
+        expect(rendersPage(save("/staff", token, {}))).toBe(false);
+        expect(rendersPage(save("/staff", token, { "next-action": "00aa" }, "GET"))).toBe(false);
+      }
+    });
+
+    it("keeps the rule of the profile", () => {
+      expect(redirectedTo(save("/staff/disruptions", fakeToken("PASSENGER")))).toBe("/account");
+      expect(redirectedTo(save("/account", fakeToken("STAFF")))).toBe("/staff");
+    });
+  });
 });

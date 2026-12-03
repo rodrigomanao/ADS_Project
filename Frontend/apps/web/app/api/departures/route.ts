@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { ServiceDayType } from "../../../lib/core-api";
+import { getDisruptionEffects } from "../../../lib/disruptions-api";
 import { nextDepartures, type DeparturesAnswer, type LineTimetable } from "../../../lib/departures";
 import { lisbonNow, previousDate, serviceDayOf } from "../../../lib/service-day";
 import { getOccupancyLevels } from "../../../lib/ticketing-api";
@@ -11,7 +12,8 @@ export const dynamic = "force-dynamic";
  * The next three departures from a stop, at the local time of Portugal, for the stop card of the home page map.
  * GET ?stopId=stop-coimbra-b. 200 `DeparturesAnswer`; 400 without a stop; 503 when `core` is unavailable;
  * 502 when it answers something unexpected. Each departure carries its occupancy level when `ticketing` answers
- * (feature 008, FR-011); without it the departures are answered as before (FR-012).
+ * (feature 008, FR-011); without it the departures are answered as before (FR-012). Disruptions mark them (feature
+ * 004, FR-017); when they are unknown, the schedule is answered with `changesUnknown` (FR-019).
  */
 export async function GET(request: Request) {
   const stopId = new URL(request.url).searchParams.get("stopId");
@@ -32,12 +34,20 @@ export async function GET(request: Request) {
     );
   };
   const serviceDay = serviceDayOf(now.date);
-  const [today, yesterday] = await Promise.all([load(serviceDay), load(serviceDayOf(previousDate(now.date)))]);
+  const [today, yesterday, todayEffects, yesterdayEffects] = await Promise.all([
+    load(serviceDay),
+    load(serviceDayOf(previousDate(now.date))),
+    getDisruptionEffects(now.date),
+    getDisruptionEffects(previousDate(now.date)),
+  ]);
   if (typeof today === "string" || typeof yesterday === "string") {
     const kind = typeof today === "string" ? today : yesterday;
     return NextResponse.json({ message: "Timetables are temporarily unavailable." }, { status: kind === "unavailable" ? 503 : 502 });
   }
-  const departures = nextDepartures(stopId, now, today, yesterday as LineTimetable[], 3);
+  const departures = nextDepartures(stopId, now, today, yesterday as LineTimetable[], 3, {
+    today: todayEffects,
+    yesterday: yesterdayEffects,
+  });
   const dates = [...new Set(departures.map((departure) => departure.serviceDate))];
   const levels = await Promise.all(
     dates.map((date) => getOccupancyLevels(date, departures.filter((d) => d.serviceDate === date).map((d) => d.tripId))),
@@ -46,6 +56,6 @@ export async function GET(request: Request) {
     const level = levels[dates.indexOf(departure.serviceDate)]?.get(departure.tripId);
     return level ? { ...departure, level } : departure;
   });
-  const answer: DeparturesAnswer = { stopId, serviceDay, departures: withLevels };
+  const answer: DeparturesAnswer = { stopId, serviceDay, departures: withLevels, changesUnknown: !todayEffects || !yesterdayEffects };
   return NextResponse.json(answer, { headers: { "Cache-Control": "no-store" } });
 }

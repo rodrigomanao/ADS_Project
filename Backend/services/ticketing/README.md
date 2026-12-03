@@ -16,6 +16,15 @@ It runs on the development and production VMs behind the Nginx gateway, at `/api
   - publishes `OccupancyChanged` (`occupancy.changed.v1`) through the outbox table `outbox_event`;
   - `GET /api/v1/occupancy/trips` (staff only) and `GET /api/v1/occupancy/levels` (public, levels only).
   Contracts: `.ai/sdd/specs/008-occupancy/contracts/`.
+- **Ticket types and purchase (feature 006)**, package `metro.ticketing.tickets`:
+  - schema `ticketing`, tables `ticket_type`, `ticket` and `ticket_state_change`;
+  - `GET /api/v1/ticket-types` (public): types on sale;
+  - `POST /api/v1/tickets` (passengers): buys one ticket per account and `purchaseRequestId`, so a repeated request
+    returns the same ticket; `GET /api/v1/tickets` (passengers): the caller's own tickets;
+  - `GET` and `PUT /api/v1/staff/ticket-types` (staff): name, price, conditions and sale status;
+  - publishes `TicketPurchased` (`ticket.purchased.v1`) through the outbox;
+  - `EXPIRED` is computed from `expires_at`, never stored.
+  Contracts: `.ai/sdd/specs/006-ticket-types-and-purchase/contracts/`.
 - Token verification with core's public key (`METRO_JWT_PUBLIC_KEY`), as
   `.ai/sdd/specs/005-accounts-and-access/contracts/access-token.md`. Without the key the service starts and refuses
   every token.

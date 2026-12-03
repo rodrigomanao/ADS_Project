@@ -1,3 +1,4 @@
+import type { TripMarks } from "./disruption-effects";
 import type { TimetableData } from "./core-api";
 import type { OccupancyLevel } from "./ticketing-api";
 
@@ -17,6 +18,8 @@ export type Leg = {
   stops: LegStop[];
   /** How full the trip is (feature 008); only for today's service day, absent when unknown. */
   level?: OccupancyLevel;
+  /** What disruptions change on the trip today (feature 004); absent when nothing does. */
+  marks?: TripMarks;
 };
 
 export type Journey = {

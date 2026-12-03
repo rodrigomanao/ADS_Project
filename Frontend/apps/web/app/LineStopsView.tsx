@@ -1,13 +1,17 @@
 import Link from "next/link";
+import { stopMark, type Effects } from "../lib/disruption-effects";
+import { ServiceChangesUnknown, StopNotServed } from "./ui/DisruptionMarks";
 import type { CoreResult, DirectionalLineStops, NetworkDirection, NetworkLine } from "../lib/core-api";
 
 type Props = {
   line: NetworkLine;
   direction: NetworkDirection;
   result: CoreResult<DirectionalLineStops>;
+  /** What disruptions change today; `null` when unknown. */
+  effects?: Effects | null;
 };
 
-export function LineStopsView({ line, direction, result }: Props) {
+export function LineStopsView({ line, direction, result, effects }: Props) {
   if (result.kind === "not-found") {
     return <p role="alert">Line or direction was not found.</p>;
   }
@@ -30,9 +34,13 @@ export function LineStopsView({ line, direction, result }: Props) {
       <Link href={`/lines/${encodeURIComponent(line.lineId)}/timetables?directionId=${encodeURIComponent(direction.directionId)}`}>
         View timetable
       </Link>
+      {effects === null && <ServiceChangesUnknown />}
       <ol>
         {result.data.stops.map((stop) => (
-          <li key={stop.stopId}>{stop.name}</li>
+          <li key={stop.stopId}>
+            {stop.name}
+            <StopNotServed mark={stopMark(effects, line.lineId, stop.stopId)} />
+          </li>
         ))}
       </ol>
     </section>

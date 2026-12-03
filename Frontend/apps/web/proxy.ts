@@ -24,6 +24,9 @@ export function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = readSession(token);
   if (!session) {
+    // The request of a form (server action) is not redirected here: the redirect would repeat the POST, and the form
+    // would get no answer. The action itself finds no session and asks to sign in again; services refuse it anyway.
+    if (request.method === "POST" && request.headers.has("next-action")) return NextResponse.next();
     // A cookie that is no longer valid is cleared on the way to the sign-in page.
     const target = token ? EXPIRED_SESSION_PATH : "/login";
     return NextResponse.redirect(new URL(target, request.url));

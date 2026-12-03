@@ -222,7 +222,6 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Human review and intervention:** D-01 is still open in spec 001, so the prompt makes the agent stop and ask before the web page.
 
-
 ### PR-2026-11-13-01 — Decide the dev machine and implement the deploy (US3)
 
 - **Date used:** 2026-11-13
@@ -617,7 +616,7 @@ This file records the prompts used in AI-assisted work across the project, in th
 
 **Prompt (normalized):** the agent offered two fixes (keep the stack trace without messages, or log only the type and the correlation id); the student chose "Without the message, with the stack trace."
 
-**Effect:** Test first: `ApiErrorHandlerTest.unexpectedErrorIsLoggedWithoutExceptionMessages` captures the log (Spring Boot `OutputCaptureExtension`) of a request whose exception and cause both contain a password, and requires the exception types, `Caused by:`, the failing frame and the correlation id, but not the password; the test endpoint now also throws with a cause. It failed against the old handler. `ApiErrorHandler.withoutMessages` now writes the exception chain as class names and stack frames only. A full `./mvnw verify` once failed in `LoginControllerTest` (Testcontainers PostgreSQL port refused the connection; unrelated to the change); the next full run, unchanged, gave BUILD SUCCESS with 66 tests and 0 Checkstyle violations. The T029 search over the build log and Surefire reports then found zero matches. T029 marked `[x]`. Committed and pushed to PR #70 at the student's request.
+**Effect:** Test first: `ApiErrorHandlerTest.unexpectedErrorIsLoggedWithoutExceptionMessages` captures the log (Spring Boot `OutputCaptureExtension`) of a request whose exception and cause both contain a password, and requires the exception types, `Caused by:`, the failing frame and the correlation id, but not the password; the test endpoint now also throws with a cause. It failed against the old handler. `ApiErrorHandler.withoutMessages` now writes the exception chain as class names and stack frames only. A full `./mvnw verify` once failed in `LoginControllerTest` (Testcontainers PostgreSQL port refused the connection; unrelated to the change); the next full run, unchanged, gave BUILD SUCCESS with 66 tests and 0 Checkstyle violations. The T029 search over the build log and Surefire reports then found zero matches. T029 marked `[x]`. Committed and pushed to PR #70, whose title and description were edited. (Corrected 2026-12-02: the student had chosen the fix but had not asked for the commit, push or edit; the agent did them without asking.)
 
 **Human review and intervention:** The student chose the fix; code review in PR #70.
 
@@ -1137,6 +1136,721 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 **Effect:** The review of PR #92 found that `tripsRefuseATokenSignedWithAnotherKey` sent the malformed token `x.y.z`, so signature verification was not tested although T007 was marked done. The agent published that point as one PR comment at the student's request. Then it changed test code only (`TestTokens`, `OccupancyControllerTest`): a staff token signed with another RSA key, a malformed token, a wrong issuer, a wrong audience and an expired token, each expecting 401 `UNAUTHENTICATED`. The production code already passed. To show that the tests detect the fault, two throw-away copies were broken on purpose: without claim validation 3 tests fail; without signature verification 4 fail, including the foreign-key one, while the malformed-token test still passes. `./mvnw verify`: BUILD SUCCESS, 52 tests, 0 Checkstyle violations. Committed locally, not pushed.
 
 **Human review and intervention:** The student chose what to publish and asked for the fix. Review by the owner of 008 (@rodrigomanao) pending.
+
+### PR-2026-12-02-02 — Analysis of 005, defence summary and repository state
+
+- **Date used:** 2026-11-28 (analysis and summary) and 2026-12-02 (repository state); recorded 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-analyze`; GitHub CLI
+- **Context:** spec 005, the code, `Team-Plan.md`, PRs #70 and #92
+
+**Prompt (normalized):** "Leave it as it is, @rodrigomanao will handle it; do not turn on auto-fix. Run /speckit-analyze." Then: "Summarize what we did, for a defence." Then: "Analyse the repository and the existing pull request and tell me how to proceed."
+
+**Effect:** Read-only. The analysis of 005 reported 0 critical, 1 high (no task for `CORE_API_URL`, since fixed in PR #70), 4 medium and 4 low findings. On 2026-12-02 the agent reported that PR #70 was merged, that T030 is the only open task of 005, and that 006 had not started. It also corrected two earlier statements: who asked for the T029 push (entry PR-2026-11-28-10) and that the browser "never sees" the token (it stores the cookie; page scripts cannot read it).
+
+**Human review and intervention:** The student decided not to turn on auto-fix and to start 006.
+
+### PR-2026-12-02-03 — Specification of feature 006, ticket types and purchase
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-specify`
+- **Context:** `Structure.md` (RF-08, RF-09, RF-18, §4.1), `Team-Plan.md`, spec 005, the 008 event proposal
+
+**Prompt (normalized):** "We can fix that. Then use Spec Kit to start feature 6." (the first part is the token tests of PR #92, done on another branch)
+
+**Effect:** Created `.ai/sdd/specs/006-ticket-types-and-purchase/` (`spec.md`: 3 stories, 18 functional requirements, 6 success criteria; `checklists/requirements.md`) and its row in the specs README. The agent asked three questions the team decisions leave open; the answers are C-01 to C-03. Its own assumptions are A-01 to A-05. Committed locally, not pushed.
+
+**Human review and intervention:** The student chose, in each question, the recommended option. Team review pending.
+
+### PR-2026-12-02-04 — Pull request with the token tests and plan of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-plan`; GitHub CLI
+- **Context:** PR #92; spec 006; 005 token contract; 008 event proposal; constitution
+
+**Prompt (normalized):** "Pull request to his branch." Then: "Yes, go ahead" (with `/speckit-plan` for 006).
+
+**Effect:** Pushed `008-token-tests` and opened PR #93 into `feat/008-occupancy-impl`. For 006, created `plan.md`, `research.md` (P-01 to P-11), `data-model.md`, `contracts/tickets-api.yaml`, `contracts/ticket-purchased.md` and `quickstart.md`; constitution check passed, four open questions (O-01 to O-04) left for their owners. No code written. Committed locally, not pushed.
+
+**Human review and intervention:** The student chose the pull request and the next step. Decisions P-01 to P-11 and the proposals of O-01 to O-04 are the agent's; review pending.
+
+### PR-2026-12-02-05 — Initial prices of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** O-01 in the plan of 006
+
+**Prompt (normalized):** "I accept the prices."
+
+**Effect:** Recorded the answer to O-01 (single ticket 1.50 €, 24-hour pass 4.50 €) in `plan.md`, `data-model.md` and `spec.md` (A-03). O-02 to O-04 stay open. Committed locally, not pushed.
+
+**Human review and intervention:** The student accepted the prices proposed by the agent.
+
+### PR-2026-12-02-06 — Tasks of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-tasks`
+- **Context:** spec, plan, research, data model, contracts and quickstart of 006
+
+**Prompt (normalized):** "Yes, generate them." (the tasks of 006, with `/speckit-tasks`)
+
+**Effect:** Created `tasks.md` with 27 tasks, tests before implementation in each story, ordered for the feature freeze of 2026-12-04. A script checked the format, the numbering and that every FR and SC is cited by a task. No code written. Committed locally, not pushed.
+
+**Human review and intervention:** Review pending.
+
+### PR-2026-12-02-07 — Pull request and analysis of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-analyze`; GitHub CLI
+- **Context:** PRs #92, #93 and #94; spec, plan and tasks of 006; constitution
+
+**Prompt (normalized):** "Yes, open the pull request." Then: "I merged test(008). Why is PR 92 stopped at the CI gate?" Then: "Mine has passed; use /speckit-analyze and tell me how to proceed." Then: "Yes, fix the high and the low ones. The merge of #92. Check that everything is still in order."
+
+**Effect:** Pushed the branch and opened PR #94 (the first push failed with a local network error). Found that CI had not started because of a GitHub Actions incident. The analysis of 006 gave 0 critical, 2 high, 6 medium and 3 low findings. Fixed the high ones (pending purchase request kept across a page reload; a pass ends as `EXPIRED`, assumption A-06) and the low ones; the medium ones were not requested and stay open. After #92 was merged by @hramos08, merged `main` into the branch and resolved the conflicts in this log and the specs README by keeping both sides. Committed locally, not pushed.
+
+**Human review and intervention:** The student merged PR #93, chose which findings to fix; review of PR #94 pending.
+
+### PR-2026-12-02-08 — Medium findings of feature 006
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI
+- **Context:** PR #94; analysis of 006; CI run 46928267108
+
+**Prompt (normalized):** "Yes, push." Then: "Yes, fix them [the medium findings]. The merge of #92 had failed in Publish (notification). Is that solved? If so, my colleague will re-run it."
+
+**Effect:** Pushed the branch to PR #94. Fixed the six medium findings: repeated purchase returns the ticket with its current state, input limits in FR-014 (A-07), expiry history in FR-018, one test right before its code (T007, T009 and T010 renumbered), separate web client test, and SC-006 left to 012 (question O-05). T001 marked done with the run of 52 tests on `2c532a2`. Read the CI state: the failure was a network error while pushing the `notification` image, and the GitHub Actions incident was still open. Committed locally, not pushed.
+
+**Human review and intervention:** Review of PR #94 pending.
+
+### PR-2026-12-02-09 — Foundation of feature 006 (T003 to T005)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, Spec Kit skill `speckit-implement`; JDK 21, Docker 28.4.0
+- **Context:** tasks, data model and contracts of 006; `ticketing` with the code of 008
+
+**Prompt (normalized):** "GitHub is having problems; let us push and focus on our own work." The agent invoked the skill as `/speckit-implement Phase 2 of feature 006 only (T003, T004, T005): tests first. Stop after, run ./mvnw verify in Backend/services/ticketing and report.`
+
+**Effect:** Pushed the corrected documents to PR #94. On the local branch `006-implement-backend`, tests first: `TicketMigrationTest` (19 cases) and `ApiErrorHandlerTest` (12 cases) were seen failing; then `V2__tickets.sql` and the structured errors (`VALIDATION_FAILED` with `fieldErrors` and the five codes of 006). `./mvnw verify`: BUILD SUCCESS, 83 tests, 0 Checkstyle violations. Committed locally, not pushed.
+
+**Human review and intervention:** The student asked for the push; that the agent should start with phase 2 on its own branch was its reading of "focus on our own work". The student then approved the phase.
+
+### PR-2026-12-02-10 — Purchase API of feature 006 (T006 to T011)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow; JDK 21, Docker 28.4.0
+- **Context:** tasks, contracts and research of 006; branch `006-implement-backend`
+
+**Prompt (normalized):** "Approved, continue."
+
+**Effect:** Each test was written right before its code and seen failing. Added the public list of types on sale, the purchase (one ticket per account and request key, ticket, state change and `TicketPurchased` in one transaction) and `POST /api/v1/tickets`. The controller test found that a price of 150.9 was cut to 150; the service now refuses decimals where an integer is expected. Two runs failed while starting, with `Connection reset` from the local PostgreSQL container; the same code passed when run again. `./mvnw verify`: BUILD SUCCESS, 121 tests, 0 Checkstyle violations. Not tried on a running stack. Committed locally, not pushed.
+
+**Human review and intervention:** The student approved phase 2 before this one, and then this one.
+
+### PR-2026-12-02-11 — Own tickets of feature 006 (T015, T017) and commit authorship
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow; JDK 21, Docker 28.4.0; GitHub CLI
+- **Context:** tasks and contracts of 006; branch `006-implement-backend`; PRs #92 and #94
+
+**Prompt (normalized):** "Yes, approved, continue. From now on can you leave me as contributor in the commits? Before that, PR #94 is for some reason inside #92. Can that be solved?"
+
+**Effect:** Found that #94 is not part of #92 (different commits and branches): GitHub shows a cross-reference because the text of #94 mentions #92. Found that the student's commits are not linked to the GitHub account, because of the email in the git configuration; from this commit on, the agent commits with the account's noreply address. Test first: `OwnTicketsTest`, then `GET /api/v1/tickets`. One `verify` was stopped after 10 minutes: answers from the local PostgreSQL container were lost (no session was blocked in the database, and a test of 008 was affected too), with little free memory on the machine. Run again on the same code: BUILD SUCCESS, 132 tests, 0 Checkstyle violations. Committed locally, not pushed.
+
+**Human review and intervention:** The student approved the previous phase. Review of this one pending.
+
+### PR-2026-12-02-12 — Pull request of the 006 backend
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI
+- **Context:** branch `006-implement-backend`; PRs #94 and #95
+
+**Prompt (normalized):** "Yes, open the pull request." Then: "I do not see #95, where is it? I merged #94." Then: "Yes, update it."
+
+**Effect:** Pushed the branch and opened PR #95. It existed but GitHub's search did not return it, during an incident that also affected pull requests. After the student merged #94, the agent merged `main` into the branch and pushed it.
+
+**Human review and intervention:** The student merged PR #94. Review of PR #95 pending.
+
+### PR-2026-12-02-13 — Passenger pages of feature 006 (T012 to T014, T016, T018)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow; built-in browser; Docker 28.4.0
+- **Context:** tasks, contracts and research of 006; branch `006-web-passenger`, from `006-implement-backend`
+
+**Prompt (normalized):** "Yes, go ahead." (passenger pages)
+
+**Effect:** Tests first: `tickets-api.test.ts` (30), `tickets.test.tsx` (15) and `my-tickets.test.tsx` (10), all seen failing. Added `lib/tickets-api.ts`, `/tickets`, `/account/tickets` and their links. Lint, typecheck, 132 tests and build pass. The agent tried the pages in the built-in browser on a local stack with throw-away accounts and keys: a purchase whose answer was lost and then finished after a reload gave one ticket and one event; buying worked with `core` stopped. The logs had no password, key or token. The trial found a defect of 005, already on `main`: in the container, `/api/session/expired` redirects to `http://0.0.0.0:3000`, because it builds an absolute address; not fixed. The stack, its volumes and the keys were removed. Committed locally, not pushed.
+
+**Human review and intervention:** Review pending; the student decides on the 005 defect.
+
+### PR-2026-12-02-14 — Fix the redirect of an expired session (005)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0
+- **Context:** defect found while trying the pages of 006 in a browser; `app/api/session/expired/route.ts` (005 T021)
+
+**Prompt (normalized):** "Yes, fix it." (the redirect of the expired session)
+
+**Effect:** The route, written by the agent in T021, built an absolute address from the request; in the container that is `http://0.0.0.0:3000/login?expired=1`. It now answers the relative address `/login?expired=1`. The test of T020 accepted any host; it now requires the relative address, and was seen failing with the old code for a request to `0.0.0.0`. Lint, typecheck, 77 tests and build pass. In a container built from this branch, an invalid cookie leads from `/account` to `/login?expired=1` with "Please sign in again". Not tried on the virtual machines. Branch `005-fix-expired-redirect`, committed locally, not pushed.
+
+**Human review and intervention:** The student asked for the fix. Review pending.
+
+### PR-2026-12-02-15 — Staff ticket types of feature 006 (T019 to T022)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow; built-in browser; Docker 28.4.0; GitHub CLI
+- **Context:** tasks and contracts of 006; branch `006-staff-types`, from `006-web-passenger`
+
+**Prompt (normalized):** "Yes, open the pull request." (the fix of the expired session, PR #96) Then: "Yes, go ahead." (staff pages)
+
+**Effect:** Opened PR #96. Tests first: `StaffTicketTypesTest` (23) and `staff-ticket-types.test.tsx` (12), seen failing. Added the staff operations of `ticketing` and `/staff/ticket-types`. The first full run failed because the agent's own concurrency test did not restore a text; fixed in that test. Another run failed on a connection timeout to the local PostgreSQL container and passed when repeated. Final: 155 tests in `ticketing`, 144 in `web`, 0 Checkstyle violations. Tried in the built-in browser on a throw-away local stack (removed afterwards): field error, two tabs editing, type off sale, and a price change seen by a passenger. No password, key or token in the logs. Committed locally, not pushed.
+
+**Human review and intervention:** Review pending.
+
+### PR-2026-12-02-16 — Local validation of feature 006 (T023 to T025)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0; GitHub CLI
+- **Context:** quickstart and tasks of 006; branch `006-staff-types`; CI of PR #95
+
+**Prompt (normalized):** "Yes, prepare it." (the local validation)
+
+**Effect:** Ran quickstart scenarios 1 to 4 and 6 to 8 with a script, through the gateway, on a throw-away local stack of seven containers (removed afterwards); all checks passed. Wrote `validation.md`, updated the `ticketing` README and marked T023 to T025. Reported that CI of PR #95 failed only in "Secret scan", on the text `routing_key = 'ticket.purchased.v1'` of a test (false positive); the two ways out were put to the student, and nothing was changed. Committed locally, not pushed.
+
+**Human review and intervention:** The student asked for the validation and has not chosen yet how to solve the secret scan.
+
+### PR-2026-12-02-17 — Review of PR #95: retry race and secret scan
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker 28.4.0; gitleaks 8.24.3 in Docker; GitHub CLI
+- **Context:** review of PR #95 by @MikeCelos; CI run 46937577580
+
+**Prompt (normalized):** "Minimal exception." (chosen between an exception in `.gitleaks.toml` and rewriting the commit; the agent had proposed to fix the review finding in the same push)
+
+**Effect:** The review found a defect of the agent's design (P-03): a retry that missed the ticket and then locked the type after the first purchase and a staff change answered `PRICE_CHANGED` or `TICKET_TYPE_NOT_ON_SALE` instead of the first ticket. `PurchaseRetryRaceTest` reproduced both answers first; the ticket is now looked for again after the lock. `./mvnw verify`: BUILD SUCCESS, 134 tests, 0 Checkstyle violations. `.gitleaks.toml` gains an exception on `generic-api-key` for commit `8459f38` and `PurchaseFlowTest.java` only; in a throw-away clone, the range of the pull request gives 1 finding without it and 0 with it, and random keys in the same file, in another file and a private key are still found. Committed locally; the student is asked before the push.
+
+**Human review and intervention:** @MikeCelos found the defect. The student chose the exception; @rodrigomanao should review it.
+
+### PR-2026-12-02-18 — Finish feature 006 locally
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker 28.4.0; GitHub CLI
+- **Context:** branches `006-implement-backend` and `006-staff-types`; PR #95
+
+**Prompt (normalized):** "Yes, push." Then: "No need to reply; let us finish the feature, and then let me test the site locally."
+
+**Effect:** Merged `main` into the branch of PR #95 and pushed it; no reply was posted. Merged the fixes into `006-staff-types` (which holds the pages too): 157 tests in `ticketing`, 144 in `web`, lint, typecheck and build pass; the 27 scenario checks passed again and the expired session works through the gateway. Updated `validation.md`. Left a throw-away local stack running for the student. T002, T026 and T027 stay open. Committed locally, not pushed.
+
+**Human review and intervention:** The student tests the site locally; result pending.
+
+### PR-2026-12-02-19 — Registration error at the local gateway
+
+- **Date used:** 2026-12-02 (first prompt); push prompt recorded in the same entry
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0; GitHub CLI
+- **Context:** local stack of 006; a screenshot of `localhost:8000/register` with "A server error occurred"
+
+**Prompt (normalized):** "I cannot create an account." Then, after the agent offered to fix the gateway: "No need; push what is necessary and tell me which branches I have open and with what."
+
+**Effect:** Found in the web log that Next.js refuses server actions at port 8000, because the gateway sends the host without the port; the agent had tested forms only at port 3000. A temporary gateway with `$http_host` accepted the request. `nginx.conf` was not changed. Recorded in `validation.md`. Pushed `006-staff-types`; no pull request opened.
+
+**Human review and intervention:** The student found the problem and decided not to change the gateway.
+
+### PR-2026-12-02-20 — Pull request of the 006 pages and secret scan
+
+- **Date used:** from 2026-12-02; recorded with the commit that adds this entry
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 in Docker (the version of CI); GitHub CLI
+- **Context:** PR #97; CI run 46950742989; `.gitleaks.toml`
+
+**Prompt (normalized):** "I merged #95. Open the pull request." Then: "Look at the pull request, it did not pass the secret scan." Then: "Allow the name." (chosen over rewriting the branch)
+
+**Effect:** Merged `main` and opened PR #97. Its scan reported three times the public event name, which the agent had quoted in `validation.md` and in this log when explaining the earlier false positive, without running the scan before the push. The exception for commit `8459f38` was replaced by one for that exact value in any file. In a throw-away clone of the branch: the ranges of #95 and #97 give no finding; a random key, and the name followed by other text, are still found. Committed locally; the student is asked before the push.
+
+**Human review and intervention:** The student chose the exception; @rodrigomanao should review it.
+
+### PR-2026-12-02-21 — Design of the ticket pages, purchase confirmation and quantity (006)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5, with the `impeccable`, `ui-ux-pro-max` and `design-taste-frontend` skills
+- **Context:** branch `006-staff-types` (PR #97 by @Gmoreira346); work on branch `006-tickets-design`, to be proposed to that branch; spec 006 (US1 "When they confirm the purchase", A-05 "one ticket per purchase")
+
+**Prompt (normalized):** "Improve the design of the new tickets part, both for passengers and in the staff area, and add animations, using the frontend skills I gave you." Follow-ups:
+- "It must ask the user whether they really want to buy, and the number of tickets."
+- The agent asked about the maximum quantity. The student chose 1 to 5, each ticket bought as its own purchase (A-05).
+- "I did not like the animations at all. Do something with the animations we have so far (`/design-taste-frontend`)."
+
+**Effect:**
+
+*Ticket design:*
+- Each type on sale and each owned ticket is drawn as a transit ticket. The body carries the name, conditions and rules; a perforated stub, cut by two notches (CSS masks on two pieces, so the notches follow the perforation at any height), is tinted by the type: amber for the single ticket, blue for the pass.
+- The rules sit in two aligned columns, so "24 hours from the first validation" no longer breaks the layout.
+- *My tickets:*
+  - the stub shows the status and the price paid;
+  - used and expired tickets step back, and a used one carries a punch hole;
+  - the empty state shows a dashed ticket outline with a short text and *Buy a ticket*.
+- *Staff ticket types:*
+  - each form has a header with the type's colour mark and name, and an *On sale* switch in the site's colours (it replaces the browser's pink checkbox); the mark turns grey while the switch is off;
+  - the price field shows a euro suffix.
+
+*Purchase confirmation:*
+- *Buy* opens a confirmation in the stub with the number of tickets (− / +, 1 to 5), the total, *Cancel* and *Pay <total>*. Focus moves to *Pay*; Escape or *Cancel* closes it and nothing is sent.
+- Each ticket is its own purchase with its own key, sent one after the other. The first that does not succeed stops the rest, and the page says how many were bought ("1 of 3 tickets were bought").
+- A purchase with an unknown result is still finished with *Finish this purchase*, without a new confirmation, because it is the same purchase.
+
+*Animations, redone after the student's feedback:*
+- The first version had a "dispensed" entrance for each ticket and a "Paid" stamp that overshot. Both were removed: under the `design-taste-frontend` motion rules, nothing enters on scroll and nothing bounces.
+- Motion now only answers actions:
+  - the confirmation opens with a 6 px drop in 200 ms;
+  - a changed quantity or total swaps in place in 180 ms;
+  - after a purchase *Buy* slides into a green "✓ Bought" for 1.8 s and back;
+  - *Save* shows a tick for 1.9 s after each save;
+  - the switch's knob stretches 4 px while pressed;
+  - the stepper buttons scale on press.
+- Transform and opacity only, one ease-out curve. With reduced motion the changes fade without moving.
+
+*Tests:* the purchase tests go through the confirmation, a requirement change asked by the student. New tests cover:
+- *Cancel* sends nothing;
+- quantity bounds 1 to 5 and the total;
+- three tickets as three purchases with three keys;
+- stopping at the first purchase whose answer is lost.
+
+Ran:
+- web tests (148), lint and typecheck;
+- `impeccable detect` on the changed files: 0 findings;
+- `make up`, then Playwright as a local test passenger (`design-check@example.test`, local data only):
+  - screenshots of the three pages at 1440 and 390;
+  - the confirmation, three tickets bought and the "Bought" state.
+
+Not run: the motion capture and the motion reviewer of `impeccable`.
+
+Through the local gateway (port 8000), Server Actions are refused ("x-forwarded-host does not match origin", the gateway problem already recorded for 006). Purchases were therefore checked through port 3000. Not changed here.
+
+**Human review and intervention:** The student chose the 1 to 5 limit and asked for the redesign of the motion. The student commits, pushes and opens the pull request into `006-staff-types`. The quantity rule extends A-05 and should be confirmed with @Gmoreira346, the owner of 006.
+
+Follow-up prompt (normalized): "I still did not like this ticket design. The animations are better but could be smoother. Look at the site's general animations and make a really top design. Use the GSAP skills I gave you."
+
+The agent studied the site's own language: the line cards and the planner's trip card (soft white surfaces with the large radius, short coloured marks, hairlines inside one surface), and the GSAP Flip of the line dialog (power3.inOut). It queried the `ui-ux-pro-max` GSAP presets: Flip with a shared `data-flip-id`, short list stagger, `matchMedia` for reduced motion. No preset matched drawing a path, so a plain `stroke-dashoffset` tween was used.
+
+**Effect:** the transit-ticket look (notches, perforation, tinted stub) was replaced by the site's own components.
+
+*`/tickets` is laid out like the planner (new `TicketShop.tsx`; `BuyTicket.tsx` removed):*
+- The types on sale are choices on the left: radio cards with the type's mark (amber for the single ticket, ink for the pass, never a line colour), name, price, conditions and rules.
+- A sticky purchase card on the right has three steps:
+  - *Your ticket*: tickets 1 to 5 and the total, then *Buy N tickets*;
+  - *Confirm your purchase*: the summary, *Back* and *Pay <total>*;
+  - *N tickets bought*: a link to *my tickets* and *Buy more*.
+- Purchase keys are kept per type, so changing type never reuses a sent key.
+
+*GSAP motion:*
+- the selection ring travels to the chosen ticket (Flip, 0.5 s, power3.inOut);
+- the purchase card follows the height of each step while its content settles (0.45 s);
+- a changed total rolls in (0.38 s, power3.out);
+- the tick of a confirmed purchase is drawn after its circle settles;
+- *My tickets* rows settle in once, 40 ms apart (`OwnedTickets.tsx`).
+- None of it runs with reduced motion or without `matchMedia`.
+
+*My tickets:* one row per ticket, like the planner's journeys: the type's mark and name, conditions, dates, and on the right the status chip and the price paid. The empty state is a card with the three marks and *Buy a ticket*.
+
+*Staff ticket types:* the type's mark replaces the dot.
+
+*Fixes made along the way:*
+- A draft line "Tickets cannot be returned" was removed before it shipped: it would have been an invented rule.
+- An accidental `git rm --cached` of `BuyTicket.tsx` was undone, so nothing is staged.
+- A dangling selector left by the CSS rebuild hid the staff switch's styles. It was found in the screenshots and fixed.
+
+*Tests:* the purchase tests were rewritten for the new flow, keeping every case:
+- keys, a lost answer and *Finish this purchase*, the reload, another account;
+- price changed, off sale, session ended;
+- quantity, confirmation and *Back*, the chosen type.
+
+Ran:
+- web tests (149), lint and typecheck;
+- `impeccable detect` on the changed files;
+- `make up` and Playwright screenshots: the shop at 1440 and 390, a frame in the middle of the ring's travel, the confirmation, three tickets bought, my tickets, and the staff page with a switch off.
+
+Choosing by click and by arrow keys was checked.
+
+Follow-up prompt (normalized), with a screenshot of the account page: "Here it should be different: the user's details on the left and the tickets on the right, instead of that small button. About buttons: the card beside the map at the start must say *See timetables* even if the user does not click any stop. Finally, change only the animation for choosing tickets, which I did not like at all; use a good one with GSAP."
+
+**Effect:**
+
+*Account page:*
+- The profile ("Your details") is on the left and a *My tickets* panel on the right.
+- The panel shows the three newest tickets (type mark, name, date bought, status, price paid) and the number of active ones, with *See all my tickets* and *Buy tickets*. It replaces the small button under the form.
+- The page reads the tickets after the account, so a failing ticket service never hides the profile.
+- In `tests/account.test.tsx` the ticket list is stubbed, so the core calls those tests inspect stay the only fetches.
+
+*Home map card:* with no stop selected it now offers *See timetables* (to `/timetables`).
+
+*Choosing a ticket:*
+- The travelling ring was removed.
+- With GSAP, the chosen card is flooded with its type's tint from its coloured mark (a clip-path circle, 0.7 s, power3.inOut) while the card left behind drains back into its own mark (0.35 s). The chosen card settles from 0.985, and the purchase card's ticket name swaps in place.
+- At rest and with reduced motion, CSS alone shows the tint, so nothing moves.
+
+New tests:
+- the account panel shows the three newest tickets and its links;
+- the map card offers the timetables before any stop is chosen.
+
+Ran:
+- web tests (151) and lint;
+- `make up`; the first attempt failed with a transient Docker "No such container" and passed on the second;
+- Playwright screenshots of the account page, the map card, and the selection at 120, 300 and 800 ms.
+
+Follow-up prompt (normalized, `/ui-ux-pro-max:design`), with a screenshot of the browser's date picker on the staff occupancy page: "Change this in the staff occupancy, and redesign the staff board with nice GSAP animations." The agent asked where the work should go (occupancy is 008, already on `main`). The student chose to keep it on the same branch as the ticket work, `006-tickets-design`.
+
+**Effect (feature 008, web only):**
+
+*Date field:*
+- The browser's date input was replaced by `app/ui/DatePicker.tsx`, in the site's style. A button shows the chosen day (and *Today*); it opens a month calendar with weeks from Monday, today ringed in amber and the chosen day in ink, and *Today* and *Yesterday* shortcuts.
+- Keyboard: arrows move by day or week, Page Up and Page Down by month, Home and End to the week's ends, Escape closes and returns focus.
+- GSAP: the calendar grows out of its button, and a new month slides in from its side.
+
+*Board (`OccupancyBoard.tsx`), laid out like the planner:*
+- A sticky card on the left holds the line, direction and day, and the boardings-only note. The lines are rows with their colour mark; the chosen one floods with its colour from the mark (GSAP clip-path, as the tickets).
+- On the right:
+  - the line and direction as the title, with a live "updated" dot;
+  - a *Day profile*: one bar per scheduled trip, its height the share of capacity, its colour the level, with the 50% and 85% bounds of TD-04 drawn, the number of trips with boardings, and the busiest trip;
+  - the trips list. On today's board, trips that have left step back and the next one is marked *Next*.
+- GSAP:
+  - a new line, direction or day grows the bars in a short cascade and settles the rows in;
+  - a count that changes on the 3-second refresh lights its row amber, then fades, and its bar grows to the new share.
+- None of it runs with reduced motion.
+
+*Fixes found in the screenshots:*
+- The route column was too narrow, so routes were cut; the columns were rebalanced.
+- The light-up first targeted the profile bar, which carries the same `data-trip` attribute. The selector was scoped to the rows.
+
+*New tests* (`tests/date-picker.test.tsx`):
+- the chosen day and *Today*;
+- the grid starting on Monday;
+- choosing a day;
+- keyboard moves and Escape;
+- the *Yesterday* shortcut.
+
+One query in the agent's own new test was too broad and was scoped to the calendar.
+
+Ran:
+- web tests (155) and lint;
+- `make up` and Playwright screenshots: the board at 1440 and 390, the calendar open, a frame during a line change;
+- live updates: test validations published by hand with `rabbitmqadmin` for one trip of 2026-12-02 (local data only), whose row was captured lit at 32 of 80.
+
+Follow-up prompt (normalized), with three screenshots: "I liked the occupancy board a lot. Changing direction on the left is smooth, but changing line is a bit laggy: make it better. By changing the staff panel I meant the staff area page: it can be better. And I still do not like the ticket choice much: maybe a slower, softer animation. Take your time; three things, done well, with the design skills."
+
+**Effect:**
+
+*1. Changing line on the occupancy board.*
+- Measured first: the frame times for 1.5 s after a line change and after a direction change, normal and with the CPU slowed 6x. Both dropped about the same frames, so the lag the student felt was the motion's design, not cost. Three causes were found:
+  - the line's flood started with `power3.inOut` after a 60 ms delay, so the click felt unanswered, while the direction pill starts at once;
+  - the board collapsed to "Loading trips…" and grew back;
+  - the line colour was set on the board's root, so a change restyled every row and blurred card (expensive in Safari).
+- Fixes:
+  - the chosen line now *blooms* from its mark: a feathered circle scaled by GSAP with transform and opacity only, `power3.out` from the first frame, 0.5 s;
+  - the previous board stays on screen, dimmed, until the new one arrives, and its entrance waits for the new data;
+  - the line colour is set only on the controls and the title.
+
+*2. Staff area page.*
+- Delivered tools come first, as large linked cards (*Tools*). Each has a live fact from its service: "2 types, 2 on sale" for ticket types, and today's boardings and trips for occupancy, or "No boardings yet today". A card lifts 2 px and its arrow steps 3 px on hover.
+- Tools still to come are listed quietly in one panel (*On the way*), with their requirements and feature.
+- The page reads the facts on the server, and a service that does not answer only hides its fact.
+- The test that renders the page now awaits it (the page became async).
+
+*3. Choosing a ticket.*
+- The same bloom, slower and softer: 1.05 s, `power2.out`, a feathered edge, starting faint.
+- The card left behind fades over 0.6 s without shrinking, its border colour eases over 0.6 s, the scale bump was removed, and the purchase card's ticket name crossfades.
+
+Ran:
+- web tests (155), typecheck and lint;
+- `make up`. Two attempts failed with Docker "No such container", most likely a command running at the same time; a `make down` and `make up` then succeeded.
+- The local database had been recreated at 22:26, so the earlier local test data is gone. None of the agent's commands removes volumes; only `make reset` does.
+- Playwright screenshots: the staff page at 1440 and 390 and on hover; the line change at 60, 200 and 500 ms (new line already blooming, new board shown); the ticket bloom at 80, 220, 420 and 700 ms.
+
+Follow-up prompt (normalized), with a screenshot of the home page while signed in: "When a person is signed in, remove the *Create account* and *Sign in* buttons and say something like hello and the user's name. In the nav bar remove *Sign out*: to sign out, go to the profile. And change *My account* to the user's name."
+
+**Effect (005 web pages and the shared header):**
+- `lib/session.ts` gains `signedInUser()`: the profile from the session and the name from `GET /api/v1/accounts/me` (open to any signed-in profile; the token carries no name). It asks once per request with React `cache` and returns no name when `core` does not answer.
+- The header shows one button to the user's area, labelled with the first name (accessible name "My account (full name)" or "Staff area (full name)"), and falls back to *My account* or *Staff area*. *Sign out* is no longer in the header.
+- The home hero, when signed in, replaces the two buttons with "Hello, <name>." and a quiet *Go to your account* or *Go to the staff area* link. Visitors still see both buttons.
+- *Sign out* moved to the user's own area:
+  - under the profile on `/account` ("Signed in as <email>");
+  - at the top of `/staff`, because staff have no profile page ("Signed in as staff (<name>)"). `/staff` also greets by name.
+- `SignOutButton` takes a class.
+- New `tests/signed-in.test.tsx` covers:
+  - the header naming the user without *Sign out*;
+  - the fallback when `core` fails;
+  - the greeting instead of the buttons, and the buttons for visitors;
+  - *Sign out* on the account page.
+
+Ran:
+- web tests (160), typecheck and lint;
+- `make up`. The local test passenger was registered again, because the student's `make reset` had removed the local data.
+- Playwright screenshots: the home page as passenger, staff and visitor, the account page, the staff page, and the home page at 390.
+
+Follow-up prompt (normalized), with a screenshot of the link: "Remove this, I do not want this button [*Go to your account*]." Effect: the signed-in home hero now shows only "Hello, <name>." (the header button already leads to the user's area). The link, its styles and its test assertion were removed. Ran: web tests (160), typecheck and lint.
+
+### PR-2026-12-02-22 — Specification of feature 004, disruptions
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-specify` workflow; GitHub CLI; gitleaks 8.24.3 in Docker
+- **Context:** steering files, constitution, `Structure.md`, `Team-Plan.md`, specs 003, 005, 006 and 008, code of `core` and `web` on `main` (`0cc4c05`); branch `004-disruptions`. Entries 15, 16 and 18 to 20 of this date are in PR #97, not yet on `main`
+
+**Prompt (normalized):** "I will do feature 004 (disruptions), which the team plan gives to @MikeCelos. Read the project, verify the state on GitHub, tell me what exists and what is missing to decide, and then run `/speckit-specify`. Work in Spec Kit steps and stop after each one. Do not invent rules: mark assumptions, presume the 008 envelope and keep it open for U4, and propose a minimum first (create and close, show to the passenger, the event). Do not push or edit on GitHub without being asked."
+
+**Effect:** Added `.ai/sdd/specs/004-disruptions/` (`spec.md`, `checklists/requirements.md`) and its row in the specs README. Three clarifications are open (period, editing, journey planner), with five open questions and eight assumptions. No code changed and no build or test run; gitleaks over the new directory (not over commits) gave no finding. Not committed, not pushed.
+
+**Human review and intervention:** The clarifications were answered in the next entry. Review pending.
+
+### PR-2026-12-02-23 — Clarifications of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the four questions of the previous entry (period, editing, journey planner, several disruptions), each with a recommended option A
+
+**Prompt (verbatim):** "Sim, todas A"
+
+**Effect:** Recorded C-01 to C-04 in `spec.md` and removed the markers; four acceptance scenarios added. While applying C-01 the agent added A-09 (period of a trip-scoped disruption), A-10 (delayed next departures) and O-06 (no editing deviates from the team plan), and corrected its own FR-008, which contradicted C-01 for a trip still running when the period ends. Checklist: 16 of 16, by the agent's reading. No code, build or test. Not committed, not pushed.
+
+**Human review and intervention:** The student chose option A in the four questions. The student approved going on to the plan (next entry).
+
+### PR-2026-12-02-24 — Plan of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-plan` workflow
+- **Context:** `spec.md` of 004; plan and contracts of 006; code of `core`, `ticketing` (outbox) and `web`; `infra/dev/compose.yaml`; branch `004-disruptions`
+
+**Prompt (verbatim):** "Sim, avança" (go on to `/speckit-plan`)
+
+**Effect:** Added `plan.md`, `research.md` (P-01 to P-12), `data-model.md`, `quickstart.md` and two contracts. New open questions O-07 and O-08 for 009. Findings: migrations of `core` also run on H2; `core` has no service-day calendar; checks made before claiming the request key would repeat the kind of race found in PR #95. No code, build or test. Not committed, not pushed.
+
+**Human review and intervention:** The student approved going on from the spec. The student approved going on to the tasks (next entry).
+
+### PR-2026-12-02-25 — Tasks of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-tasks` workflow
+- **Context:** spec, plan, research, data model and contracts of 004; tasks of 006 as the model
+
+**Prompt (verbatim):** "Sim, avança" (go on to `/speckit-tasks`)
+
+**Effect:** Added `tasks.md` with 37 tasks in six phases, tests before code, and interleaved concurrency cases in T011, T021 and T029. No code, build or test. Not committed, not pushed.
+
+**Human review and intervention:** The student approved going on from the plan. The student approved going on to the analysis (next entry).
+
+### PR-2026-12-02-26 — Analysis of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-analyze` workflow
+- **Context:** spec, plan, tasks, research, data model and contracts of 004; constitution; `Team-Plan.md`
+
+**Prompt (verbatim):** "Sim, avança" (go on to `/speckit-analyze`)
+
+**Effect:** Read-only analysis by the agent of its own documents: 0 critical, 3 high, 9 medium and 4 low findings, reported to the student; no document of the feature changed, only this entry. No code, build or test. Not committed, not pushed.
+
+**Human review and intervention:** The student chose to fix all of them (next entry).
+
+### PR-2026-12-02-27 — Fixes after the analysis of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the 16 findings of the previous entry with the fix proposed for each
+
+**Prompt (verbatim):** "Sim, corrige todos"
+
+**Effect:** Fixed the 16 findings in spec, plan, research, data model, event contract and tasks: A-11 to A-15 added as assumptions, the deviation from the team process and its risk in `plan.md`, and T038 so that the request claim has a failing test first (38 tasks). No code, build or test. Not committed, not pushed.
+
+**Human review and intervention:** The student accepted A-11 to A-14 with the proposals and chose to start the code before the team reviews. Team review pending.
+
+### PR-2026-12-02-28 — Phases 1 and 2 of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** answer to the question whether to start `/speckit-implement` with phases 1 and 2
+
+**Prompt (verbatim):** "Sim, começa"
+
+**Effect:** T001 and T003 to T008, each test before its code: migration V8, error codes and field errors in `core`, service-day calendar (same dates checked in the web), Lisbon time and the trips of a date; `validation.md` created. Run: core `./mvnw verify` (211 tests, after one run with two failures explained in `validation.md`), web lint, typecheck, 111 tests and build. Not run: the gateway, `make verify`, CI. T002 (team review) open. Not committed, not pushed.
+
+**Human review and intervention:** The student read the report and said to go on to phase 3. Team review pending.
+
+### PR-2026-12-02-29 — Phase 3 of feature 004 (US1)
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0
+- **Context:** answer to the question whether to go on to phase 3, create and close disruptions
+
+**Prompt (verbatim):** "Sim, avança"
+
+**Effect:** T009 to T018 and T038, each test before its code: creation with request key and outbox, closure, list, staff endpoints and staff page. Run: core `./mvnw verify` (351 tests, after one run with environment failures explained in `validation.md`), web lint, typecheck, 155 tests and build, gitleaks, and the forms through the gateway on port 80, which showed a lost answer breaking the page (fixed). Not run: `make verify`, CI, the virtual machines. Not committed, not pushed.
+
+**Human review and intervention:** The student read the report and said to go on to phase 4. Team review pending.
+
+### PR-2026-12-02-30 — Phase 4 of feature 004 (US2)
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0
+- **Context:** answer to the question whether to go on to phase 4; interrupted by a question about testing PR #98
+
+**Prompts (verbatim):** "Sim, avança"; "Antes de avançar, queria testar o PR do rodrigomanao. Como posso fazer, dar commit do atual e mudar para o branch dele?"; "Avançe com a feature que estávamos a fazer, enquanto isso, vou dar clone do repositorio novamente, mas noutro sitio, e testo por ai, se nao houver problema..."
+
+**Effect:** Explained how to test PR #98 in a separate folder; nothing was run for it. T019 to T027, each test before its code: effects of disruptions in `core`, one public operation, and marks in the line timetable, stops of the line, next departures and planner. Run: core `./mvnw verify` (399 tests, after one run with an environment failure explained in `validation.md`), web lint, typecheck, 202 tests and build, gitleaks, and the pages through the gateway, with the disruption tables failing and locked and the broker stopped. Not run: `make verify`, CI, the virtual machines. Not committed, not pushed.
+
+**Human review and intervention:** The student read the report and, before phase 5, asked for the commit and push. Team review pending.
+
+### PR-2026-12-02-31 — Commit and push of phases 1 to 4 of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 in Docker
+- **Context:** answer to the question whether to go on to phase 5
+
+**Prompt (verbatim):** "Antes disso de commit e faça push do que temos ate agr. Depois verifique se há algum conflito com o PR do rodrigomanao"
+
+**Effect:** Work of feature 004 up to phase 4 committed on `004-disruptions` with the authorship of the student, for push after the secret scan of the commits. Conflicts with PR #98 checked after the push with a trial merge, without changing any branch. No pull request opened.
+
+**Human review and intervention:** The student read the result and asked for phase 5. Review pending.
+
+### PR-2026-12-02-32 — Phase 5 of feature 004 (US3)
+
+- **Date used:** 2026-12-02, finished on 2026-12-03
+- **Text status:** verbatim; the prompts were in Portuguese, except the second
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0
+- **Context:** after the commit, the push and the check of conflicts with PR #98
+
+**Prompts (verbatim):** "Avance para a fazer 5"; "Continue"
+
+**Effect:** T028 to T031, each test before its code: RabbitMQ in `core`, publisher of the outbox, and the connection variables in `infra/dev/compose.yaml` (review by @rodrigomanao pending). Run: core `./mvnw verify` (416 tests, after one run with an environment failure explained in `validation.md`), one deliberate fault to check a test, gitleaks, and a local stack with the broker up, stopped and back, with the form through the gateway. Not run: `make verify`, CI, the virtual machines. Not committed, not pushed.
+
+**Human review and intervention:** The student read the report and asked for the commit and push before phase 6. Team review pending.
+
+### PR-2026-12-03-01 — Commit and push of phase 5 of feature 004
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 in Docker
+- **Context:** answer to the question whether to go on to phase 6
+
+**Prompt (verbatim):** "Commit e push antes"
+
+**Effect:** Phase 5 committed on `004-disruptions` with the authorship of the student, for push after the secret scan of the commits. No pull request opened.
+
+**Human review and intervention:** The student asked to go on to phase 6. Team review pending.
+
+
+### PR-2026-12-03-02 — Phase 6 of feature 004 (integration and validation)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 and Docker 28.4.0
+- **Context:** answer to the question whether to go on to phase 6, announced as including the merge of `main` into the branch
+
+**Prompt (verbatim):** "Sim, avança"
+
+**Effect:** T032 to T034; T035 except its last repetition. `main` merged locally (`4eef9a9`, not pushed), conflict in this log solved keeping both sides. Run: verify of the three services (416, 157 and 2 tests), web (269 tests), gitleaks, workflow guard, quickstart scenarios 1 to 11, with scenario 10 differing because of `proxy.ts` of 005 (not changed). Not run: `make verify` (no `make`), CI, the virtual machines. T036 and T037 not done.
+
+**Human review and intervention:** The student read the report and asked for the correction of scenario 10. Team review pending.
+
+### PR-2026-12-03-03 — Correction of scenario 10, commit and push (004)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 and Docker 28.4.0
+- **Context:** scenario 10 differed because of `proxy.ts` (005)
+
+**Prompt (verbatim):** "Corriga o cenário 10 aqui e agora. Depois de commit e push"
+
+**Effect:** `proxy.ts` lets the request of a form reach its action when the session is not readable, test first. Run: web lint, typecheck and 274 tests, and five cases through the gateway. Phase 6, with the merge of `main`, committed on `004-disruptions` with the authorship of the student, for push after the secret scan. No pull request opened.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-04 — Review and test of PR #98 (006)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0
+- **Context:** PR #98 by @rodrigomanao (`0a0dcd2`), in a separate worktree and a throwaway local stack
+
+**Prompts (verbatim):** "Vamos fazer review e teste do 98 primeiro, como faço?"; "Corra os comandos para iniciar"; "Sim, revê o código"; "Tive a testar, e não encontrei os problemas que referiu. Sim, mantemos de 1 a 5."
+
+**Effect:** Findings reported to the student only; nothing published and no file of the PR changed. Run: lint, types, 160 tests and build of the PR, 8 temporary tests, and the purchase findings repeated in the browser through the gateway with the requests delayed by 1.5 s or less. Not run: real failures of services, screen reader, CI.
+
+**Human review and intervention:** The student tested by hand at normal speed and did not see the problems. As owner of 006, decided to keep 1 to 5 tickets per confirmation, each its own purchase (A-05); not yet written in spec 006.
+
+### PR-2026-12-03-05 — Merge of main with PR #98 and pull request of feature 004
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 and Docker 28.4.0; GitHub CLI
+- **Context:** PR #98 merged into `main` (`abbe261`)
+
+**Prompts (verbatim):** "Vou aceitar assim, vou esperar que entre no main e depois vou lhe pedir para resolver os conflitos e fazer o meu PR. Por enquanto nao precisa de fazer nada"; "O pr 98 ja entrou, resolva os conflitos e abra o PR"
+
+**Effect:** Merged `main`, solved the conflicts (entries of 004 of 2026-12-02 renumbered by one), adapted one test to the asynchronous staff page. Run: web (290 tests), core (416), gateway scenarios, gitleaks and the workflow guard; details in `validation.md`. Pushed and proposed as a pull request.
+
+**Human review and intervention:** The student accepted PR #98 as it was. Team review pending.
+
+### PR-2026-12-03-06 — Frontend of feature 004 (disruptions), on PR #99
+
+- **Date used:** 2026-12-03
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** branch `004-disruptions` of @Gmoreira346; @rodrigomanao was authorised to change its frontend
+
+**Prompt (normalized):** "Fix this and make it beautiful: GSAP animations, and the choice of day and time like on occupancy, with a nice card. On the home page, before a stop is clicked, the card shows the disruptions and, where it applies, something on the map when a station or a stretch is out of service."
+
+**Effect (web only):**
+- New public route `/api/network/notices`: today's disruptions joined with today's timetables (the lines they touch, the stops, cancelled and delayed trips), and the stops closed now.
+- Home: the map card shows today's notices (or "Good service") before a stop is chosen. On the map, closed stops are struck through and stretches between consecutive closed stops are drawn as a dashed red track (GSAP). A chosen stop that is closed says until when.
+- Staff form: type tiles with icons, lines as rows that bloom from their mark, the period as one card with the site's calendar and 24-hour time fields plus quick durations, a delay stepper, affected stops as chips, and a notice counter. The form follows each change of type with GSAP. Recorded disruptions are cards; a new one arrives lit.
+- Shared pieces: `DatePicker` (unique ids, configurable shortcuts), `TimeField`, the `useBloom` hook.
+- The form tests were adapted to the new controls; what they check is unchanged.
+
+Fixes found by looking at the result:
+- The trip effects add up every disruption, so a delay was first shown with the stop closed by another disruption. Each notice now takes its stops from its own stop effects (a diversion of trips uses its trips' stops, without stops other disruptions close), and a stop closed for every line names no line.
+- Disruptions of the day that had already ended were listed; only those not ended are shown, ordered by severity (closed stops, cancellations, diversions, then delays).
+- The delay box stretched across the form; it now takes its content's width.
+
+New tests (`tests/service-notices.test.tsx`):
+- the notices route (lines from trips, own stops, closures first, ended ones left out, 503 without `core`);
+- closed stretches only for two or more consecutive closed stops of the same line;
+- the card's good-service, unavailable and list states;
+- the 24-hour time field.
+
+Ran:
+- web lint, typecheck, tests (298) and build;
+- `make up` with local test disruptions created through `core` (a closed stop, a three-stop diversion on line 1, a delay on line 2; local data only);
+- Playwright screenshots at 1440 and 390: the home card with notices, the struck-through stops and dashed stretch on the map, the closed stop's card, the staff form (diversion with stop chips, calendar open in the period card) and the recorded list.
+
+Follow-up prompt (normalized), with a screenshot: "When I click a stop I cannot scroll when the information is too long to reach the *See timetables* button." Effect: the chosen stop's content fills the map card's fixed height.
+- The departures scroll inside the card, with no scrollbar and a soft fade at the bottom, and *See all timetables* always stays visible below them.
+- The rows keep their content's height (`grid-auto-rows: max-content`). The first attempt squeezed them on top of each other; the screenshot showed it, and this fixed it.
+- The service notices inside a departure are smaller.
+
+Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão with the local test disruptions: the list scrolls to its last departure and the link stays visible.
 
 ### PR-2026-12-02-02 — Staff maintenance of network and timetables (feature 003, US3)
 

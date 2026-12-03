@@ -1,3 +1,5 @@
+import { tripMarks, type Effects } from "../lib/disruption-effects";
+import { Cancelled, ExpectedTime, NotServed, Notices, ServiceChangesUnknown } from "./ui/DisruptionMarks";
 import type { CoreResult, NetworkLine, ServiceDayType, TimetableData } from "../lib/core-api";
 
 type Props = {
@@ -5,6 +7,8 @@ type Props = {
   directionId?: string;
   serviceDayType?: string;
   result: CoreResult<TimetableData> | null;
+  /** What disruptions change today; `null` when unknown, absent when the timetable is not today's. */
+  effects?: Effects | null;
 };
 
 const SERVICE_DAYS: { value: ServiceDayType; label: string }[] = [
@@ -13,7 +17,7 @@ const SERVICE_DAYS: { value: ServiceDayType; label: string }[] = [
   { value: "SUNDAY_OR_HOLIDAY", label: "Sunday or holiday" },
 ];
 
-export function LineTimetableView({ line, directionId, serviceDayType, result }: Props) {
+export function LineTimetableView({ line, directionId, serviceDayType, result, effects }: Props) {
   const selectedServiceDay = SERVICE_DAYS.some((item) => item.value === serviceDayType) ? serviceDayType : "";
 
   return (
@@ -60,6 +64,7 @@ export function LineTimetableView({ line, directionId, serviceDayType, result }:
       )}
       {result?.kind === "success" && result.data.trips.length > 0 && (
         <div aria-live="polite">
+          {effects === null && <ServiceChangesUnknown />}
           {result.data.source && (
             <p>
               Source:{" "}
@@ -73,19 +78,26 @@ export function LineTimetableView({ line, directionId, serviceDayType, result }:
             </p>
           )}
           <ol aria-label="Scheduled trips">
-            {result.data.trips.map((trip) => (
-              <li key={trip.tripId}>
-                <h2>Trip {trip.tripId}</h2>
-                <ol>
-                  {trip.stops.map((stop) => (
-                    <li key={stop.stopId}>
-                      {stop.name}: {stop.scheduledTime}
-                      {stop.dayOffset > 0 && ` (+${stop.dayOffset} day${stop.dayOffset === 1 ? "" : "s"})`}
-                    </li>
-                  ))}
-                </ol>
-              </li>
-            ))}
+            {result.data.trips.map((trip) => {
+              const marks = tripMarks(effects, trip.tripId);
+              return (
+                <li key={trip.tripId}>
+                  <h2>Trip {trip.tripId}</h2>
+                  <Cancelled marks={marks} />
+                  <Notices notices={marks?.notices} />
+                  <ol>
+                    {trip.stops.map((stop) => (
+                      <li key={stop.stopId}>
+                        {stop.name}: {stop.scheduledTime}
+                        {stop.dayOffset > 0 && ` (+${stop.dayOffset} day${stop.dayOffset === 1 ? "" : "s"})`}
+                        <ExpectedTime marks={marks} stopId={stop.stopId} time={stop.scheduledTime} dayOffset={stop.dayOffset} />{" "}
+                        <NotServed marks={marks} stopId={stop.stopId} />
+                      </li>
+                    ))}
+                  </ol>
+                </li>
+              );
+            })}
           </ol>
         </div>
       )}
