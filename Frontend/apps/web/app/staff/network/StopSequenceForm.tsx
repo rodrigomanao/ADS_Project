@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { checkTrip, normaliseTime } from "../../../lib/staff-maintenance";
+import type { LineStop } from "../../../lib/core-api";
 import type { MaintainedLine } from "../maintenance-data";
 import {
   previewStopSequence,
@@ -14,12 +15,18 @@ import {
   type TypedStopTime,
 } from "./actions";
 
-type Props = { lines: MaintainedLine[] };
+/**
+ * `trial`: changes are applied on this page only and never saved (2026-12-03, @hramos08, "for now"). The review
+ * still asks `core` what a change does, which writes nothing.
+ */
+type Props = { lines: MaintainedLine[]; trial?: boolean };
 
 /** A row of the editor: an existing stop, or a new stop to create when saving. */
 type Row = { key: string; stopId?: string; name: string; savedName?: string };
 
 const NEW = "__new__";
+/** Identifier prefix of a stop created on the page in trial mode; `core` has never seen it. */
+const TRIAL_NEW = "trial-new-";
 
 const DAY_LABELS: Record<string, string> = { WEEKDAY: "Weekdays", SATURDAY: "Saturdays", SUNDAY_OR_HOLIDAY: "Sundays and holidays" };
 
@@ -36,9 +43,19 @@ function checkedTrip(trip: TripNeedingTimes, typed: string[] | undefined) {
  * lines and directions it changes and the trips that need new times, which staff type here. Saving after the
  * confirmation replaces the sequences in `core`; the map and line pages show them at once (D-3, D-4).
  */
-export function StopSequenceForm({ lines }: Props) {
+export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
   const router = useRouter();
+  // Keys for rows and trial stops added on this page.
+  const counter = useRef(0);
+  const nextId = () => (counter.current += 1);
   const [state, formAction, pending] = useActionState(saveStopSequence, { kind: "idle" } as StopSequenceState);
+  // Trial mode: the sequences changed on this page, by "line|direction", and the last change applied.
+  const [trialStops, setTrialStops] = useState<Record<string, LineStop[]>>({});
+  const [trialApplied, setTrialApplied] = useState<{ key: string; others: { lineId: string; directionId: string }[] } | null>(null);
+  const lines = savedLines.map((item) => ({
+    ...item,
+    directions: item.directions.map((entry) => ({ ...entry, stops: trialStops[`${item.lineId}|${entry.directionId}`] ?? entry.stops })),
+  }));
   const [lineId, setLineId] = useState(lines[0].lineId);
   const line = lines.find((item) => item.lineId === lineId) ?? lines[0];
   const [directionId, setDirectionId] = useState(line.directions[0].directionId);
@@ -68,7 +85,7 @@ export function StopSequenceForm({ lines }: Props) {
   const add = () => {
     const name = choice === NEW ? newName.trim() : (knownStops.get(choice) ?? choice);
     if (!name) return;
-    const row: Row = choice === NEW ? { key: `new-${Date.now()}`, name } : { key: `${choice}-${Date.now()}`, stopId: choice, name, savedName: name };
+    const row: Row = choice === NEW ? { key: `new-${nextId()}`, name } : { key: `${choice}-${nextId()}`, stopId: choice, name, savedName: name };
     const at = Number(position);
     const index = Number.isInteger(at) && at >= 1 && at <= rows.length ? at - 1 : rows.length;
     const next = [...rows];
@@ -83,14 +100,14 @@ export function StopSequenceForm({ lines }: Props) {
 
   // Leaving the page with changes that were not saved asks first.
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && Object.keys(trialStops).length === 0) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [dirty, trialStops]);
 
   const entries: StopEntry[] = rows.map((row) => {
-    if (!row.stopId) return { name: row.name.trim() };
+    if (!row.stopId || row.stopId.startsWith(TRIAL_NEW)) return { name: row.name.trim() };
     const name = row.name.trim();
     return name && name !== row.savedName ? { stopId: row.stopId, name } : { stopId: row.stopId };
   });
@@ -111,6 +128,35 @@ export function StopSequenceForm({ lines }: Props) {
     } finally {
       setReviewing(false);
     }
+  };
+
+  const applyOnPage = () => {
+    if (current?.kind !== "preview") return;
+    const next = { ...trialStops };
+    for (const change of current.changes) {
+      // A new stop takes the identifier the page already gave it when another direction lists it too.
+      next[`${change.lineId}|${change.directionId}`] = change.after.map((stop) => {
+        if (stop.stopId) return { stopId: stop.stopId, name: stop.name };
+        const known = rows.find((row) => row.stopId?.startsWith(TRIAL_NEW) && row.name.trim() === stop.name);
+        return { stopId: known?.stopId ?? `${TRIAL_NEW}${nextId()}`, name: stop.name };
+      });
+    }
+    // A rename with no change of order still shows on the page.
+    if (!current.changes.some((change) => change.lineId === line.lineId && change.directionId === direction.directionId)) {
+      next[selection] = rows.map((row) => ({ stopId: row.stopId ?? `${TRIAL_NEW}${nextId()}`, name: row.name.trim() }));
+    }
+    setTrialStops(next);
+    setTrialApplied({
+      key: selection,
+      others: current.changes.filter((change) => `${change.lineId}|${change.directionId}` !== selection),
+    });
+    setReview(null);
+  };
+  const discardTrial = () => {
+    setTrialStops({});
+    setTrialApplied(null);
+    setReview(null);
+    setEdited(null);
   };
 
   // Other directions may have changed with this one: reload the page data after a save (D-5).
@@ -137,8 +183,32 @@ export function StopSequenceForm({ lines }: Props) {
   );
   const savedOthers = savedHere ? state.changedDirections : [];
 
+  const before = (change: { lineId: string; directionId: string; before: { name: string }[] }) =>
+    trialStops[`${change.lineId}|${change.directionId}`] ?? change.before;
+
   return (
-    <form className="glass glass--card form maintenance" action={formAction}>
+    <form
+      className="glass glass--card form maintenance"
+      action={trial ? undefined : formAction}
+      onSubmit={trial ? (event) => event.preventDefault() : undefined}
+    >
+      {trial && (
+        <p className="notice notice--info">
+          <strong>Trial mode:</strong> changes are applied on this page only and are not saved. Passengers, the map and
+          the line pages keep the saved network, and reloading this page brings it back.{" "}
+          {Object.keys(trialStops).length > 0 && (
+            <button type="button" className="btn btn--ghost" onClick={discardTrial}>
+              Discard trial changes
+            </button>
+          )}
+        </p>
+      )}
+      {trial && trialApplied?.key === selection && !dirty && (
+        <p role="status" className="notice notice--success">
+          Change applied only on this page; nothing was saved.
+          {trialApplied.others.length > 0 && <> Also changed here: {trialApplied.others.map((item) => label(item.lineId, item.directionId)).join("; ")}.</>}
+        </p>
+      )}
       {state.kind === "refused" && (
         <p role="alert" className="notice notice--error">
           {state.message}
@@ -184,7 +254,7 @@ export function StopSequenceForm({ lines }: Props) {
                 aria-label={`Name of stop ${index + 1}`}
                 onChange={(event) => rename(index, event.target.value)}
               />
-              {!row.stopId && <span className="badge">New</span>}
+              {(!row.stopId || row.stopId.startsWith(TRIAL_NEW)) && <span className="badge">New</span>}
             </span>
             <span className="maintenance__actions">
               <button type="button" className="btn btn--ghost" onClick={() => move(index, -1)} disabled={index === 0} aria-label={`Move ${row.name} up`}>
@@ -238,8 +308,14 @@ export function StopSequenceForm({ lines }: Props) {
       </p>
       {dirty && (
         <p role="status" className="notice notice--info">
-          You have changes that are not saved yet. Press &quot;Review changes&quot; to see what they change, then confirm;
-          passengers and the map see them only after saving.
+          {trial ? (
+            <>You have changes that are not applied yet. Press &quot;Review changes&quot; to see what they change, then apply them on this page.</>
+          ) : (
+            <>
+              You have changes that are not saved yet. Press &quot;Review changes&quot; to see what they change, then confirm;
+              passengers and the map see them only after saving.
+            </>
+          )}
         </p>
       )}
       {current?.kind === "refused" && (
@@ -259,7 +335,7 @@ export function StopSequenceForm({ lines }: Props) {
                 <strong>{label(change.lineId, change.directionId)}</strong>
                 {change.propagated && <span className="badge">Also changes: it shares these stops</span>}
               </p>
-              <p className="field__hint">Before: {change.before.map((stop) => stop.name).join(" · ")}</p>
+              <p className="field__hint">Before: {before(change).map((stop) => stop.name).join(" · ")}</p>
               <p className="field__hint">After: {change.after.map((stop) => stop.name).join(" · ")}</p>
             </div>
           ))}
@@ -320,10 +396,16 @@ export function StopSequenceForm({ lines }: Props) {
             <button type="button" className="btn btn--ghost" onClick={() => setReview(null)}>
               Back to editing
             </button>
-            <button type="submit" className="btn btn--primary" disabled={pending || !timesReady} aria-busy={pending}>
-              {pending && <span className="btn__spinner" aria-hidden="true" />}
-              Confirm and save
-            </button>
+            {trial ? (
+              <button type="button" className="btn btn--primary" onClick={applyOnPage}>
+                Apply on this page
+              </button>
+            ) : (
+              <button type="submit" className="btn btn--primary" disabled={pending || !timesReady} aria-busy={pending}>
+                {pending && <span className="btn__spinner" aria-hidden="true" />}
+                Confirm and save
+              </button>
+            )}
           </div>
         </section>
       )}

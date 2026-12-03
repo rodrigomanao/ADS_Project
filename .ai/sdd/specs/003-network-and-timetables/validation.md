@@ -138,3 +138,18 @@ Not run:
 - the staff pages by hand in the browser. Reading the local staff credentials was refused for the agent, so the staff journeys were run only by Playwright, as above;
 - the comparison with the official PDFs (quickstart check 5); the seed provenance is recorded in T009/T017;
 - `ScheduleChanged` (T023, waits for U4).
+
+### Trial mode for stop changes (2026-12-03, @hramos08)
+
+Request: "for now, when I change something in the lines, do not save it to the database; to experiment, just update the page."
+
+Change:
+- `/staff/network` runs in trial mode (`TRIAL_ONLY` in `app/staff/network/page.tsx`; set it to `false` to save again).
+- "Review changes" still asks `core` for the read-only preview. "Apply on this page" replaces "Confirm and save" and applies the change, with the directions it propagates to, in the page's state only. New stops stay on the page and are sent as new in later reviews. "Discard trial changes" or a reload brings back the saved network.
+- Passengers, the map and the line pages keep showing the saved network. Timetables are unchanged (still saved).
+
+Ran: web lint, typecheck, `npm test` (333 tests, 2 new for trial mode) and `npm run build`: all pass.
+
+Not run: the page by hand, and `npm run e2e`. While trial mode is on, `e2e/staff-maintenance.spec.ts` will fail, because it expects stop changes to be saved.
+
+Known limit: the preview compares with the saved network, so after several trial changes on directions that share stops, the propagated order comes from the saved sequences, not from the earlier trial changes.

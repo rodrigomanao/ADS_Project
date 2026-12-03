@@ -2018,6 +2018,23 @@ On the local database only, the agent deleted the `flyway_schema_history` row of
 - The agent was refused reading the local staff credentials, so the staff pages were not checked by hand (only by Playwright).
 - No pull request, at the student's request. The commits are local on `feat/003-staff-maintenance`.
 
+### PR-2026-12-03-08 — Trial mode for staff stop changes (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** prompts translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the staff stop editor (`app/staff/network`) after PR-2026-12-03-07
+
+**Prompts:** "Do not make a pull request." Then: "For now, when I change something in the lines, do not save it to the database; to experiment, just update the page."
+
+**Effect:**
+- No pull request and no push. The commits are local.
+- `/staff/network` is in trial mode. The read-only review still runs, and "Apply on this page" changes only the page, including the propagated directions. There is a discard button, and nothing is written to `core`.
+- 2 tests were written first, failed, and now pass. Web lint, typecheck, 333 tests and the build pass.
+- Details and limits are in `validation.md`.
+
+**Human review and intervention:** @hramos08 decides when to switch trial mode off (`TRIAL_ONLY`). The staff e2e fails while it is on.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

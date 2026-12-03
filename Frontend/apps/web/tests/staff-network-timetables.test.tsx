@@ -508,3 +508,62 @@ describe("stop-sequence preview (D-5)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("The stop sequence names a stop that does not exist.");
   });
 });
+
+// Trial mode (2026-12-03, @hramos08: "for now, changes to the lines are not saved; only the page updates").
+describe("stop editor in trial mode", () => {
+  const names = () => within(screen.getByRole("list", { name: "Stops in travel order" })).getAllByRole("textbox").map((input) => (input as HTMLInputElement).value);
+
+  it("applies the reviewed change on the page only, including the directions it propagates to, and never saves", async () => {
+    fetchMock.mockResolvedValue(json(200, PREVIEW));
+    render(<StopSequenceForm lines={TWO_LINES} trial />);
+    expect(screen.getByText(/trial mode/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Move Charlie up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+    const review = await screen.findByRole("region", { name: "Changes before saving" });
+    expect(within(review).queryByRole("button", { name: "Confirm and save" })).toBeNull();
+    fireEvent.click(within(review).getByRole("button", { name: "Apply on this page" }));
+
+    expect(names()).toEqual(["Alpha", "Charlie", "Bravo"]);
+    expect(screen.getByRole("status")).toHaveTextContent(/only on this page/i);
+    expect(screen.getByRole("status")).toHaveTextContent("Line 2 · Charlie → Delta");
+    fireEvent.change(screen.getByLabelText("Line"), { target: { value: "line-2" } });
+    fireEvent.change(screen.getByLabelText("Direction"), { target: { value: "return" } });
+    expect(names()).toEqual(["Bravo", "Charlie", "Delta"]);
+
+    // Only the read-only preview reached core; nothing was written.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/stops\/preview$/);
+  });
+
+  it("keeps a new stop on the page and sends it as new in the next review; discarding restores the saved network", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(200, {
+        changes: [{ lineId: "line-1", directionId: "outbound", propagated: false, before: STOPS, after: [STOPS[0], { stopId: null, name: "Echo" }, STOPS[1], STOPS[2]] }],
+        tripsNeedingTimes: [],
+      }),
+    );
+    render(<StopSequenceForm lines={LINES} trial />);
+    fireEvent.change(screen.getByLabelText("Name of the new stop"), { target: { value: "Echo" } });
+    fireEvent.change(screen.getByLabelText("Position (empty: at the end)"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Apply on this page" }));
+    expect(names()).toEqual(["Alpha", "Echo", "Bravo", "Charlie"]);
+
+    fetchMock.mockResolvedValueOnce(json(200, { changes: [], tripsNeedingTimes: [] }));
+    fireEvent.click(screen.getByRole("button", { name: "Move Charlie up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+    await screen.findByRole("region", { name: "Changes before saving" });
+    expect(JSON.parse(String((fetchMock.mock.calls[1] as [string, RequestInit])[1].body)).stops).toEqual([
+      { stopId: "stop-a" },
+      { name: "Echo" },
+      { stopId: "stop-c" },
+      { stopId: "stop-b" },
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard trial changes" }));
+    expect(names()).toEqual(["Alpha", "Bravo", "Charlie"]);
+  });
+});
