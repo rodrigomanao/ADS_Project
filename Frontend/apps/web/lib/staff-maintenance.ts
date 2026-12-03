@@ -61,11 +61,50 @@ export function checkTrip(times: string[], stopNames: string[], startsNextDay = 
   });
 }
 
-/** Every cell of the grid checked; `valid` when no cell has an error. */
+/**
+ * Every cell of the grid checked; `valid` when no cell has an error. The trips also go in the order they leave
+ * (2026-12-03, @hramos08): a trip that leaves its first stop before the trip on its left leaves its own first stop
+ * is an error in its first cell, as `core` lists the trips by that time.
+ */
 export function checkGrid(grid: GridTrip[], stops: LineStop[]): { valid: boolean; trips: CellCheck[][] } {
   const names = stops.map((stop) => stop.name);
   const trips = grid.map((trip) => checkTrip(trip.times, names, trip.startsNextDay));
+  let before: { at: number; row: number; time: string } | null = null;
+  trips.forEach((cells, row) => {
+    const column = grid[row].times.findIndex((time) => time.trim());
+    if (column < 0 || cells[column].error) return;
+    const time = normaliseTime(grid[row].times[column])!;
+    const at = (cells[column].dayOffset ?? 0) * DAY + minutes(time);
+    if (before && at < before.at) {
+      cells[column] = { ...cells[column], error: `Leaves before trip ${before.row + 1} (${before.time})` };
+      return;
+    }
+    before = { at, row, time };
+  });
   return { valid: trips.every((cells) => cells.every((cell) => !cell.error)), trips };
+}
+
+/**
+ * The trip after staff changed the time of one stop from `before` to the time now in `column` (2026-12-03,
+ * @hramos08): every later stop of the trip moves by the same minutes, later or earlier. Unchanged when either time
+ * is not a time; a change of more than 12 hours is read across midnight.
+ */
+export function retimeFollowing(trip: GridTrip, column: number, before: string): GridTrip {
+  const from = normaliseTime(before);
+  const to = normaliseTime(trip.times[column] ?? "");
+  if (!from || !to || from === to) return trip;
+  let delta = minutes(to) - minutes(from);
+  if (delta > HALF_DAY) delta -= DAY;
+  if (delta < -HALF_DAY) delta += DAY;
+  const old = minutesOfTrip({ ...trip, times: trip.times.map((time, at) => (at === column ? from : time)) });
+  if (old[column] === null) return trip;
+  const base = old[column]! + delta;
+  const times = trip.times.map((time, at) => (at > column && old[at] !== null ? clock(old[at]! + delta) : time));
+  // A first stop moved before midnight, or past it, changes the day the trip starts on.
+  const first = trip.times.findIndex((time) => time.trim());
+  if (first === column && trip.startsNextDay && base < DAY) return { ...trip, times, startsNextDay: false };
+  if (first === column && !trip.startsNextDay && base >= DAY) return { ...trip, times, startsNextDay: true };
+  return { ...trip, times };
 }
 
 /** Turns the grid into trips for `core`; the first error found is returned as a message. */

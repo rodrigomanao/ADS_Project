@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import type { ServiceDayType, TimetableData } from "../../../lib/core-api";
-import { checkGrid, compareTimetables, copyTrips, gridFromTimetable, nextTrip, shiftTrips, tripAt, tripsFromGrid, type GridTrip } from "../../../lib/staff-maintenance";
+import { checkGrid, compareTimetables, copyTrips, gridFromTimetable, nextTrip, retimeFollowing, shiftTrips, tripAt, tripsFromGrid, type GridTrip } from "../../../lib/staff-maintenance";
 import { readTrialNetwork, readTrialTimetables, useTrialNetwork, useTrialTimetables, writeTrialNetwork } from "../../../lib/trial-network";
 import type { MaintainedLine } from "../maintenance-data";
 import { loadCurrentTrips, saveTimetable, type TimetableSaveState } from "./actions";
@@ -90,6 +90,16 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
 
   const setTime = (row: number, column: number, value: string) =>
     setTrips(trips.map((trip, index) => (index === row ? { ...trip, times: trip.times.map((time, at) => (at === column ? value : time)) } : trip)));
+  // The time a cell had when staff started typing in it: leaving the cell moves the later stops of that trip by the
+  // same minutes (2026-12-03, @hramos08).
+  const [typing, setTyping] = useState<{ row: number; column: number; value: string } | null>(null);
+  const finishTyping = (row: number, column: number) => {
+    if (typing?.row === row && typing.column === column && trips[row]) {
+      const retimed = retimeFollowing(trips[row], column, typing.value);
+      if (retimed !== trips[row]) setTrips(trips.map((trip, index) => (index === row ? retimed : trip)));
+    }
+    setTyping(null);
+  };
   // A copy, like a shift, also moves the trips it would reach or pass (2026-12-03).
   const copy = (row: number) => setTrips(copyTrips(trips, row, minutes));
   // Shifting a trip also shifts, by the same minutes, the trips it would reach or pass (2026-12-03).
@@ -199,7 +209,8 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
       <p className="field__hint">
         Each column is a trip and each row a stop, in travel order. The grid starts with the timetable in effect today;
         your changes apply from the chosen day, and today&apos;s trips keep their times. Leave a cell empty where a trip
-        does not stop. A trip that passes midnight is marked &quot;next day&quot;.
+        does not stop. A trip that passes midnight is marked &quot;next day&quot;. Changing the time of a stop moves the
+        later stops of that trip by the same minutes. The trips go in the order they leave their first stop.
       </p>
 
       {!ready && <p role="status">Loading the timetable…</p>}
@@ -291,6 +302,8 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
                             aria-invalid={cell.error ? true : undefined}
                             aria-describedby={note ? noteId : undefined}
                             value={trip.times[column] ?? ""}
+                            onFocus={() => setTyping({ row, column, value: trip.times[column] ?? "" })}
+                            onBlur={() => finishTyping(row, column)}
                             onChange={(event) => setTime(row, column, event.target.value)}
                           />
                           {note && (

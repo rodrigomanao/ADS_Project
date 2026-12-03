@@ -2266,6 +2266,28 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 asked for it. "Affected stops" was read as the trips the copy reaches; this is open to the student's check.
 
+### PR-2026-12-03-21 — Trips in departure order; a changed stop time moves the later stops (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-20; the timetable grid, where trip 1 could leave after trip 2
+
+**Prompt:** "Look, the first trip in the timetables shouldn't start later than the second trip, and that is allowed here. And when I change the times of one of the stops, the following stops also have to take that delay or advance."
+
+**Effect:**
+- **Order of the trips:** a trip that leaves its first stop before the trip on its left is now an error in its first cell ("Leaves before trip N (HH:MM)"). This blocks the preview, like the other cell errors (`checkGrid`).
+  - The order is by the time at each trip's first stop, the order in which `core` lists the trips.
+  - All 18 published timetables were checked: none is out of order by that rule. Comparing at a shared stop instead would have flagged short return trips wrongly.
+- **Changing a time:** when staff leave a cell whose time changed, every later stop of that trip moves by the same minutes, earlier or later, across midnight too (`retimeFollowing`). The page hint says both rules.
+- **Tests:** unit tests for both rules and for the grid.
+- **Checks:**
+  - 377 tests, lint, typecheck and build pass.
+  - `tests/trial-network.test.tsx` "asks the next departures of a trial stop…" failed once, then passed on four reruns; that file is not changed here.
+  - `npm run e2e` was not run.
+
+**Human review and intervention:** @hramos08 asked for both rules. Showing an error, instead of reordering the trips by itself, is the agent's choice and is open to the student's check.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

@@ -21,7 +21,7 @@ import { StopSequenceForm } from "../app/staff/network/StopSequenceForm";
 import type { MaintainedLine } from "../app/staff/maintenance-data";
 import { saveTimetable } from "../app/staff/timetables/actions";
 import { TimetableForm } from "../app/staff/timetables/TimetableForm";
-import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextDay, nextTrip, shiftTrip, shiftTrips, copyTrips, tripAt, tripsFromGrid } from "../lib/staff-maintenance";
+import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextDay, nextTrip, retimeFollowing, shiftTrip, shiftTrips, copyTrips, tripAt, tripsFromGrid } from "../lib/staff-maintenance";
 
 function staffToken(): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -157,6 +157,27 @@ describe("timetable grid", () => {
   });
 
   // 2026-12-03, @hramos08: a copy also moves the trips it reaches, by the same minutes.
+  it("checks that the trips leave in order, by the time at their first stop", () => {
+    const stops = [...STOPS];
+    const checked = checkGrid([{ times: ["07:00", "07:10", ""] }, { times: ["", "06:55", "07:05"] }, { times: ["07:30", "", ""] }], stops);
+    expect(checked.valid).toBe(false);
+    expect(checked.trips[1][1].error).toBe("Leaves before trip 1 (07:00)");
+    expect(checked.trips[2][0].error).toBeUndefined();
+    // A short trip that starts further along, later than the trip before it, is in order.
+    expect(checkGrid([{ times: ["07:00", "07:10", "07:20"] }, { times: ["", "07:05", "07:15"] }], stops).valid).toBe(true);
+    // After midnight is later.
+    expect(checkGrid([{ times: ["23:50", "", ""] }, { times: ["00:10", "", ""], startsNextDay: true }], stops).valid).toBe(true);
+  });
+
+  it("moves the later stops of a trip by the change of one stop, earlier or later, across midnight", () => {
+    expect(retimeFollowing({ times: ["07:05", "07:10", "07:20"] }, 0, "07:00")).toEqual({ times: ["07:05", "07:15", "07:25"] });
+    expect(retimeFollowing({ times: ["07:00", "07:05", "07:20"] }, 1, "07:10")).toEqual({ times: ["07:00", "07:05", "07:15"] });
+    expect(retimeFollowing({ times: ["23:50", "00:05", "00:10"] }, 1, "23:55")).toEqual({ times: ["23:50", "00:05", "00:20"] });
+    // Not a time: nothing else moves.
+    const trip = { times: ["07:0", "07:10", "07:20"] };
+    expect(retimeFollowing(trip, 0, "07:00")).toBe(trip);
+  });
+
   it("copies a trip right after it and moves the following trips the copy reaches", () => {
     const trips = [
       { tripId: "t-1", times: ["07:00", "07:10"] },
@@ -470,6 +491,32 @@ describe("staff maintenance forms", () => {
     expect(screen.getByLabelText("Trip 2, Alpha")).toHaveValue("");
     expect(screen.getByLabelText("Trip 2, Charlie")).toHaveValue("");
     expect(screen.getByLabelText(/Minutes for the copy \(⧉\) and shift \(⇥\) buttons/)).toBeInTheDocument();
+  });
+
+  // 2026-12-03, @hramos08: changing one stop's time moves the later stops of the trip; trips go in departure order.
+  it("moves the later stops of a trip when staff change the time of a stop", async () => {
+    answerTimetable(ONE_TRIP);
+    render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+    const alpha = await screen.findByLabelText("Trip 1, Alpha");
+    fireEvent.focus(alpha);
+    fireEvent.change(alpha, { target: { value: "07:" } });
+    fireEvent.change(alpha, { target: { value: "07:05" } });
+    fireEvent.blur(alpha);
+    expect(screen.getByLabelText("Trip 1, Alpha")).toHaveValue("07:05");
+    expect(screen.getByLabelText("Trip 1, Charlie")).toHaveValue("07:25");
+  });
+
+  it("does not let a trip leave before the trip on its left", async () => {
+    answerTimetable(ONE_TRIP);
+    render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+    await screen.findByLabelText("Trip 1, Alpha");
+    fireEvent.click(screen.getByRole("button", { name: "Add empty trip" }));
+    fireEvent.change(screen.getByLabelText("Trip 2, Alpha"), { target: { value: "06:50" } });
+    expect(screen.getByLabelText("Trip 2, Alpha")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Leaves before trip 1 (07:00)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Preview changes" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Trip 2, Alpha"), { target: { value: "07:00" } });
+    expect(screen.getByLabelText("Trip 2, Alpha")).not.toHaveAttribute("aria-invalid", "true");
   });
 
   it("copies a trip with a shift, shifts a whole trip and deletes a trip", async () => {
