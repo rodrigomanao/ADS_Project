@@ -1538,8 +1538,34 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Effect:** Phase 5 committed on `004-disruptions` with the authorship of the student, for push after the secret scan of the commits. No pull request opened.
 
-**Human review and intervention:** Pending.
+**Human review and intervention:** The student asked to go on to phase 6. Team review pending.
 
+
+### PR-2026-12-03-02 — Phase 6 of feature 004 (integration and validation)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 and Docker 28.4.0
+- **Context:** answer to the question whether to go on to phase 6, announced as including the merge of `main` into the branch
+
+**Prompt (verbatim):** "Sim, avança"
+
+**Effect:** T032 to T034; T035 except its last repetition. `main` merged locally (`4eef9a9`, not pushed), conflict in this log solved keeping both sides. Run: verify of the three services (416, 157 and 2 tests), web (269 tests), gitleaks, workflow guard, quickstart scenarios 1 to 11, with scenario 10 differing because of `proxy.ts` of 005 (not changed). Not run: `make verify` (no `make`), CI, the virtual machines. T036 and T037 not done.
+
+**Human review and intervention:** The student read the report and asked for the correction of scenario 10. Team review pending.
+
+### PR-2026-12-03-03 — Correction of scenario 10, commit and push (004)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 and Docker 28.4.0
+- **Context:** scenario 10 differed because of `proxy.ts` (005)
+
+**Prompt (verbatim):** "Corriga o cenário 10 aqui e agora. Depois de commit e push"
+
+**Effect:** `proxy.ts` lets the request of a form reach its action when the session is not readable, test first. Run: web lint, typecheck and 274 tests, and five cases through the gateway. Phase 6, with the merge of `main`, committed on `004-disruptions` with the authorship of the student, for push after the secret scan. No pull request opened.
+
+**Human review and intervention:** Pending.
 
 ## Adding a new entry
 

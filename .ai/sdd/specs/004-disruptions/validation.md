@@ -132,3 +132,67 @@ branch merged with `main`, a broker that accepts connections and never answers.
 
 **Known limits**: the envelope is the proposal of 008 (O-01, U4 open). While the broker is down and events wait, `core`
 logs a warning every second. Events go one at a time: one that the broker keeps refusing holds the later ones.
+
+## Phase 6 (T032 to T035, 2026-12-03, `4eef9a9`: the branch merged with `main` at `7ee139e`)
+
+`main` was merged before T033 and T034, earlier than the order of `tasks.md`, so that they judge the merged code. One
+conflict, in the prompt log (both sides kept); `.input--plain`, now twice in `globals.css`, was left once.
+
+| Command | Result |
+|---|---|
+| `./mvnw verify` in core | BUILD SUCCESS, 416 tests, 0 Checkstyle violations |
+| `./mvnw verify` in ticketing, notification | BUILD SUCCESS, 157 and 2 tests |
+| lint, typecheck, test, build in web | passed, 269 tests |
+| Search of the output of core and web for passwords, tokens and keys | 0 matches |
+| gitleaks 8.24.3 over `origin/main..HEAD`, and on the files not committed | none |
+| `.github/scripts/check-workflows.sh` | passed |
+| `V8` in the other branches of `origin` | none |
+
+Quickstart on a throwaway stack, gateway on port 80, removed afterwards:
+
+| Scenario | Result |
+|---|---|
+| 1 Create and close | Pass. One of each type recorded with the forms, through the gateway; the delay closed, with author and time |
+| 2 Repeat | Pass. 2 and 10 times, in sequence and at once: one 201, the rest 200, one id; 5 closures at once: one time; repeated after the closure: 200, closed; other content, also interleaved (6 and 4 requests): `DISRUPTION_REQUEST_REUSED`; as many events as disruptions |
+| 3 Access | Pass. Visitor 401, passenger 403, staff 201/200; effects 200 for all |
+| 4 Passenger | Pass. Line 1 weekday: 445 and 512 expected times by direction, 1 cancelled, Mercado and Câmara not served. Line 3: only Mercado. Saturday and Sunday: unchanged. Stops, departures and planner marked |
+| 5 Immediate | Pass. Marked in the next consultation after creation, clean after closure |
+| 6 Several | Pass, with a trip outside the period of the line delay: cancellation and delay of 25: cancelled; cancellation closed: delay of 25; that closed: none. Two delays at once: automated tests only |
+| 7 Broker down | Pass. Two recorded with it stopped, one of them after `core` restarted; each published once when it came back |
+| 8 Disruptions failing | Pass. Table renamed: effects 503, four consultations 200 with the warning, then normal again |
+| 9 Other components down | Pass. ticketing and notification stopped: recording 201, the four consultations 200, with the marks known |
+| 10 Session expired | **Differs.** Save with an invalid cookie: nothing recorded, values kept, message "There was no answer… sign in in another tab", but not the sign-in page. Opening the page with it: 307 to the relative address |
+| 11 Logs | Pass. core, web, gateway, ticketing: 0 matches |
+
+20 effects answers with a whole line, a stop and a diversion: 42 to 59 ms, median 50 ms, one caller, warm. Not SC-008.
+
+**Cause of 10**: `proxy.ts` (005) answers the POST of the form with a 307 to `/api/session/expired`, which only has GET
+(405). It affects every server action when the cookie is no longer readable, not only 004. When the cookie is readable
+and `core` refuses it, the redirect of 004 is covered by its tests only. Not changed: outside 004, to decide with 005.
+
+Some first attempts were repeated because of mistakes in the scripts of the test (wrong direction and day names), and
+once because the machine stopped opening connections.
+
+**Not run**: `make verify` (`make` is not installed here), CI, the virtual machines, PR #98 together with this state,
+a screen reader, SC-008 (012). T036 (handover) was not done: nothing was sent to anyone. T037 comes after the merge.
+
+## Correction of scenario 10 (2026-12-03, asked for by the student)
+
+`W/proxy.ts` (005, review by its owner pending) no longer redirects the request of a form (POST with `next-action`) when
+there is no readable session: it reaches its action, which asks to sign in again. Pages are guarded as before, and the
+rule of the profile is unchanged. Test first, in `W/tests/proxy.test.ts`: 3 of the 5 new cases seen failing; the other
+two guard what must not change.
+
+Run: lint, typecheck, 274 web tests; the production build inside the image. Through the gateway on port 80:
+
+| Case | Result |
+|---|---|
+| Record with an unreadable cookie | Sign-in page, "Your session has expired"; signing in from there works |
+| Record with a cookie that only `core` refuses | Same |
+| Close without a cookie | Same; not closed |
+| Save a ticket type (006) with an unreadable cookie | "Your session has ended. Sign in again to save.", its own message |
+| Open a page without a session; POST without a session and with an unknown action | 307 to `/login`; 400 and no staff page |
+
+Nothing was recorded or closed in any of them. **Scenario 10: pass.** Not repeated: core (not changed), the other
+scenarios. **Known limits**: the address bar keeps `/api/session/expired`, and the old cookie stays until signing in or
+the next page opened, because Next.js follows the redirect inside the server; the values of the form are lost.
