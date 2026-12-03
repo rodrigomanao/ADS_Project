@@ -1,0 +1,190 @@
+# Validation — Subscriptions and notifications (009)
+
+Only what was run is recorded here. Machine: Windows 11, JDK 21, Docker 28.4.0; not CI.
+
+## Baseline before any code (T001, 2026-12-03, `948efbf`)
+
+| Command | Result |
+|---|---|
+| `./mvnw verify` in notification | BUILD SUCCESS, 2 tests |
+| `npm ci --ignore-scripts`, lint, typecheck, test, build in web | passed, 25 files, 298 tests |
+
+## Phase 2 (T003 to T007, 2026-12-03, working tree, not committed)
+
+| Command | Result |
+|---|---|
+| `MigrationTest` before V1 (T004) | seen failing: 43 run, 7 failures, 36 errors (no tables) |
+| `MigrationTest` with V1 (T005) | 43 tests passed; run before `security/` existed, with its tests set aside |
+| all tests before `security/` (T006) | seen failing: the tests do not compile without the code |
+| `./mvnw verify` with `security/` (T007) | BUILD SUCCESS, 76 tests |
+| `./mvnw clean verify`, second run | BUILD SUCCESS, 76 tests |
+
+T006 failed only by compilation, so each of these defects was put in the code for one run and removed: no audience
+check, no issuer check, no method security, every path public, no 503 without a transaction. Each made at least one
+test fail. `HealthControllerTest` and `NotificationApplicationTest` changed in set-up only, with the same assertions.
+
+**Not run**: `make verify`, the local stack and anything through the gateway, the web after the baseline, gitleaks,
+`check-workflows.sh`, CI, and concurrency tests (nothing concurrent yet).
+
+**Not verified**: `notification` now needs the database to start. `infra/dev/compose.yaml` already gives it the
+database, the broker, the public key and `core` (`service-environment`, read, not run), and `core` does not depend
+on it.
+
+## Phase 3, US1 (T008 to T018, 2026-12-03, working tree, not committed)
+
+| Command | Result |
+|---|---|
+| tests of T008, T010, T012, T014, T016, T017 before their code | each seen failing: the class or module did not exist |
+| `./mvnw clean verify` in notification | BUILD SUCCESS, 215 tests, 0 Checkstyle violations |
+| lint, typecheck, test, build in web | passed, 27 files, 397 tests; typecheck and build failed first on three forms, fixed |
+| `docker compose config` with both files | valid |
+
+Defects put in the code for one run and removed, each found by a test: one attempt instead of three, cancelling before
+the start, a failed answer of `core` kept, trips that do not call at the stop, preferences without the profile check.
+
+Through the gateway at `http://localhost` (port 80), throwaway project `metro-009` with its own images, secrets and
+data, removed afterwards (`web` was rebuilt twice for the corrections below):
+
+| What | Result |
+|---|---|
+| Subscriptions and preferences of two passengers, and a visitor, by the API | status and body of the contract; nothing shared |
+| The same line 20 times at once | one 201, nineteen 200, one subscription |
+| Every real stop and trip | 1167 requests, none refused |
+| First subscription to a trip, every timetable read | 642 ms (one measurement, not T034) |
+| Forms: line, repeated, stop, trip, nothing chosen, cancel, preference | as expected; no sideways scroll at 375 px |
+| `core` stopped | list, cancel and preferences work; following says why not |
+| `core` stopped with the form open, then back | nothing saved, form kept; the same choice then saved |
+| `notification` stopped | page says so; `/`, `/tickets` and `/account` answer 200 |
+| Session ended with the form open | asks to sign in again |
+| Token or password in the log of `notification` | none found |
+
+Found by these runs and corrected: a message that stayed after cancelling and contradicted the list; the form, with its
+message, lost when `core` went down (test added); CSS names that clashed with those of 006.
+
+**Not run**: `make verify`, gitleaks, `check-workflows.sh`, CI, the database stopped in the stack (covered by tests
+only), a browser on an address without secure context (checked by a test of the source only), staff in the browser,
+performance (T034).
+
+## Phase 4, US2 (T019 to T026, 2026-12-03, working tree, not committed)
+
+| Command | Result |
+|---|---|
+| tests of T019 to T023 before their code | seen failing: they do not compile without it |
+| two tests of `ConsumerTest` before the queue and listener (T025) | seen failing: no consumer after 30 s |
+| `./mvnw clean verify` in notification | BUILD SUCCESS, 491 tests, 0 Checkstyle violations |
+| an earlier run of the same | failed: the test's own connection to its database timed out; it now uses a pool |
+
+28 defects were put in the code, one at a time, and removed: 25 found at once. One more (a period without the limit of
+400 days) made the test run without end. Without a transaction, a test hung; its latch is now always released and the
+defect is found. Only 5 retries was not found: the database is now stopped for 45 s instead of 30, and it is found.
+
+**Found by these runs and corrected**: a connection to the database lost without being closed blocked the consumer for
+ever (test seen failing, then a limit of 20 s on reads); `MigrationTest` changed the rows of other tests (its updates are
+now limited to its own account, same assertions).
+
+Through the gateway at `http://localhost` (port 80) and the API of `core` for staff, throwaway project `metro-009` with
+its own images, secrets and data, removed afterwards; results read from the database, since the inbox is phase 5:
+
+| What | Result |
+|---|---|
+| 8 disruptions, every type and scope, one passenger following all 459 weekday trips | the trips that matched are those of `core`'s effects, each time |
+| The same for passengers of each line and of all 36 stops | notified exactly as FR-010, none twice (39 of 39 distinct) |
+| From recording to processed | 0.3 to 1.1 s |
+| `notification` stopped | staff record (201, 46 ms) and see it; notified 0.3 s after it is back |
+| Broker stopped | staff record (201, 23 ms); subscriptions answer; notified 6 s after it is back |
+| Database restarted right after recording | notified |
+| `core` stopped, event already out | notified |
+| Dead letters; tokens or passwords in the log of `notification` | 0; none found |
+
+With `core` stopped before its outbox sent the event, notification waits for `core`: seen once, and notified when it
+came back.
+
+**Not run**: `make verify`, gitleaks, `check-workflows.sh`, CI, the web (not changed in this phase), staff's form
+(of 004), the limit of 30 minutes of the broker, performance (T034). `make up` was not used.
+
+## Phase 5, US3 (T027 to T031, 2026-12-03, working tree, not committed)
+
+| Command | Result |
+|---|---|
+| `InboxTest` before the code | seen failing: it does not compile without it |
+| tests of T029 before the code | 56 new cases seen failing, the 53 of before pass |
+| `inbox.test.tsx` before the pages | seen failing: the page does not exist |
+| `./mvnw clean verify` in notification | BUILD SUCCESS, 560 tests, 0 Checkstyle violations |
+| lint, `tsc --noEmit`, test, build in web | pass, 510 tests |
+
+Tests changed after they were written: a path in `InboxTest` (`fieldErrors`, as the error of the contract; the code was
+right); the redirect case of `inbox.test.tsx` expected the redirect to be swallowed; an assertion was added after a
+defect was not found. `account.test.tsx` (005) has one more stub, for the unread number, as 006 did for the tickets; its
+assertions are the same. Two runs of notification failed with lost connections to the test containers: one `InboxTest`
+run, and a `clean verify` run together with the web defects below, which was stopped. Alone, both pass; the cause of
+the first is not known.
+
+Defects put in the code one at a time, and removed. Notification: 17, 16 found; locking in descending order is as good.
+Web: 38, 36 found at first; a line shown also as a trip is now found; asking for the number without a token cannot
+happen, because the page has already redirected.
+
+Through the gateway at `http://localhost` (port 80), in the built-in browser, throwaway project `metro-009`, removed
+afterwards; 55 notifications made by disruptions recorded in `core`:
+
+| What | Result |
+|---|---|
+| Inbox: 50 shown, all unread, older ones from the last shown | yes; 5 older, then "Newest" |
+| Mark one; mark all of the page | 49 left; 0 left on the page, the 5 older ones stay unread |
+| Number in `/account` | 55, then 5; absent with `notification` stopped, the page complete |
+| `notification` paused, page read as a stream | profile at 1.4 and 2.0 s, the end 1.0 s later, without the number; not paused: profile at 1.7 s |
+| `notification` stopped, marking | says the notifications are temporarily unavailable |
+| `core` stopped: inbox and marking | work |
+| Session ended, marking; address without a session | "Your session has expired" at sign-in; redirect to `/login` |
+| Notice with `<b>` and `<script>` | shown as text, not run |
+| 375 px | no horizontal scroll |
+| Tokens or passwords in the log of `notification` | none found |
+
+**Not run**: `make verify`, gitleaks, `check-workflows.sh`, CI, staff in the browser, a diversion in the browser (tests
+only), other browsers, the page with animations as seen by a person (the pane was hidden), performance (T034).
+
+## Phase 6 (T032 to T036, 2026-12-03, working tree, not committed)
+
+**T033**
+
+| Command | Result |
+|---|---|
+| `./mvnw clean verify` in notification | BUILD SUCCESS, 561 tests, 0 Checkstyle violations |
+| lint, typecheck, test, build in web | pass, 510 tests |
+| JWT, private keys and passwords in the output of both | none found |
+
+One earlier `clean verify` failed (one error in `InboxTest`, lost connection) and was stopped. While it ran, one request
+from Windows to a container took 18.9 s and the next five 7 ms, and the same request inside the container 0 ms: the port
+forwarding of Docker Desktop stops at times on this machine. No test or limit was changed because of it.
+
+**Found by T034 and corrected**: with the database stopped, operations waited 30 s and the gateway answered 504 instead
+of the 503 of the contract. Test seen failing (30 s), then a limit of 4 s; 503 in 4.0 to 4.1 s in the stack.
+
+**T034**, quickstart, throwaway project `metro-009`, gateway on port 80, removed afterwards:
+
+| # | Result |
+|---|---|
+| 1 | forms: line, the same again ("already followed"), stop, trip, stop following, preference: as FR-001 to FR-007; the other passenger sees only their own |
+| 2 | API: the 7 type and scope pairs, 5 passengers: exactly FR-010, once each, in 0.5 to 4.9 s; staff form: the same 7, exactly FR-010, in 0.1 to 0.9 s |
+| 3 | delays off: only the cancellation; the other passenger gets both |
+| 4 | a new event sent 2 and 10 times at once: 4 notifications each, one per passenger |
+| 5 | marking those shown leaves the one that arrived in between unread, repeated; markup as text: phase 5 |
+| 6 | 8 operations: visitor and altered token 401, staff 403, another passenger changes nothing of others; staff in the browser goes to the staff area |
+| 7 | `core` stopped: all of FR-021 works; following something new after a restart: 503 `NETWORK_UNAVAILABLE` in 2.3 s |
+| 8 | `notification` stopped: record (22 ms), consult and buy work; its two pages say so; notified after the start |
+| 9 | broker stopped 35 s: recorded, inbox and subscribing work, notified 11.7 s after its start; database stopped 36 s: notified once, 4.6 and 10.3 s after its start |
+| 10 | follow, stop following, preference, mark one (phase 5), mark all: "session has expired"; subscriptions and preference unchanged |
+| 11 | closed early: the same notification, planned period kept |
+| 12 | not run: feature 012 |
+| P-03 | 5 first subscriptions after a start: 0.92, 0.61, 0.58, 0.61, 0.60 s; a second one 0.07 to 0.11 s |
+| Logs | no token, key or password in notification, core, web and ticketing |
+
+Only 5 to 7 passengers; phase 4 compared many more. In scenario 2 the first try of the script with the staff form
+recorded 7 cancellations (the script chose the wrong button); the rest was repeated with the right types.
+
+**T035, partly**: `origin/main` has nothing new (`948efbf`). `check-workflows.sh`: passes. gitleaks 8.24.3 on the files
+changed, not committed: one finding, line 1331 of `Registo-de-Prompts.md`, already in `main`. **Not done**: gitleaks over
+the commits of the branch, which do not exist yet.
+
+**T036, not done**: the messages are the student's to send. **T037**: after the merge.
+
+**Not run**: `make verify`, CI, the development deployment, other browsers, performance.
