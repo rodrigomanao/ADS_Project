@@ -61,6 +61,12 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DEV_DB_PASSWORD:?set DEV_DB_PASSWORD}
       CORE_JWT_PRIVATE_KEY: ${CORE_JWT_PRIVATE_KEY:?set CORE_JWT_PRIVATE_KEY}
       STAFF_SEED_ACCOUNTS: ${STAFF_SEED_ACCOUNTS:-}
+      # Announcement of disruptions (feature 004). No depends_on: core starts and works without the broker,
+      # and publishes what is waiting when it comes back.
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: metro
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}
     ports:
       - "8080:8080"
     depends_on:

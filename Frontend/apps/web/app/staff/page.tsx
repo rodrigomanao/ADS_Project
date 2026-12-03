@@ -34,6 +34,7 @@ const TASKS: Task[] = [
     colour: "var(--line-red)",
     requirement: "RF-05, RF-19 · feature 004",
     icon: <AlertIcon />,
+    href: "/staff/disruptions",
   },
   {
     title: "Ticket types",

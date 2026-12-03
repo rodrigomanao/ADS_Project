@@ -1815,6 +1815,236 @@ textarea.input {
   justify-content: flex-start;
 }
 
+/* ---------- Service today: notices in the map card, closures on the map (feature 004) ---------- */
+
+/* The empty card fills its fixed height: the notices scroll, the timetables link stays at the bottom. */
+.station-card__content--today {
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.station-card__content--today .station-card__timetables {
+  align-self: end;
+}
+
+.service-good {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  align-self: start;
+  margin: 6px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.service-good__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.service-notices {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 0;
+  margin: 6px -6px 0;
+  padding: 0 6px 6px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
+}
+
+.service-notices::-webkit-scrollbar {
+  display: none;
+}
+
+.service-notice {
+  --notice: var(--accent-ink);
+  --notice-soft: var(--accent-soft);
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--notice) 18%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--notice-soft) 70%, #ffffff);
+}
+
+.service-notice[data-type="CANCELLATION"],
+.service-notice[data-type="STOP"] {
+  --notice: var(--danger);
+  --notice-soft: var(--danger-soft);
+}
+
+.service-notice[data-type="DIVERSION"] {
+  --notice: var(--info);
+  --notice-soft: var(--info-soft);
+}
+
+.service-notice__head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.service-notice__type {
+  color: var(--notice);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.service-notice__lines {
+  display: flex;
+  gap: 4px;
+}
+
+.service-notice__line {
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.service-notice__what {
+  margin: 0;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.service-notice__when {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.service-notice__text {
+  display: -webkit-box;
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.station-card__closed {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+/* A stretch out of service: the line is covered by the page and a dashed red track is drawn over it. */
+.map-closures {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.map-closure path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-closure__cover {
+  stroke: var(--bg);
+  stroke-width: 12px;
+}
+
+.map-closure__track {
+  stroke: var(--danger);
+  stroke-width: 4px;
+  stroke-dasharray: 2 9;
+}
+
+/* A stop not served now: a red ring with a stroke across it. */
+.map-stop--closed::before {
+  border-color: var(--danger);
+  background: #ffffff;
+  opacity: 1;
+  transform: scale(0.8);
+}
+
+.map-stop--closed::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--danger);
+  transform: rotate(-45deg) scale(0.8);
+}
+
+.map-stop--closed .map-stop__label {
+  color: var(--danger);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+/*
+ * A chosen stop fills the card's fixed height: its departures scroll inside the card (no scrollbar, a soft fade at
+ * the bottom) and "See all timetables" always stays visible below them, however long the notices are.
+ */
+.station-card__content--stop {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.station-card__content--stop > .departures {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.station-card__content--stop .departures__list {
+  /* Rows keep their content's height; the list scrolls instead of squeezing them. */
+  grid-auto-rows: max-content;
+  align-content: start;
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 0 4px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+}
+
+.station-card__content--stop .departures__list::-webkit-scrollbar {
+  display: none;
+}
+
+.station-card__content--stop .departures__more {
+  flex: none;
+  margin-top: auto;
+}
+
+.station-card .mark-notices {
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
 /* ---------- Staff area ---------- */
 
 /*
@@ -4767,4 +4997,629 @@ textarea.input {
   .tile:has(.tile__link:hover) {
     transform: none;
   }
+}
+
+/* ---------- Staff disruptions (feature 004) ---------- */
+
+/*
+ * Laid out like the occupancy board: the form in a card on the left, the recorded disruptions on the right. The
+ * choices (type, line) bloom from their mark as elsewhere; the period is one card with the site's calendar and a
+ * 24-hour clock. Motion is GSAP (DisruptionForm.tsx, RecordedList.tsx); the CSS holds every resting state.
+ */
+.disruptions {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  align-items: start;
+  gap: 28px;
+}
+
+.disruptions__panel {
+  padding: 28px;
+  border-radius: var(--radius-lg);
+}
+
+.disruptions__panel h2,
+.disruptions__side h2 {
+  margin: 0 0 20px;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.disruption-form__label,
+.disruption-form__stops legend {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.disruption-form__body {
+  display: grid;
+  gap: 22px;
+}
+
+.disruption-form__scope {
+  display: grid;
+  justify-items: start;
+}
+
+/* The four types as tiles: icon, name, what it does. */
+.type-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.type-tile {
+  --kind: var(--accent-ink);
+  --mark-x: 32px;
+  --mark-y: 32px;
+  --bloom-colour: color-mix(in srgb, var(--kind) 12%, #ffffff);
+  --bloom-size: 900px;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 300ms var(--ease),
+    transform 120ms var(--ease-out);
+}
+
+.type-tile[data-type="CANCELLATION"],
+.type-tile[data-type="STOP"] {
+  --kind: var(--danger);
+}
+
+.type-tile[data-type="DIVERSION"] {
+  --kind: var(--info);
+}
+
+.type-tile > :not(.bloom) {
+  position: relative;
+}
+
+.type-tile:hover {
+  border-color: var(--border-strong);
+}
+
+.type-tile:active {
+  transform: scale(0.985);
+}
+
+.type-tile.is-chosen {
+  border-color: color-mix(in srgb, var(--kind) 55%, transparent);
+}
+
+.type-tile__icon {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--kind) 12%, #ffffff);
+  color: var(--kind);
+}
+
+.type-tile__icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.type-tile__label {
+  font-weight: 800;
+}
+
+.type-tile__caption {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+}
+
+.disruption-form__lines {
+  gap: 4px;
+}
+
+.disruption-form__trip {
+  display: grid;
+  gap: 16px;
+}
+
+/* The period: one card, a start and an end on a short rail, quick durations below. */
+.period-card {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--surface-sunken);
+}
+
+.period-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.period-card__head .disruption-form__label {
+  margin: 0;
+}
+
+.period-card__duration {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.period-card__row {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding-left: 24px;
+}
+
+.period-card__dot {
+  position: absolute;
+  top: 38px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.period-card__dot--end {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+}
+
+/* The rail between the start and the end. */
+.period-card__row:first-of-type .period-card__dot::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: 1.5px;
+  height: 66px;
+  border-left: 2px dotted var(--border-strong);
+}
+
+.period-card__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.period-card__time {
+  display: grid;
+}
+
+.period-card__quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 24px;
+}
+
+.period-card__chip {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    transform 100ms var(--ease-out);
+}
+
+.period-card__chip:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.period-card__chip[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.period-card__chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.period-card .field__hint,
+.period-card .field__error {
+  padding-left: 24px;
+}
+
+.date-picker__button[data-invalid] {
+  border-color: var(--danger);
+}
+
+/* A 24-hour time: − HH:MM +. */
+.time-field {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 48px;
+  padding: 4px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+}
+
+.time-field:focus-within {
+  border-color: color-mix(in srgb, var(--accent-strong) 55%, var(--accent-ink));
+  box-shadow: 0 0 0 4px rgb(242 165 45 / 20%);
+}
+
+.time-field__input {
+  width: 3.4em;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  text-align: center;
+  outline: none;
+}
+
+.time-field__input[aria-invalid="true"] {
+  color: var(--danger);
+}
+
+.time-field__step {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 90ms var(--ease-out);
+}
+
+.time-field__step:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.time-field__step:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.time-field__step svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The delay: − minutes +. */
+.delay-stepper {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  align-self: flex-start;
+  width: max-content;
+  min-height: 52px;
+  padding: 4px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+}
+
+.delay-stepper:focus-within {
+  border-color: color-mix(in srgb, var(--accent-strong) 55%, var(--accent-ink));
+  box-shadow: 0 0 0 4px rgb(242 165 45 / 20%);
+}
+
+.delay-stepper .delay-stepper__input {
+  width: 3.2em;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-head);
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  text-align: right;
+  box-shadow: none;
+}
+
+.delay-stepper__unit {
+  margin-right: 6px;
+  color: var(--ink-muted);
+  font-weight: 800;
+}
+
+/* Affected stops as chips. */
+.disruption-form__stops {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.stop-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.stop-chip {
+  position: relative;
+  display: inline-flex;
+}
+
+.stop-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stop-chip span {
+  padding: 7px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    color 160ms var(--ease),
+    transform 100ms var(--ease-out);
+}
+
+.stop-chip span:active {
+  transform: scale(0.96);
+}
+
+.stop-chip input:checked + span {
+  border-color: var(--info);
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.stop-chip input:focus-visible + span {
+  box-shadow: var(--focus-ring);
+}
+
+/* Recorded disruptions on the right. */
+.disruptions__side {
+  display: grid;
+  gap: 14px;
+}
+
+.disruptions__side-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.disruptions__side-head h2 {
+  margin: 0;
+}
+
+.disruptions__count {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.disruptions__empty {
+  margin: 0;
+  padding: 22px 24px;
+  border-radius: var(--radius-lg);
+  color: var(--ink-muted);
+}
+
+.disruptions__list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.disruption {
+  --kind: var(--accent-ink);
+  display: grid;
+  gap: 6px;
+  padding: 18px 20px;
+  border-radius: 20px;
+}
+
+.disruption[data-type="CANCELLATION"],
+.disruption[data-type="STOP"] {
+  --kind: var(--danger);
+}
+
+.disruption[data-type="DIVERSION"] {
+  --kind: var(--info);
+}
+
+.disruption[data-state="ENDED"],
+.disruption[data-state="CLOSED"] {
+  opacity: 0.72;
+}
+
+.disruption__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.disruption__type {
+  margin: 0;
+  color: var(--kind);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.disruption__state {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.disruption[data-state="ACTIVE"] .disruption__state {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.disruption[data-state="UPCOMING"] .disruption__state {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.disruption p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.disruption__target {
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.disruption__period,
+.disruption__stops {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.disruption__notice {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-sunken);
+  font-size: 0.9rem;
+  white-space: pre-line;
+}
+
+.disruption__record {
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+
+.disruption__close .btn {
+  margin-top: 6px;
+}
+
+@media (max-width: 960px) {
+  .disruptions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .type-tiles {
+    grid-template-columns: 1fr;
+  }
+
+  .period-card__fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .type-tile:active,
+  .period-card__chip:active:not(:disabled),
+  .time-field__step:active:not(:disabled),
+  .stop-chip span:active {
+    transform: none;
+  }
+}
+
+/* Marks for passengers: words first, colour only supports them. */
+.mark {
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.mark--delay {
+  color: var(--ink);
+}
+
+.mark--off {
+  color: var(--danger);
+}
+
+.mark-notices {
+  margin: 4px 0 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.mark-notices li {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.mark-unknown {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.departures__to .mark,
+.departures__to .mark-notices,
+.departures__when .mark {
+  display: block;
+}
+
+.journey__time .mark {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.journey__leg li > .mark-notices {
+  flex-basis: 100%;
 }

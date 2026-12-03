@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { DeparturesAnswer } from "../lib/departures";
 import { ArrowRightIcon } from "./ui/icons";
+import { Cancelled, ExpectedTime, NotServed, Notices, ServiceChangesUnknown } from "./ui/DisruptionMarks";
 import { OccupancyTag } from "./ui/OccupancyTag";
 
 type Props = {
@@ -58,6 +59,7 @@ export function StationDepartures({ stopId, colours }: Props) {
         </ul>
       )}
       {load.kind === "unavailable" && <p className="station-card__hint">Departures are temporarily unavailable.</p>}
+      {load.kind === "ready" && load.answer.changesUnknown && <ServiceChangesUnknown />}
       {load.kind === "ready" &&
         (load.answer.departures.length === 0 ? (
           <p className="station-card__hint">No more departures from this stop today.</p>
@@ -72,12 +74,14 @@ export function StationDepartures({ stopId, colours }: Props) {
                 <span className="departures__tip" aria-hidden="true" />
                 <span className="departures__to">
                   <span className="visually-hidden">{departure.designation}, </span>
-                  To {departure.destination}
+                  To {departure.destination} <Cancelled marks={departure.marks} /> <NotServed marks={departure.marks} stopId={stopId} />
+                  <Notices notices={departure.marks?.notices} />
                 </span>
                 <span className="departures__when">
                   <time className="departures__time">{departure.time}</time>
+                  <ExpectedTime marks={departure.marks} stopId={stopId} time={departure.time} />
                   <span className="departures__wait">
-                    {waitText(departure.inMinutes)}
+                    {!departure.marks?.cancelled && !departure.marks?.notServedStopIds.includes(stopId) && waitText(departure.inMinutes)}
                     <OccupancyTag level={departure.level} />
                   </span>
                 </span>

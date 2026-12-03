@@ -1604,6 +1604,254 @@ Ran:
 
 Follow-up prompt (normalized), with a screenshot of the link: "Remove this, I do not want this button [*Go to your account*]." Effect: the signed-in home hero now shows only "Hello, <name>." (the header button already leads to the user's area). The link, its styles and its test assertion were removed. Ran: web tests (160), typecheck and lint.
 
+### PR-2026-12-02-22 — Specification of feature 004, disruptions
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-specify` workflow; GitHub CLI; gitleaks 8.24.3 in Docker
+- **Context:** steering files, constitution, `Structure.md`, `Team-Plan.md`, specs 003, 005, 006 and 008, code of `core` and `web` on `main` (`0cc4c05`); branch `004-disruptions`. Entries 15, 16 and 18 to 20 of this date are in PR #97, not yet on `main`
+
+**Prompt (normalized):** "I will do feature 004 (disruptions), which the team plan gives to @MikeCelos. Read the project, verify the state on GitHub, tell me what exists and what is missing to decide, and then run `/speckit-specify`. Work in Spec Kit steps and stop after each one. Do not invent rules: mark assumptions, presume the 008 envelope and keep it open for U4, and propose a minimum first (create and close, show to the passenger, the event). Do not push or edit on GitHub without being asked."
+
+**Effect:** Added `.ai/sdd/specs/004-disruptions/` (`spec.md`, `checklists/requirements.md`) and its row in the specs README. Three clarifications are open (period, editing, journey planner), with five open questions and eight assumptions. No code changed and no build or test run; gitleaks over the new directory (not over commits) gave no finding. Not committed, not pushed.
+
+**Human review and intervention:** The clarifications were answered in the next entry. Review pending.
+
+### PR-2026-12-02-23 — Clarifications of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the four questions of the previous entry (period, editing, journey planner, several disruptions), each with a recommended option A
+
+**Prompt (verbatim):** "Sim, todas A"
+
+**Effect:** Recorded C-01 to C-04 in `spec.md` and removed the markers; four acceptance scenarios added. While applying C-01 the agent added A-09 (period of a trip-scoped disruption), A-10 (delayed next departures) and O-06 (no editing deviates from the team plan), and corrected its own FR-008, which contradicted C-01 for a trip still running when the period ends. Checklist: 16 of 16, by the agent's reading. No code, build or test. Not committed, not pushed.
+
+**Human review and intervention:** The student chose option A in the four questions. The student approved going on to the plan (next entry).
+
+### PR-2026-12-02-24 — Plan of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-plan` workflow
+- **Context:** `spec.md` of 004; plan and contracts of 006; code of `core`, `ticketing` (outbox) and `web`; `infra/dev/compose.yaml`; branch `004-disruptions`
+
+**Prompt (verbatim):** "Sim, avança" (go on to `/speckit-plan`)
+
+**Effect:** Added `plan.md`, `research.md` (P-01 to P-12), `data-model.md`, `quickstart.md` and two contracts. New open questions O-07 and O-08 for 009. Findings: migrations of `core` also run on H2; `core` has no service-day calendar; checks made before claiming the request key would repeat the kind of race found in PR #95. No code, build or test. Not committed, not pushed.
+
+**Human review and intervention:** The student approved going on from the spec. The student approved going on to the tasks (next entry).
+
+### PR-2026-12-02-25 — Tasks of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-tasks` workflow
+- **Context:** spec, plan, research, data model and contracts of 004; tasks of 006 as the model
+
+**Prompt (verbatim):** "Sim, avança" (go on to `/speckit-tasks`)
+
+**Effect:** Added `tasks.md` with 37 tasks in six phases, tests before code, and interleaved concurrency cases in T011, T021 and T029. No code, build or test. Not committed, not pushed.
+
+**Human review and intervention:** The student approved going on from the plan. The student approved going on to the analysis (next entry).
+
+### PR-2026-12-02-26 — Analysis of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-analyze` workflow
+- **Context:** spec, plan, tasks, research, data model and contracts of 004; constitution; `Team-Plan.md`
+
+**Prompt (verbatim):** "Sim, avança" (go on to `/speckit-analyze`)
+
+**Effect:** Read-only analysis by the agent of its own documents: 0 critical, 3 high, 9 medium and 4 low findings, reported to the student; no document of the feature changed, only this entry. No code, build or test. Not committed, not pushed.
+
+**Human review and intervention:** The student chose to fix all of them (next entry).
+
+### PR-2026-12-02-27 — Fixes after the analysis of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the 16 findings of the previous entry with the fix proposed for each
+
+**Prompt (verbatim):** "Sim, corrige todos"
+
+**Effect:** Fixed the 16 findings in spec, plan, research, data model, event contract and tasks: A-11 to A-15 added as assumptions, the deviation from the team process and its risk in `plan.md`, and T038 so that the request claim has a failing test first (38 tasks). No code, build or test. Not committed, not pushed.
+
+**Human review and intervention:** The student accepted A-11 to A-14 with the proposals and chose to start the code before the team reviews. Team review pending.
+
+### PR-2026-12-02-28 — Phases 1 and 2 of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** answer to the question whether to start `/speckit-implement` with phases 1 and 2
+
+**Prompt (verbatim):** "Sim, começa"
+
+**Effect:** T001 and T003 to T008, each test before its code: migration V8, error codes and field errors in `core`, service-day calendar (same dates checked in the web), Lisbon time and the trips of a date; `validation.md` created. Run: core `./mvnw verify` (211 tests, after one run with two failures explained in `validation.md`), web lint, typecheck, 111 tests and build. Not run: the gateway, `make verify`, CI. T002 (team review) open. Not committed, not pushed.
+
+**Human review and intervention:** The student read the report and said to go on to phase 3. Team review pending.
+
+### PR-2026-12-02-29 — Phase 3 of feature 004 (US1)
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0
+- **Context:** answer to the question whether to go on to phase 3, create and close disruptions
+
+**Prompt (verbatim):** "Sim, avança"
+
+**Effect:** T009 to T018 and T038, each test before its code: creation with request key and outbox, closure, list, staff endpoints and staff page. Run: core `./mvnw verify` (351 tests, after one run with environment failures explained in `validation.md`), web lint, typecheck, 155 tests and build, gitleaks, and the forms through the gateway on port 80, which showed a lost answer breaking the page (fixed). Not run: `make verify`, CI, the virtual machines. Not committed, not pushed.
+
+**Human review and intervention:** The student read the report and said to go on to phase 4. Team review pending.
+
+### PR-2026-12-02-30 — Phase 4 of feature 004 (US2)
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0
+- **Context:** answer to the question whether to go on to phase 4; interrupted by a question about testing PR #98
+
+**Prompts (verbatim):** "Sim, avança"; "Antes de avançar, queria testar o PR do rodrigomanao. Como posso fazer, dar commit do atual e mudar para o branch dele?"; "Avançe com a feature que estávamos a fazer, enquanto isso, vou dar clone do repositorio novamente, mas noutro sitio, e testo por ai, se nao houver problema..."
+
+**Effect:** Explained how to test PR #98 in a separate folder; nothing was run for it. T019 to T027, each test before its code: effects of disruptions in `core`, one public operation, and marks in the line timetable, stops of the line, next departures and planner. Run: core `./mvnw verify` (399 tests, after one run with an environment failure explained in `validation.md`), web lint, typecheck, 202 tests and build, gitleaks, and the pages through the gateway, with the disruption tables failing and locked and the broker stopped. Not run: `make verify`, CI, the virtual machines. Not committed, not pushed.
+
+**Human review and intervention:** The student read the report and, before phase 5, asked for the commit and push. Team review pending.
+
+### PR-2026-12-02-31 — Commit and push of phases 1 to 4 of feature 004
+
+- **Date used:** 2026-12-02
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 in Docker
+- **Context:** answer to the question whether to go on to phase 5
+
+**Prompt (verbatim):** "Antes disso de commit e faça push do que temos ate agr. Depois verifique se há algum conflito com o PR do rodrigomanao"
+
+**Effect:** Work of feature 004 up to phase 4 committed on `004-disruptions` with the authorship of the student, for push after the secret scan of the commits. Conflicts with PR #98 checked after the push with a trial merge, without changing any branch. No pull request opened.
+
+**Human review and intervention:** The student read the result and asked for phase 5. Review pending.
+
+### PR-2026-12-02-32 — Phase 5 of feature 004 (US3)
+
+- **Date used:** 2026-12-02, finished on 2026-12-03
+- **Text status:** verbatim; the prompts were in Portuguese, except the second
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0
+- **Context:** after the commit, the push and the check of conflicts with PR #98
+
+**Prompts (verbatim):** "Avance para a fazer 5"; "Continue"
+
+**Effect:** T028 to T031, each test before its code: RabbitMQ in `core`, publisher of the outbox, and the connection variables in `infra/dev/compose.yaml` (review by @rodrigomanao pending). Run: core `./mvnw verify` (416 tests, after one run with an environment failure explained in `validation.md`), one deliberate fault to check a test, gitleaks, and a local stack with the broker up, stopped and back, with the form through the gateway. Not run: `make verify`, CI, the virtual machines. Not committed, not pushed.
+
+**Human review and intervention:** The student read the report and asked for the commit and push before phase 6. Team review pending.
+
+### PR-2026-12-03-01 — Commit and push of phase 5 of feature 004
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 in Docker
+- **Context:** answer to the question whether to go on to phase 6
+
+**Prompt (verbatim):** "Commit e push antes"
+
+**Effect:** Phase 5 committed on `004-disruptions` with the authorship of the student, for push after the secret scan of the commits. No pull request opened.
+
+**Human review and intervention:** The student asked to go on to phase 6. Team review pending.
+
+
+### PR-2026-12-03-02 — Phase 6 of feature 004 (integration and validation)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 and Docker 28.4.0
+- **Context:** answer to the question whether to go on to phase 6, announced as including the merge of `main` into the branch
+
+**Prompt (verbatim):** "Sim, avança"
+
+**Effect:** T032 to T034; T035 except its last repetition. `main` merged locally (`4eef9a9`, not pushed), conflict in this log solved keeping both sides. Run: verify of the three services (416, 157 and 2 tests), web (269 tests), gitleaks, workflow guard, quickstart scenarios 1 to 11, with scenario 10 differing because of `proxy.ts` of 005 (not changed). Not run: `make verify` (no `make`), CI, the virtual machines. T036 and T037 not done.
+
+**Human review and intervention:** The student read the report and asked for the correction of scenario 10. Team review pending.
+
+### PR-2026-12-03-03 — Correction of scenario 10, commit and push (004)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 and Docker 28.4.0
+- **Context:** scenario 10 differed because of `proxy.ts` (005)
+
+**Prompt (verbatim):** "Corriga o cenário 10 aqui e agora. Depois de commit e push"
+
+**Effect:** `proxy.ts` lets the request of a form reach its action when the session is not readable, test first. Run: web lint, typecheck and 274 tests, and five cases through the gateway. Phase 6, with the merge of `main`, committed on `004-disruptions` with the authorship of the student, for push after the secret scan. No pull request opened.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-04 — Review and test of PR #98 (006)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0
+- **Context:** PR #98 by @rodrigomanao (`0a0dcd2`), in a separate worktree and a throwaway local stack
+
+**Prompts (verbatim):** "Vamos fazer review e teste do 98 primeiro, como faço?"; "Corra os comandos para iniciar"; "Sim, revê o código"; "Tive a testar, e não encontrei os problemas que referiu. Sim, mantemos de 1 a 5."
+
+**Effect:** Findings reported to the student only; nothing published and no file of the PR changed. Run: lint, types, 160 tests and build of the PR, 8 temporary tests, and the purchase findings repeated in the browser through the gateway with the requests delayed by 1.5 s or less. Not run: real failures of services, screen reader, CI.
+
+**Human review and intervention:** The student tested by hand at normal speed and did not see the problems. As owner of 006, decided to keep 1 to 5 tickets per confirmation, each its own purchase (A-05); not yet written in spec 006.
+
+### PR-2026-12-03-05 — Merge of main with PR #98 and pull request of feature 004
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 and Docker 28.4.0; GitHub CLI
+- **Context:** PR #98 merged into `main` (`abbe261`)
+
+**Prompts (verbatim):** "Vou aceitar assim, vou esperar que entre no main e depois vou lhe pedir para resolver os conflitos e fazer o meu PR. Por enquanto nao precisa de fazer nada"; "O pr 98 ja entrou, resolva os conflitos e abra o PR"
+
+**Effect:** Merged `main`, solved the conflicts (entries of 004 of 2026-12-02 renumbered by one), adapted one test to the asynchronous staff page. Run: web (290 tests), core (416), gateway scenarios, gitleaks and the workflow guard; details in `validation.md`. Pushed and proposed as a pull request.
+
+**Human review and intervention:** The student accepted PR #98 as it was. Team review pending.
+
+### PR-2026-12-03-06 — Frontend of feature 004 (disruptions), on PR #99
+
+- **Date used:** 2026-12-03
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** branch `004-disruptions` of @Gmoreira346; @rodrigomanao was authorised to change its frontend
+
+**Prompt (normalized):** "Fix this and make it beautiful: GSAP animations, and the choice of day and time like on occupancy, with a nice card. On the home page, before a stop is clicked, the card shows the disruptions and, where it applies, something on the map when a station or a stretch is out of service."
+
+**Effect (web only):**
+- New public route `/api/network/notices`: today's disruptions joined with today's timetables (the lines they touch, the stops, cancelled and delayed trips), and the stops closed now.
+- Home: the map card shows today's notices (or "Good service") before a stop is chosen. On the map, closed stops are struck through and stretches between consecutive closed stops are drawn as a dashed red track (GSAP). A chosen stop that is closed says until when.
+- Staff form: type tiles with icons, lines as rows that bloom from their mark, the period as one card with the site's calendar and 24-hour time fields plus quick durations, a delay stepper, affected stops as chips, and a notice counter. The form follows each change of type with GSAP. Recorded disruptions are cards; a new one arrives lit.
+- Shared pieces: `DatePicker` (unique ids, configurable shortcuts), `TimeField`, the `useBloom` hook.
+- The form tests were adapted to the new controls; what they check is unchanged.
+
+Fixes found by looking at the result:
+- The trip effects add up every disruption, so a delay was first shown with the stop closed by another disruption. Each notice now takes its stops from its own stop effects (a diversion of trips uses its trips' stops, without stops other disruptions close), and a stop closed for every line names no line.
+- Disruptions of the day that had already ended were listed; only those not ended are shown, ordered by severity (closed stops, cancellations, diversions, then delays).
+- The delay box stretched across the form; it now takes its content's width.
+
+New tests (`tests/service-notices.test.tsx`):
+- the notices route (lines from trips, own stops, closures first, ended ones left out, 503 without `core`);
+- closed stretches only for two or more consecutive closed stops of the same line;
+- the card's good-service, unavailable and list states;
+- the 24-hour time field.
+
+Ran:
+- web lint, typecheck, tests (298) and build;
+- `make up` with local test disruptions created through `core` (a closed stop, a three-stop diversion on line 1, a delay on line 2; local data only);
+- Playwright screenshots at 1440 and 390: the home card with notices, the struck-through stops and dashed stretch on the map, the closed stop's card, the staff form (diversion with stop chips, calendar open in the period card) and the recorded list.
+
+Follow-up prompt (normalized), with a screenshot: "When I click a stop I cannot scroll when the information is too long to reach the *See timetables* button." Effect: the chosen stop's content fills the map card's fixed height.
+- The departures scroll inside the card, with no scrollbar and a soft fade at the bottom, and *See all timetables* always stays visible below them.
+- The rows keep their content's height (`grid-auto-rows: max-content`). The first attempt squeezed them on top of each other; the screenshot showed it, and this fixed it.
+- The service notices inside a departure are smaller.
+
+Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão with the local test disruptions: the list scrolls to its last departure and the link stays visible.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
