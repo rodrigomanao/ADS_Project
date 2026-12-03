@@ -2250,6 +2250,22 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 asked for the shift change. "Affected" was read as the trips the shifted one reaches or passes, not every later trip; this is open to the student's check.
 
+### PR-2026-12-03-20 — A copy also moves the trips it reaches (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-19; the explanation of how the copy works
+
+**Prompt:** "When you copy, the other affected stops should also be updated."
+
+**Effect:**
+- **Timetables editor:** ⧉ places the copy right after the trip, as before. The following trips that the copy reaches or passes now move by the same minutes, like a shift. With negative minutes, the copy goes before the trip and the earlier trips it reaches move (`copyTrips` in `lib/staff-maintenance.ts`). The hint says so.
+- **Tests:** a unit test for the copy and the trips it moves.
+- **Checks:** 373 tests, lint, typecheck and build pass. `npm run e2e` was not run.
+
+**Human review and intervention:** @hramos08 asked for it. "Affected stops" was read as the trips the copy reaches; this is open to the student's check.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

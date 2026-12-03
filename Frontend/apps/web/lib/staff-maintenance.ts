@@ -141,15 +141,36 @@ export function shiftTrips(trips: GridTrip[], row: number, shift: number): GridT
   if (!trips[row] || shift === 0) return trips;
   const next = [...trips];
   next[row] = shiftTrip(trips[row], shift);
+  return pushOn(next, row, shift);
+}
+
+/**
+ * A copy of trip `row`, `shift` minutes later, right after it (FR-003); and, as with a shift, the trips that the copy
+ * reaches or passes move by the same minutes, so the copy does not leave at or after the trip behind it
+ * (2026-12-03, @hramos08). A copy earlier (negative minutes) goes before the trip and pushes the earlier ones.
+ */
+export function copyTrips(trips: GridTrip[], row: number, shift: number): GridTrip[] {
+  if (!trips[row]) return trips;
+  const copy = copyTrip(trips[row], shift);
+  if (shift < 0) {
+    const next = [...trips.slice(0, row), copy, ...trips.slice(row)];
+    return pushOn(next, row, shift);
+  }
+  const next = [...trips.slice(0, row + 1), copy, ...trips.slice(row + 1)];
+  return shift === 0 ? next : pushOn(next, row + 1, shift);
+}
+
+/** From the trip at `row`, already in place, moves each next trip (in the direction of `shift`) that it reaches. */
+function pushOn(next: GridTrip[], row: number, shift: number): GridTrip[] {
   const step = shift > 0 ? 1 : -1;
-  for (let index = row + step; index >= 0 && index < trips.length; index += step) {
+  for (let index = row + step; index >= 0 && index < next.length; index += step) {
     const moved = minutesOfTrip(next[index - step]);
-    const other = minutesOfTrip(trips[index]);
+    const other = minutesOfTrip(next[index]);
     const common = moved.findIndex((value, column) => value !== null && other[column] !== null);
     if (common < 0) break;
     const reached = shift > 0 ? other[common]! <= moved[common]! : other[common]! >= moved[common]!;
     if (!reached) break;
-    next[index] = shiftTrip(trips[index], shift);
+    next[index] = shiftTrip(next[index], shift);
   }
   return next;
 }
