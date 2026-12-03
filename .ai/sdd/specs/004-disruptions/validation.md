@@ -196,3 +196,22 @@ Run: lint, typecheck, 274 web tests; the production build inside the image. Thro
 Nothing was recorded or closed in any of them. **Scenario 10: pass.** Not repeated: core (not changed), the other
 scenarios. **Known limits**: the address bar keeps `/api/session/expired`, and the old cookie stays until signing in or
 the next page opened, because Next.js follows the redirect inside the server; the values of the form are lost.
+
+## Merge of `main` with PR #98 (2026-12-03, `abbe261`)
+
+Conflicts: the comment of `W/app/staff/page.tsx` (that of `main` kept, link of 004 kept) and the prompt log (both kept; the
+entries of 004 of 2026-12-02 renumbered by one). `StaffPage` is now asynchronous, so the test "is linked from the staff
+area" awaits it; its assertion is the same.
+
+| Command | Result |
+|---|---|
+| lint, typecheck, test, build in web | passed, 290 tests |
+| `./mvnw verify` in core | BUILD SUCCESS, 416 tests |
+| `V8` in the other branches of `origin`; `check-workflows.sh` | none; passed |
+| Throwaway stack, scenarios 2, 3, 5 and 6, and 4 without the cancelled trip on the pages | as before |
+| Browser, gateway on port 80: staff area, record and close with the form | recorded, closed |
+| Generated passwords in the logs of core, web, gateway, ticketing | 0 matches |
+
+The script first failed because connections from Windows to the published port timed out (`core` answered inside Docker);
+it was run inside the Docker network. Not repeated after this merge: scenarios 7 to 9 (broker and components down), the
+form of scenario 10 (covered by `proxy.test.ts`), ticketing and notification (not changed), `make verify`, CI, the VMs.

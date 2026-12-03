@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -31,13 +32,13 @@ export default async function StaffTicketTypesPage() {
           Ticket types are temporarily unavailable. Please try again in a moment.
         </p>
       ) : (
-        <div className="tiles">
-          {types.data.map((type) => (
-            <section key={type.code} className="glass glass--card tile">
+        <ul className="type-forms" aria-label="Ticket types">
+          {types.data.map((type, index) => (
+            <li key={type.code} className="glass glass--card" style={{ "--i": index } as CSSProperties}>
               <TicketTypeForm type={type} />
-            </section>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </>
   );

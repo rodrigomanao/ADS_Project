@@ -10,6 +10,7 @@ const redirect = vi.fn((url: string) => {
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   redirect: (url: string) => redirect(url),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: (path: string) => revalidatePath(path) }));
@@ -452,8 +453,9 @@ describe("page", () => {
     expect(screen.getByRole("button", { name: /^Close/ })).toBeInTheDocument();
   });
 
-  it("is linked from the staff area", () => {
-    render(<StaffPage />);
+  it("is linked from the staff area", async () => {
+    cookieToken = undefined; // Without a session the page asks no service for its live facts.
+    render(await StaffPage());
     expect(screen.getByRole("link", { name: "Disruptions" })).toHaveAttribute("href", "/staff/disruptions");
   });
 });
