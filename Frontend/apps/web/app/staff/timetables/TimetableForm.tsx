@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextTrip, shiftTrip, type GridTrip } from "../../../lib/staff-maintenance";
-import { useTrialNetwork, useTrialTimetables } from "../../../lib/trial-network";
+import type { ServiceDayType, TimetableData } from "../../../lib/core-api";
+import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextTrip, shiftTrip, tripAt, tripsFromGrid, type GridTrip } from "../../../lib/staff-maintenance";
+import { readTrialNetwork, readTrialTimetables, useTrialNetwork, useTrialTimetables, writeTrialNetwork } from "../../../lib/trial-network";
 import type { MaintainedLine } from "../maintenance-data";
 import { loadCurrentTrips, saveTimetable, type TimetableSaveState } from "./actions";
 
@@ -65,13 +66,25 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
     : [];
 
   const loadedHere = loaded?.selection === selection ? loaded : null;
-  const ready: Loaded | null = trying ? { selection, trips: trialTrips } : loadedHere;
+  // Trial stops without trial times (a removal, or stops added before the minutes were asked): the trips in effect,
+  // each time under its stop, and empty cells under the trial stops.
+  const underTrialStops = (row: GridTrip): GridTrip => {
+    const byStop = new Map(direction.stops.map((stop, column) => [stop.stopId, row.times[column] ?? ""]));
+    return { ...row, times: stops.map((stop) => byStop.get(stop.stopId) ?? "") };
+  };
+  const ready: Loaded | null = trialTimetable
+    ? { selection, trips: trialTrips }
+    : trialStops && loadedHere && "trips" in loadedHere
+      ? { selection, trips: loadedHere.trips.map(underTrialStops) }
+      : loadedHere;
   const original: GridTrip[] = ready && "trips" in ready ? ready.trips : [];
   const trips: GridTrip[] = edited?.selection === selection ? edited.trips : original;
   const setTrips = (next: GridTrip[]) => {
     setEdited({ selection, trips: next });
     setPreviewing(false);
+    setAppliedHere(null);
   };
+  const [appliedHere, setAppliedHere] = useState<string | null>(null);
   const checked = checkGrid(trips, stops);
   const minutes = Number.parseInt(shift, 10) || 0;
 
@@ -80,6 +93,38 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
   const copy = (row: number) => setTrips([...trips.slice(0, row + 1), copyTrip(trips[row], minutes), ...trips.slice(row + 1)]);
   const move = (row: number) => setTrips(trips.map((trip, index) => (index === row ? shiftTrip(trip, minutes) : trip)));
   const remove = (row: number) => setTrips(trips.filter((_, index) => index !== row));
+  // A new trip: when it leaves is suggested from the last two trips, and staff may choose any other time.
+  const suggested = nextTrip(trips, minutes, stops.length).times.find((time) => time.trim()) ?? "";
+  const [leaves, setLeaves] = useState<string | null>(null);
+  const leavesAt = leaves ?? suggested;
+  const placed = tripAt(trips, leavesAt, stops.length);
+  const addTrip = () => {
+    if (!placed) return;
+    setTrips([...trips.slice(0, placed.index), placed.trip, ...trips.slice(placed.index)]);
+    setLeaves(null);
+  };
+  // In trial mode the timetable is kept in this browser with the trial stops, never saved (2026-12-03).
+  const applyOnPage = () => {
+    const data: TimetableData = {
+      lineId: line.lineId,
+      directionId: direction.directionId,
+      serviceDayType: serviceDayType as ServiceDayType,
+      trips: trips.flatMap((trip, index) => {
+        const parsed = tripsFromGrid([trip], stops);
+        if (parsed.kind !== "ok" || parsed.trips.length === 0) return [];
+        return [
+          {
+            tripId: trip.tripId ?? `trial-trip-${index + 1}`,
+            stops: parsed.trips[0].stops.map((stop) => ({ ...stop, name: stops.find((item) => item.stopId === stop.stopId)?.name ?? stop.stopId })),
+          },
+        ];
+      }),
+    };
+    writeTrialNetwork(readTrialNetwork(), { ...readTrialTimetables(), [selection]: data });
+    setEdited(null);
+    setPreviewing(false);
+    setAppliedHere(selection);
+  };
   const comparison = previewing ? compareTimetables(original, trips, stops) : null;
   const usable = ready !== null && "trips" in ready;
 
@@ -88,6 +133,11 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
       {state.kind === "refused" && (
         <p role="alert" className="notice notice--error">
           {state.message}
+        </p>
+      )}
+      {appliedHere === selection && (
+        <p role="status" className="notice notice--success">
+          Timetable applied in this browser only; nothing was saved.
         </p>
       )}
       {state.kind === "saved" && (
@@ -147,15 +197,14 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
       <p className="field__hint">
         Each column is a trip and each row a stop, in travel order. The grid starts with the timetable in effect today;
         your changes apply from the chosen day, and today&apos;s trips keep their times. Leave a cell empty where a trip
-        does not stop. A trip that passes midnight is marked &quot;next day&quot;. &quot;Add trip&quot; repeats the last
-        trip as far after it as the last two trips are apart (with one trip, by the minutes for copy and shift).
+        does not stop. A trip that passes midnight is marked &quot;next day&quot;.
       </p>
 
       {trying && (
         <p className="notice notice--info">
-          <strong>Trial timetable:</strong> these are your trial stops and the times recalculated from them. They are
-          kept in this browser only and cannot be saved; discard the trial changes on the network page to save
-          timetables again.
+          <strong>Trial timetable:</strong> this direction has trial stop changes, so the grid shows your trial stops and
+          times. Changes here are applied in this browser only and are not saved; discard the trial changes on the
+          network page to save timetables again.
         </p>
       )}
       {!ready && <p role="status">Loading the timetable…</p>}
@@ -168,17 +217,40 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
         <>
           <div className="maintenance__row maintenance__toolbar">
             <div className="field">
-              <label htmlFor="shiftMinutes">Minutes for copy and shift</label>
-              <input id="shiftMinutes" type="number" min={-720} max={720} className="maintenance__select" value={shift} onChange={(event) => setShift(event.target.value)} />
+              <label htmlFor="leavesAt">New trip leaves at</label>
+              <input
+                id="leavesAt"
+                type="text"
+                inputMode="numeric"
+                placeholder="HH:MM"
+                maxLength={5}
+                className="maintenance__select"
+                value={leavesAt}
+                aria-describedby="leavesAtHint"
+                onChange={(event) => setLeaves(event.target.value)}
+              />
             </div>
-            <button
-              type="button"
-              className="btn btn--outline"
-              onClick={() => setTrips([...trips, nextTrip(trips, minutes, stops.length)])}
-              title="The last trip again, as far after it as the last two trips are apart"
-            >
+            <button type="button" className="btn btn--outline" onClick={addTrip} disabled={!placed}>
               Add trip
             </button>
+            <button type="button" className="btn btn--ghost" onClick={() => setTrips([...trips, { times: stops.map(() => "") }])}>
+              Add empty trip
+            </button>
+          </div>
+          <p id="leavesAtHint" className="field__hint">
+            &quot;Add trip&quot; puts the new trip in its place by time, with the running times of the trip that leaves
+            just before it. The suggested time follows the gap between the last two trips. &quot;Add empty trip&quot; adds
+            a column at the end to fill by hand.
+          </p>
+          <div className="maintenance__row maintenance__toolbar">
+            <div className="field">
+              <label htmlFor="shiftMinutes">Minutes for the copy (⧉) and shift (⇥) buttons</label>
+              <input id="shiftMinutes" type="number" min={-720} max={720} className="maintenance__select" value={shift} onChange={(event) => setShift(event.target.value)} />
+            </div>
+            <p className="field__hint">
+              Each trip has ⧉ to copy it this many minutes later, ⇥ to move it by this many minutes (negative: earlier)
+              and ✕ to remove it.
+            </p>
           </div>
           <div className="maintenance__grid">
             <table aria-label="Timetable grid">
@@ -272,17 +344,23 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
             <button type="button" className="btn btn--ghost" onClick={() => setPreviewing(false)}>
               Back to editing
             </button>
-            <button type="submit" className="btn btn--primary" disabled={pending || trying} aria-busy={pending}>
-              {pending && <span className="btn__spinner" aria-hidden="true" />}
-              Confirm and save
-            </button>
+            {trying ? (
+              <button type="button" className="btn btn--primary" onClick={applyOnPage}>
+                Apply on this page
+              </button>
+            ) : (
+              <button type="submit" className="btn btn--primary" disabled={pending} aria-busy={pending}>
+                {pending && <span className="btn__spinner" aria-hidden="true" />}
+                Confirm and save
+              </button>
+            )}
           </div>
         </section>
       )}
 
       <input type="hidden" name="trips" value={JSON.stringify(trips)} />
       {!comparison && (
-        <button type="button" className="btn btn--primary" onClick={() => setPreviewing(true)} disabled={trying || !usable || !checked.valid || !effectiveFrom}>
+        <button type="button" className="btn btn--primary" onClick={() => setPreviewing(true)} disabled={!usable || !checked.valid || !effectiveFrom}>
           Preview changes
         </button>
       )}

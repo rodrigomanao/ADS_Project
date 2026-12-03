@@ -165,6 +165,36 @@ export function nextTrip(trips: GridTrip[], fallback: number, columns: number): 
   return copyTrip(last, gap);
 }
 
+/**
+ * A new trip that leaves at `departure` (HH:MM), placed among the trips in time order (2026-12-03, @hramos08): it has
+ * the running times and the stops of the trip that leaves just before it (or of the first trip, when it leaves
+ * before all of them). A small hour after the evening's last trip is read as the next day. Null for a wrong time.
+ */
+export function tripAt(trips: GridTrip[], departure: string, columns: number): { index: number; trip: GridTrip } | null {
+  const time = normaliseTime(departure);
+  if (!time) return null;
+  let at = minutes(time);
+  const starts = trips.map((trip) => {
+    const cells = minutesOfTrip(trip);
+    const column = cells.findIndex((value) => value !== null);
+    return column < 0 ? null : cells[column]!;
+  });
+  const known = starts.filter((start): start is number => start !== null);
+  if (known.length === 0) {
+    return { index: trips.length, trip: { times: Array.from({ length: columns }, (_, column) => (column === 0 ? time : "")) } };
+  }
+  const earliest = Math.min(...known);
+  const latest = Math.max(...known);
+  if (at < earliest && at + DAY - latest < earliest - at) at += DAY;
+  let template = -1;
+  starts.forEach((start, index) => {
+    if (start !== null && start <= at && (template < 0 || start >= starts[template]!)) template = index;
+  });
+  if (template < 0) template = starts.indexOf(earliest);
+  const after = starts.findIndex((start) => start !== null && start > at);
+  return { index: after < 0 ? trips.length : after, trip: copyTrip(trips[template], at - starts[template]!) };
+}
+
 /** Trips added, removed and changed against the version in effect, for the preview (FR-005). */
 export function compareTimetables(
   before: GridTrip[],

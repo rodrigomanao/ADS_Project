@@ -2134,6 +2134,24 @@ The agent asked two questions:
 
 **Human review and intervention:** the rule for the new trip's times is the agent's reading of "based on the other trips". It is recorded in `validation.md` for @hramos08 to confirm.
 
+### PR-2026-12-03-14 — New trip could not be submitted; trip tools (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Playwright with the installed Chrome
+- **Context:** PR-2026-12-03-13; a screenshot of "Minutes for copy and shift" next to "Add trip"
+
+**Prompt:** "When I add a new trip I can't submit the change. I also don't understand what the thing in the screenshot does. And did you remove the option to put it wherever I wanted?"
+
+**Effect:**
+- **Cause:** a probe in Chrome found that a direction with trial stops but no trial times showed 0 trips, with saving off.
+- **Trial grid:** it now shows the real trips under the trial stops, and the timetable is applied in the browser.
+- **Placement:** "Add trip" takes a departure time (suggested, editable) and places the trip by time.
+- **Other:** "Add empty trip" is back, and the minutes field says what it is for.
+- **Checks:** 362 tests, lint, typecheck and build pass. `npm run e2e`: 4 passed. The database is unchanged.
+
+**Human review and intervention:** @hramos08 checks the timetable page by hand. Applying timetables in the browser for trial directions follows the student's earlier choice of trial mode.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

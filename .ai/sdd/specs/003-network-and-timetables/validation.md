@@ -261,3 +261,30 @@ Ran:
 - Built-in browser: with "Helder" before República as a trial in `localStorage`, the home map had 37 markers and no two names closer than 12 px. Portagem, Norton de Matos and República had one marker each. The test entry was removed afterwards.
 
 Not run: "Add trip" by hand in the staff page (unit and component tests only).
+
+### New trip could not be submitted; trip tools (2026-12-03, @hramos08)
+
+Feedback (screenshot of "Minutes for copy and shift" next to "Add trip"):
+- after adding a trip, the change could not be submitted;
+- it was not clear what that field does;
+- the option to put the trip where staff want was gone.
+
+Findings, from a temporary Playwright probe in Chrome as staff (writing nothing):
+- Without trial changes, "Add trip" and the preview worked. The new trip went to the end of 70+ columns, past midnight.
+- With a trial stop added before the minutes were asked, as the student's browser had, `/staff/timetables` showed **0 trips** and "Preview changes" was off. That was the defect: a direction with trial stops but no trial times showed an empty grid.
+
+Changes (`TimetableForm.tsx`, `tripAt` in `lib/staff-maintenance.ts`):
+- **Trial stops without trial times:** the grid shows the trips in effect, each time under its stop, and empty cells under the trial stops.
+- **Trial directions:** a timetable can be previewed and then "Apply on this page", which keeps it in the browser with the trial changes. It is never saved.
+- **"New trip leaves at" + "Add trip":**
+  - the field is filled with the suggestion (the gap between the last two trips), and staff can type any time;
+  - the trip goes in its place by time, with the stops and running times of the trip that leaves just before it (or of the first trip);
+  - a small hour after the evening's last trip is the next day.
+- **"Add empty trip"** is back.
+- **The minutes field** is now "Minutes for the copy (⧉) and shift (⇥) buttons", with a hint on ⧉, ⇥ and ✕.
+
+Ran:
+- Web: lint, typecheck, `npm test` (362 tests, the new ones red first) and `npm run build`: all pass.
+- `make up`, then `npm run e2e`: 4 passed. The journeys now also check a trial timetable applied in the browser, and a trip added at a chosen time between trips 1 and 2.
+- Database counts are the same before and after (36, 142, 18, 16162).
+- Probe in Chrome as staff, with the student's case (trial stop "Helder", no trial times): 71 trips shown, Helder empty, a trip added and applied. The probe was deleted afterwards.

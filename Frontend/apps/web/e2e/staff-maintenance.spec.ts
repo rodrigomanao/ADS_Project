@@ -106,7 +106,14 @@ test("staff try adding and removing stops on the page only; the saved network do
   await expect(page.getByText("Trial timetable:")).toBeVisible();
   await expect(page.getByLabel(`Trip 1, ${NEW_STOP}`, { exact: true })).toHaveValue(later(firstTrip[0].scheduledTime, 2));
   await expect(page.getByLabel("Trip 1, Casa do Sal", { exact: true })).toHaveValue(later(firstTrip[0].scheduledTime, 5));
-  await expect(page.getByRole("button", { name: "Preview changes" })).toBeDisabled();
+  // A trial timetable is applied in the browser, never saved.
+  await page.getByRole("button", { name: "Add empty trip" }).click();
+  await page.getByRole("button", { name: "Remove trip 1", exact: true }).click();
+  await page.getByRole("button", { name: "Preview changes" }).click();
+  const trialPreview = page.getByRole("region", { name: "Changes before saving" });
+  await expect(trialPreview.getByRole("button", { name: "Confirm and save" })).toHaveCount(0);
+  await trialPreview.getByRole("button", { name: "Apply on this page" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Timetable applied in this browser only" })).toBeVisible();
 
   // The home map on this browser draws the trial stop and says it is a trial; coming back, the editor still has it.
   await expect(await mapMarkers(page, NEW_STOP)).toHaveCount(1);
@@ -165,11 +172,26 @@ test("staff edit a timetable grid and see the preview, without saving it", async
   await first.fill(time);
   await expect(first).not.toHaveAttribute("aria-invalid", "true");
 
-  // Removing a trip shows up in the preview; going back to editing saves nothing.
+  // A new trip at a chosen time goes in its place with the running times of the trip before it.
+  const second = await page.getByLabel("Trip 2, Casa do Sal", { exact: true }).inputValue();
+  const minutesOf = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+  const gap = minutesOf(second) - minutesOf(time);
+  expect(gap).toBeGreaterThan(1);
+  const between = minutesOf(time) + 1;
+  const clock = (total: number) => `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  const coimbra = await page.getByLabel("Trip 1, Coimbra-B", { exact: true }).inputValue();
+  const leaves = clock(minutesOf(coimbra) + 1);
+  await page.getByLabel("New trip leaves at").fill(leaves);
+  await page.getByRole("button", { name: "Add trip" }).click();
+  await expect(page.getByLabel("Trip 2, Coimbra-B", { exact: true })).toHaveValue(leaves);
+  await expect(page.getByLabel("Trip 2, Casa do Sal", { exact: true })).toHaveValue(clock(between));
+
+  // Removing a trip shows up in the preview too; going back to editing saves nothing.
   await page.getByRole("button", { name: "Remove trip 1", exact: true }).click();
   await page.getByRole("button", { name: "Preview changes" }).click();
   const preview = page.getByRole("region", { name: "Changes before saving" });
   await expect(preview).toBeVisible();
+  await expect(preview).toContainText("Added (1)");
   await expect(preview.getByRole("button", { name: "Confirm and save" })).toBeVisible();
   await preview.getByRole("button", { name: "Back to editing" }).click();
   await expect(preview).toHaveCount(0);

@@ -21,7 +21,7 @@ import { StopSequenceForm } from "../app/staff/network/StopSequenceForm";
 import type { MaintainedLine } from "../app/staff/maintenance-data";
 import { saveTimetable } from "../app/staff/timetables/actions";
 import { TimetableForm } from "../app/staff/timetables/TimetableForm";
-import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextDay, nextTrip, shiftTrip, tripsFromGrid } from "../lib/staff-maintenance";
+import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextDay, nextTrip, shiftTrip, tripAt, tripsFromGrid } from "../lib/staff-maintenance";
 
 function staffToken(): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -172,6 +172,22 @@ describe("timetable grid", () => {
     expect(nextTrip([], 15, 3)).toEqual({ times: ["", "", ""] });
     // Two trips at the same time give no gap: the given minutes are used.
     expect(nextTrip([{ times: ["07:00", "07:10"] }, { times: ["07:00", "07:10"] }], 15, 2)).toEqual({ times: ["07:15", "07:25"] });
+  });
+
+  it("places a trip at a departure time with the running times of the trip leaving before it", () => {
+    const trips = [{ tripId: "t-1", times: ["07:00", "07:10"] }, { tripId: "t-2", times: ["07:30", "07:42"] }];
+    expect(tripAt(trips, "07:15", 2)).toEqual({ index: 1, trip: { times: ["07:15", "07:25"] } });
+    expect(tripAt(trips, "08:00", 2)).toEqual({ index: 2, trip: { times: ["08:00", "08:12"] } });
+    // Before the first trip: the first trip's running times.
+    expect(tripAt(trips, "06:00", 2)).toEqual({ index: 0, trip: { times: ["06:00", "06:10"] } });
+    // A short trip keeps its pattern: the time is where it starts.
+    expect(tripAt([{ times: ["", "07:10"] }], "09:00", 2)).toEqual({ index: 1, trip: { times: ["", "09:00"] } });
+    // After the last trip of the evening, a small hour is the next day.
+    const evening = [{ times: ["06:00", "06:10"] }, { times: ["23:50", "00:00"] }];
+    expect(tripAt(evening, "00:30", 2)).toEqual({ index: 2, trip: { times: ["00:30", "00:40"], startsNextDay: true } });
+    expect(tripAt(evening, "05:00", 2)).toEqual({ index: 0, trip: { times: ["05:00", "05:10"] } });
+    expect(tripAt(trips, "7h", 2)).toBeNull();
+    expect(tripAt([], "07:00", 2)).toEqual({ index: 0, trip: { times: ["07:00", ""] } });
   });
 
   it("gives the day after a date, across a month end", () => {
@@ -345,7 +361,12 @@ describe("staff maintenance forms", () => {
   const ONE_TRIP = [{ tripId: "t-1", stops: [{ stopId: "stop-a", name: "Alpha", scheduledTime: "07:00", dayOffset: 0 }, { stopId: "stop-c", name: "Charlie", scheduledTime: "07:20", dayOffset: 0 }] }];
 
   it("shows the timetable with one column per trip and one row per stop, from tomorrow by default (D-2)", async () => {
-    answerTimetable(ONE_TRIP);
+    const trips = [{ tripId: "t-1", stops: [{ stopId: "stop-a", name: "Alpha", scheduledTime: "07:00", dayOffset: 0 }, { stopId: "stop-c", name: "Charlie", scheduledTime: "07:20", dayOffset: 0 }] }];
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes("/timetables")
+        ? json(200, { lineId: "line-1", directionId: "outbound", serviceDayType: "WEEKDAY", trips })
+        : json(200, { lineId: "line-1", directionId: "outbound", stops: STOPS }),
+    );
     render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
 
     expect(await screen.findByLabelText("Trip 1, Alpha")).toHaveValue("07:00");
@@ -368,10 +389,41 @@ describe("staff maintenance forms", () => {
     render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
     await screen.findByLabelText("Trip 2, Alpha");
 
+    // The departure is suggested from the last two trips; adding it puts the trip in its place.
+    expect(screen.getByLabelText("New trip leaves at")).toHaveValue("08:00");
     fireEvent.click(screen.getByRole("button", { name: "Add trip" }));
     expect(screen.getByLabelText("Trip 3, Alpha")).toHaveValue("08:00");
     expect(screen.getByLabelText("Trip 3, Bravo")).toHaveValue("");
     expect(screen.getByLabelText("Trip 3, Charlie")).toHaveValue("08:22");
+  });
+
+  // 2026-12-03, @hramos08: "where I want": staff choose when the new trip leaves.
+  it("adds a trip at the time staff choose, in time order, with the running times of the trip before it", async () => {
+    answerTimetable([
+      ...ONE_TRIP,
+      { tripId: "t-2", stops: [{ stopId: "stop-a", name: "Alpha", scheduledTime: "07:30", dayOffset: 0 }, { stopId: "stop-c", name: "Charlie", scheduledTime: "07:52", dayOffset: 0 }] },
+    ]);
+    render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+    await screen.findByLabelText("Trip 2, Alpha");
+
+    fireEvent.change(screen.getByLabelText("New trip leaves at"), { target: { value: "07:15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add trip" }));
+    expect(screen.getByLabelText("Trip 2, Alpha")).toHaveValue("07:15");
+    expect(screen.getByLabelText("Trip 2, Charlie")).toHaveValue("07:35");
+    expect(screen.getByLabelText("Trip 3, Alpha")).toHaveValue("07:30");
+
+    fireEvent.change(screen.getByLabelText("New trip leaves at"), { target: { value: "7h" } });
+    expect(screen.getByRole("button", { name: "Add trip" })).toBeDisabled();
+  });
+
+  it("still adds an empty trip to fill by hand, and says what the minutes are for", async () => {
+    answerTimetable(ONE_TRIP);
+    render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+    await screen.findByLabelText("Trip 1, Alpha");
+    fireEvent.click(screen.getByRole("button", { name: "Add empty trip" }));
+    expect(screen.getByLabelText("Trip 2, Alpha")).toHaveValue("");
+    expect(screen.getByLabelText("Trip 2, Charlie")).toHaveValue("");
+    expect(screen.getByLabelText(/Minutes for the copy \(⧉\) and shift \(⇥\) buttons/)).toBeInTheDocument();
   });
 
   it("copies a trip with a shift, shifts a whole trip and deletes a trip", async () => {
@@ -379,12 +431,12 @@ describe("staff maintenance forms", () => {
     const { container } = render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
     await screen.findByLabelText("Trip 1, Alpha");
 
-    fireEvent.change(screen.getByLabelText("Minutes for copy and shift"), { target: { value: "15" } });
+    fireEvent.change(screen.getByLabelText(/Minutes for the copy/), { target: { value: "15" } });
     fireEvent.click(screen.getByRole("button", { name: "Copy trip 1 with the shift" }));
     expect(screen.getByLabelText("Trip 2, Alpha")).toHaveValue("07:15");
     expect(screen.getByLabelText("Trip 2, Charlie")).toHaveValue("07:35");
 
-    fireEvent.change(screen.getByLabelText("Minutes for copy and shift"), { target: { value: "-5" } });
+    fireEvent.change(screen.getByLabelText(/Minutes for the copy/), { target: { value: "-5" } });
     fireEvent.click(screen.getByRole("button", { name: "Shift trip 2" }));
     expect(screen.getByLabelText("Trip 2, Alpha")).toHaveValue("07:10");
 
@@ -746,7 +798,7 @@ describe("stop editor in trial mode: times of an added stop", () => {
 });
 
 describe("staff timetables with trial changes", () => {
-  it("shows the recalculated trial timetable with the trial stop, and does not save it", async () => {
+  it("shows the recalculated trial timetable with the trial stop, and applies changes in the browser instead of saving", async () => {
     window.localStorage.setItem(
       "metro.staff.trialNetwork",
       JSON.stringify({ "line-1|outbound": [STOPS[0], { stopId: "trial-new-1", name: "Echo" }, STOPS[1], STOPS[2]] }),
@@ -778,6 +830,44 @@ describe("staff timetables with trial changes", () => {
     expect(await screen.findByText(/trial timetable/i)).toBeInTheDocument();
     expect(screen.getByLabelText("Trip 1, Echo")).toHaveValue("07:03");
     expect(screen.getByLabelText("Trip 1, Bravo")).toHaveValue("07:07");
-    expect(screen.getByRole("button", { name: "Preview changes" })).toBeDisabled();
+
+    // Changes to a trial timetable are applied in the browser, not saved (2026-12-03).
+    fireEvent.click(screen.getByRole("button", { name: "Add trip" }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview changes" }));
+    const preview = screen.getByRole("region", { name: "Changes before saving" });
+    expect(within(preview).queryByRole("button", { name: "Confirm and save" })).toBeNull();
+    fireEvent.click(within(preview).getByRole("button", { name: "Apply on this page" }));
+    expect(await screen.findByText(/Timetable applied in this browser only/)).toBeInTheDocument();
+    const kept = JSON.parse(window.localStorage.getItem("metro.staff.trialTimetables") ?? "{}")["line-1|outbound|WEEKDAY"];
+    expect(kept.trips).toHaveLength(2);
+    expect(kept.trips[1].stops.map((stop: { name: string }) => stop.name)).toEqual(["Alpha", "Echo", "Bravo", "Charlie"]);
+    expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "PUT")).toBe(false);
+  });
+
+  it("shows the real trips with the trial stops when there are no trial times, and lets staff apply them", async () => {
+    window.localStorage.setItem(
+      "metro.staff.trialNetwork",
+      JSON.stringify({ "line-1|outbound": [{ stopId: "trial-new-1", name: "Helder" }, ...STOPS] }),
+    );
+    const trips = [{ tripId: "t-1", stops: [{ stopId: "stop-a", name: "Alpha", scheduledTime: "07:00", dayOffset: 0 }, { stopId: "stop-c", name: "Charlie", scheduledTime: "07:20", dayOffset: 0 }] }];
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes("/timetables")
+        ? json(200, { lineId: "line-1", directionId: "outbound", serviceDayType: "WEEKDAY", trips })
+        : json(200, { lineId: "line-1", directionId: "outbound", stops: STOPS }),
+    );
+    render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+
+    expect(await screen.findByLabelText("Trip 1, Alpha")).toHaveValue("07:00");
+    expect(screen.getByLabelText("Trip 1, Helder")).toHaveValue("");
+    expect(screen.getByLabelText("Trip 1, Charlie")).toHaveValue("07:20");
+    fireEvent.change(screen.getByLabelText("Trip 1, Helder"), { target: { value: "06:55" } });
+    fireEvent.click(screen.getByRole("button", { name: "Preview changes" }));
+    fireEvent.click(within(screen.getByRole("region", { name: "Changes before saving" })).getByRole("button", { name: "Apply on this page" }));
+    const kept = JSON.parse(window.localStorage.getItem("metro.staff.trialTimetables") ?? "{}")["line-1|outbound|WEEKDAY"];
+    expect(kept.trips[0].stops.map((stop: { name: string; scheduledTime: string }) => `${stop.name} ${stop.scheduledTime}`)).toEqual([
+      "Helder 06:55",
+      "Alpha 07:00",
+      "Charlie 07:20",
+    ]);
   });
 });
