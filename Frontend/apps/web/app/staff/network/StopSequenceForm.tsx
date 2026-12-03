@@ -32,6 +32,8 @@ const SERVICE_DAYS: ServiceDayType[] = ["WEEKDAY", "SATURDAY", "SUNDAY_OR_HOLIDA
 const MINUTES = /^\d{1,3}$/;
 
 const NEW = "__new__";
+const AT_START = "__start__";
+const AT_END = "__end__";
 
 const DAY_LABELS: Record<string, string> = { WEEKDAY: "Weekdays", SATURDAY: "Saturdays", SUNDAY_OR_HOLIDAY: "Sundays and holidays" };
 
@@ -88,12 +90,14 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
   if (savedHere) for (const stop of state.stops) knownStops.set(stop.stopId, stop.name);
   const [choice, setChoice] = useState(NEW);
   const [newName, setNewName] = useState("");
-  const [position, setPosition] = useState("");
+  // Where the new stop goes: at the start, after a chosen stop of the list, or at the end (the default).
+  const [place, setPlace] = useState(AT_END);
   // Trial mode: the minutes from the stop before and to the stop after, for the times of the added stop.
   const [toNew, setToNew] = useState("");
   const [toNext, setToNext] = useState("");
-  const slot = Number(position);
-  const insertAt = Number.isInteger(slot) && slot >= 1 && slot <= rows.length ? slot - 1 : rows.length;
+  const after = rows.findIndex((row) => row.key === place);
+  const insertAt = place === AT_START ? 0 : after >= 0 ? after + 1 : rows.length;
+  const placeValue = insertAt === rows.length ? AT_END : place;
   const asksToNew = trial && rows.length > 0 && insertAt > 0;
   const asksToNext = trial && rows.length > 0 && insertAt < rows.length;
   const minutesReady = (!asksToNew || MINUTES.test(toNew.trim())) && (!asksToNext || MINUTES.test(toNext.trim()));
@@ -112,7 +116,7 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
     next.splice(insertAt, 0, row);
     setRows(next);
     setNewName("");
-    setPosition("");
+    setPlace(AT_END);
     setToNew("");
     setToNext("");
   };
@@ -367,8 +371,21 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
             </div>
           )}
           <div className="field">
-            <label htmlFor="addPosition">Position (empty: at the end)</label>
-            <input id="addPosition" type="number" min={1} max={rows.length + 1} className="maintenance__select" value={position} onChange={(event) => setPosition(event.target.value)} />
+            <label htmlFor="addPlace">Where to add it</label>
+            <select id="addPlace" className="maintenance__select" value={placeValue} onChange={(event) => setPlace(event.target.value)}>
+              {rows.length === 0 ? (
+                <option value={AT_END}>At the start</option>
+              ) : (
+                <>
+                  <option value={AT_START}>{`At the start, before ${rows[0].name}`}</option>
+                  {rows.map((row, index) => (
+                    <option key={row.key} value={index === rows.length - 1 ? AT_END : row.key}>
+                      {`After ${row.name}${index === rows.length - 1 ? " (at the end)" : ""}`}
+                    </option>
+                  ))}
+                </>
+              )}
+            </select>
           </div>
           {asksToNew && (
             <div className="field">

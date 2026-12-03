@@ -288,3 +288,19 @@ Ran:
 - `make up`, then `npm run e2e`: 4 passed. The journeys now also check a trial timetable applied in the browser, and a trip added at a chosen time between trips 1 and 2.
 - Database counts are the same before and after (36, 142, 18, 16162).
 - Probe in Chrome as staff, with the student's case (trial stop "Helder", no trial times): 71 trips shown, Helder empty, a trip added and applied. The probe was deleted afterwards.
+
+### Choosing where an added stop goes (2026-12-03, @hramos08)
+
+Feedback: staff want to keep putting the new stop wherever they choose. Asked how; the student chose "choose the neighbour" over a position number.
+
+Change (`StopSequenceForm.tsx`):
+- The "Position (empty: at the end)" number is replaced by a list, "Where to add it":
+  - "At the start, before [first stop]";
+  - "After [stop]" for every stop of the list, the last one marked "(at the end)", which is the default.
+- The list follows the stops on the page. After a stop is added, it goes back to the end.
+- The minutes asked are unchanged: from the stop before, and to the stop after, only those that exist at the chosen place.
+
+Ran:
+- Web: lint, typecheck, `npm test` (363 tests; the updated and new ones red first) and `npm run build`: all pass.
+- `make up`, then `npm run e2e`: 4 passed. The trial journey picks "After Coimbra-B" from the list.
+- Database counts are the same before and after (36, 142, 18, 16162).

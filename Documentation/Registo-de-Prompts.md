@@ -2152,6 +2152,23 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 checks the timetable page by hand. Applying timetables in the browser for trial directions follows the student's earlier choice of trial mode.
 
+### PR-2026-12-03-15 — Choose where an added stop goes (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Playwright with the installed Chrome
+- **Context:** PR-2026-12-03-14; the trip placement answer
+
+**Prompt:** "But I wanted to keep putting the stop wherever I wanted." Asked how, the student chose "choose the neighbour".
+
+**Effect:**
+- **Stop editor:** the position number is replaced by a list "Where to add it": at the start, or after any stop of the list (at the end by default).
+- **Minutes:** still asked from the stop before and to the stop after, as the chosen place needs.
+- **Tests:** unit tests and the staff e2e choose the place from the list.
+- **Checks:** 363 tests, lint, typecheck and build pass. `npm run e2e`: 4 passed. The database is unchanged.
+
+**Human review and intervention:** @hramos08 chose the list of neighbouring stops over a position number.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

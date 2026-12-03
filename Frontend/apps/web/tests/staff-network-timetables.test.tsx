@@ -62,6 +62,13 @@ function stopNames(): string[] {
   return within(list).getAllByRole("listitem").map((item) => item.querySelector(".maintenance__stop-name")?.textContent ?? "");
 }
 
+/** Chooses where the new stop goes, by the text of the option ("After Alpha", "At the start, before Alpha"…). */
+function placeStop(text: string) {
+  const select = screen.getByLabelText("Where to add it") as HTMLSelectElement;
+  const option = within(select).getByRole("option", { name: text }) as HTMLOptionElement;
+  fireEvent.change(select, { target: { value: option.value } });
+}
+
 const fetchMock = vi.fn();
 
 beforeEach(() => {
@@ -337,7 +344,7 @@ describe("staff maintenance forms", () => {
     const sent = () => JSON.parse((container.querySelector('input[name="stops"]') as HTMLInputElement).value);
 
     fireEvent.change(screen.getByLabelText("Name of the new stop"), { target: { value: "Delta" } });
-    fireEvent.change(screen.getByLabelText("Position (empty: at the end)"), { target: { value: "2" } });
+    placeStop("After Alpha");
     fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
     expect(sent()).toEqual([{ stopId: "stop-a" }, { name: "Delta" }, { stopId: "stop-b" }, { stopId: "stop-c" }]);
     expect(screen.getByText(/not saved yet/)).toBeInTheDocument();
@@ -642,7 +649,7 @@ describe("stop editor in trial mode", () => {
     );
     render(<StopSequenceForm lines={LINES} trial />);
     fireEvent.change(screen.getByLabelText("Name of the new stop"), { target: { value: "Echo" } });
-    fireEvent.change(screen.getByLabelText("Position (empty: at the end)"), { target: { value: "2" } });
+    placeStop("After Alpha");
     fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "3" } });
     fireEvent.change(screen.getByLabelText("Minutes to the stop after"), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
@@ -678,7 +685,7 @@ describe("stop editor in trial mode", () => {
     );
     const first = render(<StopSequenceForm lines={LINES} trial />);
     fireEvent.change(screen.getByLabelText("Name of the new stop"), { target: { value: "Echo" } });
-    fireEvent.change(screen.getByLabelText("Position (empty: at the end)"), { target: { value: "2" } });
+    placeStop("After Alpha");
     fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "3" } });
     fireEvent.change(screen.getByLabelText("Minutes to the stop after"), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
@@ -725,12 +732,35 @@ describe("stop editor in trial mode: times of an added stop", () => {
 
   const add = (name: string, position: string) => {
     fireEvent.change(screen.getByLabelText("Name of the new stop"), { target: { value: name } });
-    fireEvent.change(screen.getByLabelText("Position (empty: at the end)"), { target: { value: position } });
+    placeStop(position);
   };
+
+  // 2026-12-03, @hramos08: staff choose the stop the new one goes after, instead of typing a position number.
+  it("offers the start and every stop of the list to put the new stop after, at the end by default", () => {
+    render(<StopSequenceForm lines={LINES} trial />);
+    const select = screen.getByLabelText("Where to add it") as HTMLSelectElement;
+    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "At the start, before Alpha",
+      "After Alpha",
+      "After Bravo",
+      "After Charlie (at the end)",
+    ]);
+    expect(select.selectedOptions[0].textContent).toBe("After Charlie (at the end)");
+    expect(screen.queryByLabelText("Position (empty: at the end)")).toBeNull();
+
+    add("Echo", "After Bravo");
+    fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Minutes to the stop after"), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
+    expect(stopNames()).toEqual(["Alpha", "Bravo", "Echo", "Charlie"]);
+    // The list of places follows the list of stops, and goes back to the end.
+    expect((screen.getByLabelText("Where to add it") as HTMLSelectElement).selectedOptions[0].textContent).toBe("After Charlie (at the end)");
+    expect(within(screen.getByLabelText("Where to add it")).getByRole("option", { name: "After Echo" })).toBeInTheDocument();
+  });
 
   it("asks the minutes from the stop before and to the stop after, only those that exist at the position", () => {
     render(<StopSequenceForm lines={LINES} trial />);
-    add("Echo", "2");
+    add("Echo", "After Alpha");
     expect(screen.getByLabelText("Minutes from the stop before")).toBeInTheDocument();
     expect(screen.getByLabelText("Minutes to the stop after")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add to the list" })).toBeDisabled();
@@ -739,18 +769,18 @@ describe("stop editor in trial mode: times of an added stop", () => {
     fireEvent.change(screen.getByLabelText("Minutes to the stop after"), { target: { value: "4" } });
     expect(screen.getByRole("button", { name: "Add to the list" })).toBeEnabled();
 
-    add("Echo", "1");
+    add("Echo", "At the start, before Alpha");
     expect(screen.queryByLabelText("Minutes from the stop before")).toBeNull();
     expect(screen.getByLabelText("Minutes to the stop after")).toBeInTheDocument();
 
-    add("Echo", "");
+    add("Echo", "After Charlie (at the end)");
     expect(screen.getByLabelText("Minutes from the stop before")).toBeInTheDocument();
     expect(screen.queryByLabelText("Minutes to the stop after")).toBeNull();
   });
 
   it("does not ask for minutes outside trial mode", () => {
     render(<StopSequenceForm lines={LINES} />);
-    add("Echo", "2");
+    add("Echo", "After Alpha");
     expect(screen.queryByLabelText("Minutes from the stop before")).toBeNull();
     expect(screen.queryByLabelText("Minutes to the stop after")).toBeNull();
   });
@@ -758,7 +788,7 @@ describe("stop editor in trial mode: times of an added stop", () => {
   it("recalculates every trip that runs past the new stop and keeps the times in the browser", async () => {
     answerCore([STOPS[0], { stopId: null, name: "Echo" }, STOPS[1], STOPS[2]]);
     render(<StopSequenceForm lines={LINES} trial />);
-    add("Echo", "2");
+    add("Echo", "After Alpha");
     fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "3" } });
     fireEvent.change(screen.getByLabelText("Minutes to the stop after"), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
@@ -780,7 +810,7 @@ describe("stop editor in trial mode: times of an added stop", () => {
   it("puts a first stop before the trips' old first stop, earlier by the minutes to it", async () => {
     answerCore([{ stopId: null, name: "Zulu" }, ...STOPS]);
     render(<StopSequenceForm lines={LINES} trial />);
-    add("Zulu", "1");
+    add("Zulu", "At the start, before Alpha");
     fireEvent.change(screen.getByLabelText("Minutes to the stop after"), { target: { value: "5" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
     fireEvent.click(screen.getByRole("button", { name: "Review changes" }));

@@ -77,7 +77,7 @@ test("staff try adding and removing stops on the page only; the saved network do
   // 1. Add a new stop after Coimbra-B (D-4): only line 3 changes, and only on this page.
   await page.getByLabel("Stop", { exact: true }).selectOption({ label: "New stop…" });
   await page.getByLabel("Name of the new stop").fill(NEW_STOP);
-  await page.getByLabel("Position (empty: at the end)").fill("2");
+  await page.getByLabel("Where to add it").selectOption({ label: "After Coimbra-B" });
   // The trip times follow from the minutes from the stop before and to the stop after.
   await page.getByLabel("Minutes from the stop before").fill("2");
   await page.getByLabel("Minutes to the stop after").fill("3");
