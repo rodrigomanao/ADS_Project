@@ -2310,6 +2310,25 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 discards the trial changes in their own browser; the agent cannot reach it.
 
+### PR-2026-12-03-23 — Trip buttons over their columns (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; the app's browser pane on a local dev server
+- **Context:** a screenshot of the timetable grid header, where the copy, shift and remove buttons sat between the columns
+
+**Prompt:** "Could you fix the buttons, since they are not in the right positions?"
+
+**Effect:**
+- **Timetable grid:** each trip's header shows its name above its three buttons, centred and inside its own column. Before, the header was at most 7rem wide and the buttons spilled into the next column.
+- **Cells:** the times are centred under them, and a cell's error or "Next day" note wraps inside the cell (CSS only, `app/globals.css`).
+- **Checks:**
+  - in the browser pane, the buttons of trips 1 to 4 fall inside their columns, also with an error in a cell;
+  - 377 tests, lint and build pass;
+  - `npm run e2e` was not run.
+
+**Human review and intervention:** @hramos08 reported the misplaced buttons.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

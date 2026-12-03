@@ -5799,6 +5799,39 @@ textarea.input {
   z-index: 2;
 }
 
+/* A trip's header: its name above its copy, shift and remove buttons, centred over its column of times
+   (2026-12-03, @hramos08: the buttons overflowed into the next column). */
+.maintenance__grid thead th:not(:first-child) {
+  max-width: none;
+  text-align: center;
+}
+
+.maintenance__grid thead th:not(:first-child) > span:first-child {
+  display: block;
+}
+
+.maintenance__grid thead .maintenance__actions {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin: 2px 0 0;
+}
+
+.maintenance__grid thead .maintenance__actions .btn {
+  min-height: 26px;
+  padding: 0 5px;
+}
+
+.maintenance__grid tbody td {
+  text-align: center;
+}
+
+.maintenance__grid .maintenance__cell-error,
+.maintenance__grid .maintenance__cell-note {
+  margin: 2px auto 0;
+  white-space: normal;
+}
+
 .maintenance__grid input[type="time"] {
   padding: 2px 4px;
   border: 1px solid var(--border);
