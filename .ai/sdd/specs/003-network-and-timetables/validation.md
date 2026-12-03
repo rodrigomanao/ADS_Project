@@ -162,4 +162,24 @@ Change: the stop editor at `/staff/network` no longer has the move (↑/↓) but
 
 Ran: web lint, typecheck, `npm test` (333 tests) and `npm run build`: all pass. The tests that moved or renamed stops now check that the list offers neither, and the trial and preview tests use removals. `make up` rebuilt the stack; `make health` UP.
 
-Not run: the page by hand, and `npm run e2e`. `e2e/staff-maintenance.spec.ts` still moves stops and expects them saved, so it fails until it is rewritten for these rules.
+Not run: the page by hand.
+
+### Staff e2e rewritten for trial mode and add-and-remove only (2026-12-03)
+
+`e2e/staff-maintenance.spec.ts` now writes nothing:
+- **Stops:**
+  - the list has no move buttons or name fields;
+  - a new stop is added and applied on the page;
+  - removing Açude, on the stretch that lines 2 and 3 share, is reviewed with line 2 listed and applied on the page; line 2 shows it in the editor;
+  - "Discard trial changes" brings the saved order back;
+  - `core` and the line 2 page are unchanged.
+- **Timetable:**
+  - the date defaults to tomorrow;
+  - a wrong cell is flagged and blocks the preview;
+  - a removed trip opens the preview, then "Back to editing", with nothing saved.
+
+Ran on 2026-12-03:
+- The local stack had been stopped (no containers), so `make up` was run first; `make health` was UP.
+- `npm run e2e`: **4 passed** (2 staff, 2 passenger).
+- The local database counts before and after the run are the same: 36 stops, 142 direction stops, 18 versions, 16162 stop times.
+- Web lint and typecheck pass.

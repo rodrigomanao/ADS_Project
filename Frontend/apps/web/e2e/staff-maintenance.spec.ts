@@ -1,8 +1,8 @@
-// Feature 003 T036 (US3; D-2 to D-5): a staff member creates stops and sees them on the map, edits a timetable,
-// changes an order that another line shares and sees it on both lines, then removes the test stops again.
-// It runs against the local stack only: it creates two stops (left in `network_stop`, on no line, after the run)
-// and one Sunday timetable version of line 3 outbound on a random future date (after the clean-up, the same trips
-// as the version in effect, to the minute).
+// Feature 003 T036 (US3; D-2, D-4, D-5) as the stop editor works since 2026-12-03 (@hramos08):
+// - trial mode: stop changes are applied on the page only and never saved;
+// - stops can only be added and removed, not moved or renamed.
+// The journey writes nothing: it checks that the network in `core` is the same afterwards, and the timetable part
+// stops at the preview (timetables are still saved, so it goes back to editing instead of confirming).
 import { expect, test, type Page } from "@playwright/test";
 
 const CORE = process.env.E2E_CORE_URL ?? "http://localhost:8080";
@@ -11,9 +11,14 @@ const PASSWORD = process.env.E2E_STAFF_PASSWORD;
 
 const LINE_3 = "Coimbra-B – República";
 const LINE_2 = "Coimbra-B – Serpins";
-const run = String(Date.now()).slice(-6);
-const X = `E2E X ${run}`;
-const Y = `E2E Y ${run}`;
+const NEW_STOP = `E2E New ${String(Date.now()).slice(-6)}`;
+/** The directions the journey touches; Açude is on the stretch that lines 2 and 3 share, in both directions. */
+const DIRECTIONS = [
+  ["line-3", "outbound"],
+  ["line-3", "return"],
+  ["line-2", "outbound"],
+  ["line-2", "return"],
+] as const;
 
 test.skip(!EMAIL || !PASSWORD, "E2E_STAFF_EMAIL and E2E_STAFF_PASSWORD are needed for the staff journey");
 
@@ -25,148 +30,110 @@ async function signIn(page: Page) {
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
 }
 
-async function openDirection(page: Page, line: string, direction: string) {
-  await page.goto("/staff/network");
+async function choose(page: Page, line: string, direction: string) {
   await page.getByLabel("Line", { exact: true }).selectOption({ label: line });
   await page.getByLabel("Direction").selectOption({ label: direction });
 }
 
-async function stopNames(lineId: string, directionId: string): Promise<string[]> {
-  const response = await fetch(`${CORE}/api/v2/lines/${lineId}/stops?directionId=${directionId}`);
-  return ((await response.json()).stops as { name: string }[]).map((stop) => stop.name);
+/** The editor's list, in order. */
+async function listed(page: Page): Promise<string[]> {
+  return page.getByRole("list", { name: "Stops in travel order" }).locator(".maintenance__stop-name").allInnerTexts();
 }
 
-/** The home map's marker for a stop; the markers can be chosen once the drawing has settled in its frame. */
-async function mapMarkers(page: Page, name: string) {
-  await page.goto("/");
-  await page.locator(".network-map__frame").scrollIntoViewIfNeeded();
-  await expect(page.locator(".network-map__frame.is-ready")).toBeVisible();
-  return page.getByRole("list", { name: "Stops" }).getByRole("button", { name, exact: true });
-}
-
-/** Removes every "E2E …" stop from the directions this journey edits, through core, even after a failed run. */
-async function removeTestStops() {
-  const login = await fetch(`${CORE}/api/v1/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
-  });
-  const token = (await login.json()).accessToken as string;
-  for (const [lineId, directionId] of [["line-3", "outbound"], ["line-2", "outbound"]]) {
-    const stops = (await (await fetch(`${CORE}/api/v2/lines/${lineId}/stops?directionId=${directionId}`)).json()).stops as { stopId: string; name: string }[];
-    if (!stops.some((stop) => stop.name.startsWith("E2E "))) continue;
-    const response = await fetch(`${CORE}/api/v2/staff/lines/${lineId}/directions/${directionId}/stops`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ stops: stops.filter((stop) => !stop.name.startsWith("E2E ")).map((stop) => ({ stopId: stop.stopId })) }),
-    });
+async function savedNetwork(): Promise<Record<string, string[]>> {
+  const network: Record<string, string[]> = {};
+  for (const [lineId, directionId] of DIRECTIONS) {
+    const response = await fetch(`${CORE}/api/v2/lines/${lineId}/stops?directionId=${directionId}`);
     expect(response.status).toBe(200);
+    network[`${lineId}|${directionId}`] = ((await response.json()).stops as { name: string }[]).map((stop) => stop.name);
   }
+  return network;
 }
 
-test.beforeAll(removeTestStops);
-test.afterAll(removeTestStops);
-
-async function reviewAndSave(page: Page) {
-  await page.getByRole("button", { name: "Review changes" }).click();
-  const review = page.getByRole("region", { name: "Changes before saving" });
-  await expect(review).toBeVisible();
-  return review;
-}
-
-test("staff create stops, edit a timetable and change a shared order, and the map and lines follow", async ({ page }) => {
+test("staff try adding and removing stops on the page only; the saved network does not change", async ({ page }) => {
+  const before = await savedNetwork();
   await signIn(page);
+  await page.goto("/staff/network");
+  await expect(page.getByText("Trial mode:")).toBeVisible();
+  await choose(page, LINE_3, "Coimbra-B → República");
+  const saved = await listed(page);
+  expect(saved.slice(0, 4)).toEqual(["Coimbra-B", "Casa do Sal", "Açude", "Arnado"]);
 
-  // 1. Two new stops on line 3 outbound, after Coimbra-B (D-4). Only line 3 changes.
-  await openDirection(page, LINE_3, "Coimbra-B → República");
-  for (const [name, position] of [[X, "2"], [Y, "3"]]) {
-    await page.getByLabel("Stop", { exact: true }).selectOption({ label: "New stop…" });
-    await page.getByLabel("Name of the new stop").fill(name);
-    await page.getByLabel("Position (empty: at the end)").fill(position);
-    await page.getByRole("button", { name: "Add to the list" }).click();
-  }
-  let review = await reviewAndSave(page);
+  // Stops cannot be moved or renamed; each one can be removed.
+  const list = page.getByRole("list", { name: "Stops in travel order" });
+  await expect(list.getByRole("textbox")).toHaveCount(0);
+  await expect(list.getByRole("button", { name: /^Move / })).toHaveCount(0);
+  await expect(list.getByRole("button", { name: /^Remove / })).toHaveCount(saved.length);
+
+  // 1. Add a new stop after Coimbra-B (D-4): only line 3 changes, and only on this page.
+  await page.getByLabel("Stop", { exact: true }).selectOption({ label: "New stop…" });
+  await page.getByLabel("Name of the new stop").fill(NEW_STOP);
+  await page.getByLabel("Position (empty: at the end)").fill("2");
+  await page.getByRole("button", { name: "Add to the list" }).click();
+  await page.getByRole("button", { name: "Review changes" }).click();
+  let review = page.getByRole("region", { name: "Changes before saving" });
   await expect(review.getByText(`${LINE_3} · Coimbra-B → República`)).toBeVisible();
   await expect(review.getByText(/Also changes/)).toHaveCount(0);
-  await review.getByRole("button", { name: "Confirm and save" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Stop sequence saved" })).toBeVisible();
-  expect((await stopNames("line-3", "outbound")).slice(0, 4)).toEqual(["Coimbra-B", X, Y, "Casa do Sal"]);
+  await expect(review.getByRole("button", { name: "Confirm and save" })).toHaveCount(0);
+  await review.getByRole("button", { name: "Apply on this page" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "only on this page" })).toBeVisible();
+  expect((await listed(page)).slice(0, 3)).toEqual(["Coimbra-B", NEW_STOP, "Casa do Sal"]);
 
-  // The home map shows the new stop with its name (D-3, D-4).
-  await expect(await mapMarkers(page, X)).toHaveCount(1);
+  // 2. Remove Açude, which line 2 runs between the same stops (D-5): the review lists line 2, and applying it
+  // changes line 2 on this page too.
+  await page.getByRole("button", { name: "Remove Açude" }).click();
+  await page.getByRole("button", { name: "Review changes" }).click();
+  review = page.getByRole("region", { name: "Changes before saving" });
+  await expect(review.getByText(`${LINE_2} · Coimbra-B → Serpins`)).toBeVisible();
+  await expect(review.getByText(/Also changes/).first()).toBeVisible();
+  await review.getByRole("button", { name: "Apply on this page" }).click();
+  await expect(page.getByRole("status").filter({ hasText: LINE_2 })).toBeVisible();
+  expect((await listed(page)).slice(0, 4)).toEqual(["Coimbra-B", NEW_STOP, "Casa do Sal", "Arnado"]);
+  await choose(page, LINE_2, "Coimbra-B → Serpins");
+  expect((await listed(page)).slice(0, 3)).toEqual(["Coimbra-B", "Casa do Sal", "Arnado"]);
 
-  // 2. The same stops on line 2 outbound, at the same place: one shared marker each (MERGE).
-  await openDirection(page, LINE_2, "Coimbra-B → Serpins");
-  for (const [name, position] of [[X, "2"], [Y, "3"]]) {
-    await page.getByLabel("Stop", { exact: true }).selectOption({ label: name });
-    await page.getByLabel("Position (empty: at the end)").fill(position);
-    await page.getByRole("button", { name: "Add to the list" }).click();
-  }
-  review = await reviewAndSave(page);
-  await review.getByRole("button", { name: "Confirm and save" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Stop sequence saved" })).toBeVisible();
-  const shared = await mapMarkers(page, X);
-  await expect(shared).toHaveCount(1);
-  await shared.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("list", { name: "Lines serving this stop" })).toContainText(LINE_2);
-  await expect(page.getByRole("list", { name: "Lines serving this stop" })).toContainText(LINE_3);
+  // 3. Discarding brings back the saved network on the page.
+  await page.getByRole("button", { name: "Discard trial changes" }).click();
+  expect((await listed(page)).slice(0, 4)).toEqual(["Coimbra-B", "Casa do Sal", "Açude", "Arnado"]);
 
-  // 3. A timetable with times at the new stops (D-1, D-2): Sundays, line 3 outbound, from a future date.
+  // Nothing reached core, the map or the line pages.
+  expect(await savedNetwork()).toEqual(before);
+  await page.goto("/lines/line-2/stops?directionId=outbound");
+  await expect(page.locator("main")).toContainText("Açude");
+  await expect(page.locator("main")).not.toContainText(NEW_STOP);
+});
+
+test("staff edit a timetable grid and see the preview, without saving it", async ({ page }) => {
+  await signIn(page);
   await page.goto("/staff/timetables");
   await page.getByLabel("Line", { exact: true }).selectOption({ label: LINE_3 });
   await page.getByLabel("Direction").selectOption({ label: "Coimbra-B → República" });
   await page.getByLabel("Service day").selectOption({ label: "Sundays and holidays" });
-  const tomorrow = await page.getByLabel("Applies from").inputValue();
-  const date = new Date(`${tomorrow}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + 30 + (Number(run) % 2000));
-  await page.getByLabel("Applies from").fill(date.toISOString().slice(0, 10));
-  const first = await page.getByLabel("Trip 1, Coimbra-B", { exact: true }).inputValue();
-  const next = await page.getByLabel("Trip 1, Casa do Sal", { exact: true }).inputValue();
-  expect(first < next).toBe(true);
-  await page.getByLabel(`Trip 1, ${X}`).fill(first);
-  await page.getByLabel(`Trip 1, ${Y}`).fill(next);
+
+  // D-2: the date defaults to tomorrow; one column per trip, one row per stop.
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const local = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  await expect(page.getByLabel("Applies from")).toHaveValue(local(tomorrow));
+  const first = page.getByLabel("Trip 1, Casa do Sal", { exact: true });
+  const time = await first.inputValue();
+  expect(time).toMatch(/^\d{2}:\d{2}$/);
+
   // A wrong value is flagged in its cell and blocks the preview.
-  await page.getByLabel(`Trip 1, ${Y}`).fill("25:00");
-  await expect(page.getByLabel(`Trip 1, ${Y}`)).toHaveAttribute("aria-invalid", "true");
+  await first.fill("25:00");
+  await expect(first).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("button", { name: "Preview changes" })).toBeDisabled();
-  await page.getByLabel(`Trip 1, ${Y}`).fill(next);
+  await first.fill(time);
+  await expect(first).not.toHaveAttribute("aria-invalid", "true");
+
+  // Removing a trip shows up in the preview; going back to editing saves nothing.
+  await page.getByRole("button", { name: "Remove trip 1", exact: true }).click();
   await page.getByRole("button", { name: "Preview changes" }).click();
   const preview = page.getByRole("region", { name: "Changes before saving" });
-  await expect(preview).toContainText(`${X} (none) → ${first}`);
-  await preview.getByRole("button", { name: "Confirm and save" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Timetable saved" })).toBeVisible();
-
-  // 4. Swap the two stops on line 3 (D-5): line 2 runs them too, so it changes; the new trip needs a new time.
-  await openDirection(page, LINE_3, "Coimbra-B → República");
-  await page.getByRole("button", { name: `Move ${Y} up` }).click();
-  review = await reviewAndSave(page);
-  await expect(review.getByText(`${LINE_2} · Coimbra-B → Serpins`)).toBeVisible();
-  await expect(review.getByText(/Also changes/)).toHaveCount(1);
-  await expect(review.getByText("1 trip needs new times", { exact: false })).toBeVisible();
-  await expect(review.getByRole("button", { name: "Confirm and save" })).toBeDisabled();
-  const flagged = review.getByLabel(new RegExp(`^Trip leaving .*, ${X}$`));
-  await expect(flagged).toHaveAttribute("aria-invalid", "true");
-  await flagged.fill(next);
-  await review.getByRole("button", { name: "Confirm and save" }).click();
-  await expect(page.getByRole("status").filter({ hasText: `Also changed: ${LINE_2}` })).toBeVisible();
-
-  expect((await stopNames("line-3", "outbound")).slice(0, 3)).toEqual(["Coimbra-B", Y, X]);
-  expect((await stopNames("line-2", "outbound")).slice(0, 3)).toEqual(["Coimbra-B", Y, X]);
-  await page.goto("/lines/line-2/stops?directionId=outbound");
-  const listed = await page.locator("main").innerText();
-  expect(listed.indexOf(Y)).toBeGreaterThan(-1);
-  expect(listed.indexOf(Y)).toBeLessThan(listed.indexOf(X));
-  await expect(await mapMarkers(page, Y)).toHaveCount(1);
-
-  // 5. Clean up: removing both from line 3 removes them from line 2 too (removal in a shared stretch, D-5).
-  await openDirection(page, LINE_3, "Coimbra-B → República");
-  await page.getByRole("button", { name: `Remove ${X}` }).click();
-  await page.getByRole("button", { name: `Remove ${Y}` }).click();
-  review = await reviewAndSave(page);
-  await expect(review.getByText(`${LINE_2} · Coimbra-B → Serpins`)).toBeVisible();
-  await review.getByRole("button", { name: "Confirm and save" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Stop sequence saved" })).toBeVisible();
-  expect(await stopNames("line-3", "outbound")).not.toContain(X);
-  expect(await stopNames("line-2", "outbound")).not.toContain(Y);
+  await expect(preview).toBeVisible();
+  await expect(preview.getByRole("button", { name: "Confirm and save" })).toBeVisible();
+  await preview.getByRole("button", { name: "Back to editing" }).click();
+  await expect(preview).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Timetable saved" })).toHaveCount(0);
 });

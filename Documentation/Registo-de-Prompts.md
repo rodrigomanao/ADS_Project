@@ -2060,6 +2060,23 @@ Prompt 3: the stop editor no longer offers moving or renaming, only adding and r
 
 **Human review and intervention:** @hramos08 checks the editor in the browser. The staff e2e must be rewritten for trial mode and add-and-remove only.
 
+### PR-2026-12-03-10 — Staff e2e rewritten for the new stop rules (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Playwright 1.65.2 with the installed Chrome
+- **Context:** PR-2026-12-03-09; `e2e/staff-maintenance.spec.ts`
+
+**Prompt:** "Yes, rewrite it." This answered the agent's offer to rewrite the staff e2e for add-and-remove only, without saving.
+
+**Effect:**
+- The staff e2e checks trial mode, adding and removing only, propagation to line 2 on the page, discard, and that `core` is unchanged.
+- The timetable part stops at the preview, so a run leaves nothing in the database.
+- The local stack had been stopped, so `make up` was run first.
+- `npm run e2e`: 4 passed, with the same database counts before and after. Web lint and typecheck pass.
+
+**Human review and intervention:** @hramos08 asked for the rewrite. The student still has to check the page by hand.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
