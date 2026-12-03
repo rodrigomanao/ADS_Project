@@ -30,7 +30,7 @@ Implement passenger network, direction, and timetable consultation for Repúblic
 
 ## Constitution Check
 
-The ratified project constitution is `Documentation/Constituicao.md`. `.specify/memory/constitution.md` contains only the uninitialized template and is not treated as the governing constitution.
+The ratified project constitution is `Documentation/Constituicao.md`. `.specify/memory/constitution.md` holds the same ratified text (version 1.0.0, re-checked on 2026-12-03).
 
 ### Before Phase 0
 

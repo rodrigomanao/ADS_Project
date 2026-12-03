@@ -39,11 +39,11 @@ A passenger selects a line, a direction, and a service-day category to find its 
 
 ### User Story 3 - Maintain network and timetable information (Priority: P2)
 
-An authorized staff member maintains the network and timetable information used by passenger consultations, using the official published schedules as the source for timetable data.
+An authorized staff member maintains the network and timetable information used by passenger consultations. The initial timetables come from the official publications; later versions are defined by staff without a source document (D-1).
 
 **Why this priority**: RF-18 requires operational staff to maintain network and timetable information; this keeps passenger information aligned with the published service.
 
-**Independent Test**: Have an authorized staff member update a timetable entry, then verify that the passenger consultation reflects the maintained information according to the agreed effective-date rules.
+**Independent Test**: Have an authorized staff member update a timetable entry (no source document needed), then verify that the passenger consultation reflects the maintained information according to the agreed effective-date rules.
 
 **Acceptance Scenarios**:
 
@@ -61,7 +61,7 @@ An authorized staff member maintains the network and timetable information used 
 ### Edge Cases
 
 - The selected line, direction, or service-day category has no published trips; show a clear no-service result.
-- The official documents cover different parts of the service; timetable entries must be associated with the applicable source and must not be duplicated or combined incorrectly.
+- The official documents cover different parts of the service; the seeded timetable entries (V7) must be associated with the applicable source and must not be duplicated or combined incorrectly. Staff versions may have no source (FR-001).
 - A selected timetable entry has no expected time for a stop; do not fabricate a time.
 - A timetable change must follow the already agreed change rules in Q-06, including its effective service day.
 - A shared stretch is two or more stops that are consecutive, in the same or in reverse order, on the edited direction and on another direction. A stop that is not part of any shared stretch, including a newly created stop, changes only the edited direction.
@@ -108,7 +108,7 @@ Answers of the feature owner on 2026-12-03 to cases D-5 did not decide (asked by
 - **FR-007 (D-4)**: A new stop MUST appear on the map with a marker and its name, placed on its line's shape between its neighbours in the saved order. A stop used by several lines MUST have one shared marker (the `MERGE` rule of `network-geometry.ts`).
 - **FR-008 (D-5, answers of 2026-12-03)**: When staff reorder stops, or remove a stop, inside a shared stretch, the same change MUST be applied to every other direction (of any line, the edited line's reverse direction included) that contains the stretch, in reverse order on a direction that runs the stretch the other way. Additions, new stops and stops outside a shared stretch MUST NOT change other directions. All changed directions MUST be saved in one transaction.
 - **FR-009 (D-5)**: Before saving a stop-sequence change, the page MUST show which lines and directions will change, with their order before and after, and ask for confirmation.
-- **FR-010 (D-5, answer of 2026-12-03)**: In every direction changed by FR-008, including the edited one, each trip's times MUST keep increasing along the new stop order (equal consecutive minutes allowed, as in the published data). If they do not, the change MUST be refused and the page MUST list the trips that need new times. Staff may then type new times for those trips; the stop-sequence change and the typed times are saved together in one transaction. The system MUST NOT generate times.
+- **FR-010 (D-5, answer of 2026-12-03)**: In every direction changed by FR-008, including the edited one, each trip's times MUST keep increasing along the new stop order (they never go backwards, compared to the second; equal consecutive times are allowed, as in the published data). If they do not, the change MUST be refused and the page MUST list the trips that need new times. Staff may then type new times for those trips; the stop-sequence change and the typed times are saved together in one transaction. The system MUST NOT generate times.
 
 ### Key Entities
 

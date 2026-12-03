@@ -80,9 +80,9 @@ No setup changes are required.
 
 ## Phase 5: User Story 3 — Maintain network and timetable information (Priority: P2)
 
-**Goal**: Authorized staff can maintain directional stop sequences and future-effective, source-backed timetable versions; passenger reads reflect the applicable version.
+**Goal**: Authorized staff can maintain directional stop sequences and future-effective timetable versions (a source is optional, D-1); passenger reads reflect the applicable version.
 
-**Independent Test**: A staff update creates a preserved version with the approved effective date and source; passenger reads use it only on applicable future service days, while non-staff writes are rejected.
+**Independent Test**: A staff update creates a preserved version with the approved effective date (no source needed); passenger reads use it only on applicable future service days, while non-staff writes are rejected.
 
 ### Tests for User Story 3
 
