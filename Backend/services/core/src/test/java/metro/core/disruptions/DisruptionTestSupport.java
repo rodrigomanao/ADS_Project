@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Future;
 import javax.sql.DataSource;
+import metro.core.PooledDatabase;
 import metro.core.account.AccountRepository;
 import metro.core.events.OutboxRepository;
 import org.springframework.jdbc.core.simple.JdbcClient;

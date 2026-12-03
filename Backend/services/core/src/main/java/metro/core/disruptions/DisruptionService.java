@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 import metro.core.account.AccountRepository;
 import metro.core.disruptions.ServiceDayTrips.Call;
 import metro.core.disruptions.ServiceDayTrips.Trip;
+import metro.core.events.EventsConfig;
 import metro.core.events.OutboxRepository;
 import metro.core.security.ApiError;
 import metro.core.security.ApiException;
@@ -31,8 +32,6 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Service
 class DisruptionService {
-
-    static final String DISRUPTION_CREATED = "disruption.created.v1";
 
     /** The disruption of the request, and whether this call recorded it. */
     record Result(Disruption disruption, boolean created) {
@@ -192,7 +191,8 @@ class DisruptionService {
         envelope.put("occurredAt", disruption.createdAt().toString());
         envelope.put("producer", "core");
         envelope.put("data", data);
-        outbox.add(eventId, DISRUPTION_CREATED, json.writeValueAsString(envelope), disruption.createdAt());
+        outbox.add(eventId, EventsConfig.DISRUPTION_CREATED, json.writeValueAsString(envelope),
+                disruption.createdAt());
     }
 
     private static List<String> stopsOf(Disruption disruption) {

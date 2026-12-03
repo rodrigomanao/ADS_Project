@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import metro.core.PooledDatabase;
 import metro.core.disruptions.ServiceDayTrips.Call;
 import metro.core.disruptions.ServiceDayTrips.Trip;
 import org.junit.jupiter.api.BeforeAll;

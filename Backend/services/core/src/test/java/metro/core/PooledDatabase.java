@@ -1,20 +1,18 @@
-package metro.core.disruptions;
+package metro.core;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
-import javax.sql.DataSource;
-import metro.core.PostgresTestSupport;
 
 /**
  * A migrated database with a small pool: these tests run hundreds of statements, and a new TCP connection for each
  * one sometimes times out on Docker for Windows.
  */
-final class PooledDatabase {
+public final class PooledDatabase {
 
     private PooledDatabase() {
     }
 
-    static DataSource migrated() {
+    public static HikariDataSource migrated() {
         HikariConfig config = new HikariConfig();
         config.setDataSource(PostgresTestSupport.migratedDatabase());
         config.setMaximumPoolSize(14);

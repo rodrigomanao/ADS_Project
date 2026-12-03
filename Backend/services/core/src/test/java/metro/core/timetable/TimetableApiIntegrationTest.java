@@ -36,6 +36,7 @@ class TimetableApiIntegrationTest {
     static void applicationProperties(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url",
                 () -> "jdbc:h2:mem:timetable_api;MODE=PostgreSQL;DB_CLOSE_DELAY=-1");
+        registry.add("metro.outbox.enabled", () -> "false");
         registry.add("spring.datasource.username", () -> "sa");
         registry.add("spring.datasource.password", () -> "");
         registry.add("spring.datasource.hikari.schema", () -> "PUBLIC");
