@@ -788,6 +788,118 @@ a:not(.btn, .brand):hover {
   padding: 32px;
 }
 
+/* The account page: the profile on the left, the newest tickets on the right. */
+.account-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.account-layout .profile-card {
+  max-width: none;
+}
+
+.account-panel__title {
+  margin: 0 0 20px;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.account-tickets {
+  display: grid;
+  padding: 28px 28px 24px;
+  border-radius: var(--radius-lg);
+}
+
+.account-tickets__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account-tickets__count {
+  color: var(--success);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.account-tickets__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-ticket {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+
+.account-ticket__main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.account-ticket__name {
+  font-weight: 800;
+}
+
+.account-ticket__when {
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+
+.account-ticket__side {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.account-ticket__price {
+  min-width: 4.5ch;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.account-ticket[data-status="ACTIVE"] .owned__status {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.account-ticket[data-status="USED"] .account-ticket__main,
+.account-ticket[data-status="EXPIRED"] .account-ticket__main {
+  opacity: 0.6;
+}
+
+.account-tickets__empty {
+  margin: 0;
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+  color: var(--ink-muted);
+}
+
+.account-tickets__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 900px) {
+  .account-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -887,62 +999,672 @@ a:not(.btn, .brand):hover {
 
 /* ---------- Tickets (feature 006) ---------- */
 
-.tile .ticket-price {
-  color: var(--ink);
-  font-size: 1.75rem;
-  font-weight: 800;
+/*
+ * Tickets speak the site's language: soft white surfaces with the large radius, the short coloured mark the lines
+ * use (amber for the single ticket, ink for the 24-hour pass, so they are never read as a line), hairlines between
+ * the parts of one surface, as in the planner's trip card. Motion is GSAP, as the line dialog: the selection ring
+ * travels with Flip (power3.inOut), the purchase card follows the height of each step, a changed total rolls in,
+ * and the tick of a purchase is drawn. Reduced motion: none of it, everything simply changes.
+ */
+[data-kind="SINGLE"] {
+  --kind: var(--accent);
+  --kind-ink: var(--accent-ink);
 }
 
-.ticket-facts {
+[data-kind="PASS_24H"] {
+  --kind: var(--ink);
+  --kind-ink: var(--ink);
+}
+
+.shop-option__dash {
+  flex: none;
+  width: 26px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--kind, var(--ink));
+}
+
+.shop {
   display: grid;
-  gap: 6px;
-  margin: 0;
-  font-size: 0.95rem;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 28px;
+  align-items: start;
 }
 
-.ticket-facts > div {
+.shop-options {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.shop-option {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 24px 26px;
+  border: 1px solid rgb(34 30 25 / 6%);
+  border-radius: var(--radius-lg);
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 80%) inset, 0 18px 40px -32px rgb(34 30 25 / 50%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+  transition:
+    box-shadow 260ms var(--ease),
+    border-color 600ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shop-option:hover {
+    box-shadow: 0 1px 0 rgb(255 255 255 / 80%) inset, 0 22px 44px -28px rgb(34 30 25 / 45%);
+  }
+}
+
+.shop-option:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.shop-option[data-off-sale] {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/*
+ * The selection: the chosen card is filled with its type's tint, spreading from its coloured mark (GSAP animates
+ * the clip-path circle; at rest and with reduced motion this rule alone shows it), and its edge darkens.
+ */
+.shop-option {
+  --mark-x: 39px;
+  --mark-y: 40px;
+}
+
+[data-kind="SINGLE"] {
+  --kind-wash: color-mix(in srgb, var(--accent) 16%, #ffffff);
+}
+
+[data-kind="PASS_24H"] {
+  --kind-wash: color-mix(in srgb, var(--ink) 7%, #ffffff);
+}
+
+.shop-option {
+  --bloom-colour: var(--kind-wash);
+  --bloom-size: 2000px;
+  overflow: hidden;
+}
+
+.shop-option > :not(.bloom) {
+  position: relative;
+}
+
+.shop-option.is-chosen {
+  border-color: color-mix(in srgb, var(--kind) 55%, var(--ink));
+  transition:
+    box-shadow 260ms var(--ease),
+    border-color 700ms var(--ease);
+}
+
+.shop-option.is-chosen .shop-option__facts {
+  border-top-color: color-mix(in srgb, var(--kind) 30%, var(--border));
+}
+
+.shop-option__head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.shop-option__name {
+  flex: 1;
+  font-family: var(--font-head);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.shop-option__price {
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.shop-option__conditions {
+  max-width: 60ch;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.shop-option__facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  justify-content: space-between;
+  gap: 10px 32px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
 }
 
-.ticket-facts dt {
+.shop-option__facts > span {
+  display: grid;
+  gap: 2px;
+}
+
+.shop-option__fact-label,
+.checkout__label,
+.checkout__row-label,
+.owned__dates dt,
+.owned__paid dt {
   color: var(--ink-muted);
-}
-
-.ticket-facts dd {
-  margin: 0;
+  font-size: 0.8rem;
   font-weight: 700;
 }
 
-.ticket-buy {
-  margin-top: auto;
-  padding-top: 8px;
+.shop-option__fact {
+  font-weight: 800;
 }
 
-.tile .notice {
-  margin: 0 0 12px;
+/* The purchase card: sticky beside the choices on wide screens, as the planner's trip card. */
+.checkout {
+  position: sticky;
+  top: 112px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
 }
 
-.tile .notice--error {
-  color: var(--danger);
+.checkout__head {
+  display: grid;
+  gap: 6px;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid var(--border);
 }
 
-.tile .notice--success {
+.checkout__name {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-family: var(--font-head);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.checkout__body {
+  overflow: hidden;
+}
+
+.checkout__section {
+  display: grid;
+  gap: 16px;
+  padding: 20px 24px 24px;
+}
+
+.checkout__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.checkout__row--total {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.checkout__total-wrap {
+  display: inline-block;
+  overflow: hidden;
+}
+
+.checkout__total {
+  display: inline-block;
+  font-family: var(--font-head);
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+/* The one amber action of the page, as in the forms. */
+.checkout .btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.checkout .btn--primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.checkout__go svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .checkout__go:hover svg {
+    transform: translateX(3px);
+  }
+}
+
+.checkout__note,
+.checkout__fine {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.checkout__question {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.checkout__summary {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.checkout__summary > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.checkout__summary dt {
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.checkout__summary dd {
+  margin: 0;
+  font-weight: 800;
+  text-align: right;
+}
+
+.checkout__actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+
+.checkout .notice {
+  margin: 0;
+}
+
+.checkout__done {
+  justify-items: center;
+  text-align: center;
+}
+
+.checkout__tick {
+  width: 56px;
+  height: 56px;
+}
+
+.checkout__tick circle {
+  fill: var(--success-soft);
+  stroke: none;
+}
+
+.checkout__tick path {
+  fill: none;
+  stroke: var(--success);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.checkout__done-text {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.checkout__done-hint {
+  color: var(--ink-muted);
+  font-family: var(--font-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* My tickets: one row per ticket, as the planner's journeys. */
+.owned-list {
+  display: grid;
+  gap: 14px;
+  max-width: 860px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.owned {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 28px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 26px;
+  border: 1px solid rgb(34 30 25 / 6%);
+  border-radius: var(--radius-lg);
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 80%) inset, 0 18px 40px -32px rgb(34 30 25 / 50%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.owned__main {
+  display: grid;
+  flex: 1 1 340px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.owned__name {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.owned__conditions {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+}
+
+.owned__dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 4px 0 0;
+}
+
+.owned__dates dd,
+.owned__paid dd {
+  margin: 2px 0 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.owned__side {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.owned__paid {
+  margin: 0;
+  text-align: right;
+}
+
+.owned__status {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.owned__status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.owned[data-status="ACTIVE"] .owned__status {
+  background: var(--success-soft);
   color: var(--success);
 }
 
+/* Used and expired tickets step back. */
+.owned[data-status="USED"] .owned__main,
+.owned[data-status="EXPIRED"] .owned__main {
+  opacity: 0.6;
+}
+
+.owned-empty {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  max-width: 520px;
+  padding: 28px;
+  border-radius: var(--radius-lg);
+}
+
+.owned-empty__dashes {
+  display: flex;
+  gap: 6px;
+}
+
+.owned-empty__dashes > span {
+  width: 26px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.owned-empty__dashes > span:nth-child(2) {
+  background: var(--ink);
+}
+
+.owned-empty__dashes > span:nth-child(3) {
+  background: var(--border-strong);
+}
+
+.owned-empty__title {
+  margin: 8px 0 0;
+  font-family: var(--font-head);
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.owned-empty__hint {
+  margin: 0 0 8px;
+  color: var(--ink-muted);
+}
+
+/* Staff: one form per ticket type. */
 .notice a {
   color: inherit;
 }
 
-.tile > .badge {
-  align-self: flex-start;
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+}
+
+.stepper__button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgb(34 30 25 / 12%);
+  transition:
+    transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 150ms ease;
+}
+
+.stepper__button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.stepper__button:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.stepper__button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.stepper__value {
+  display: grid;
+  place-items: center;
+  min-width: 2.2ch;
+  overflow: hidden;
+  font-family: var(--font-head);
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Staff: one form per ticket type. */
+.type-forms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
+  max-width: 900px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.type-forms > li {
+  padding: 24px;
+  border-radius: var(--radius-md);
+}
+
+.type-form__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.type-form__title {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+  transition: opacity var(--dur-hover) var(--ease);
+}
+
+/* Off sale: the type's mark turns grey and its name steps back, before saving. */
+.type-form:has(.switch__input:not(:checked)) .type-form__title {
+  opacity: 0.6;
+}
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.switch__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch__track {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+  transition: background-color 200ms var(--ease);
+}
+
+.switch__track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(34 30 25 / 25%);
+  transform-origin: left center;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.switch__input:checked + .switch__track {
+  background: var(--success);
+}
+
+.switch__input:checked + .switch__track::after {
+  transform: translateX(18px);
+}
+
+.switch__input:focus-visible + .switch__track {
+  box-shadow: var(--focus-ring);
+}
+
+/* While pressed the knob stretches 4px toward where it will go. */
+.switch:active .switch__track::after {
+  transform: scaleX(1.2);
+}
+
+.switch__input:checked + .switch__track::after {
+  transform-origin: right center;
+}
+
+.switch:active .switch__input:checked + .switch__track::after {
+  transform: translateX(18px) scaleX(1.2);
 }
 
 .input--plain {
   padding-left: 16px;
+}
+
+.input--suffixed {
+  padding-right: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.input-suffix {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  color: var(--ink-muted);
+  font-weight: 800;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 textarea.input {
@@ -950,16 +1672,401 @@ textarea.input {
   resize: vertical;
 }
 
-.ticket-check {
+/* Staff: after a save the button shows a tick for a moment (the status message says it in words). */
+.save-button {
+  position: relative;
+}
+
+.save-button__tick {
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 150ms ease;
+}
+
+/* Shown for a moment after each save (the key restarts it), then gone. */
+.save-button__tick.is-shown {
+  animation: tick-hold 1900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes tick-hold {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  10%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+.save-button__tick svg {
+  width: 18px;
+  height: 18px;
+}
+
+
+/* While the switch is off the type's mark turns grey. */
+.type-form:has(.switch__input:not(:checked)) .shop-option__dash {
+  background: var(--stone);
+}
+
+@media (max-width: 900px) {
+  .shop {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .save-button__tick.is-shown {
+    animation-name: tick-fade;
+  }
+
+  .stepper__button:active:not(:disabled),
+  .switch:active .switch__track::after {
+    transform: none;
+  }
+
+  .switch:active .switch__input:checked + .switch__track::after {
+    transform: translateX(18px);
+  }
+
+  .checkout__go svg {
+    transition: none;
+  }
+}
+
+@keyframes tick-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  10%,
+  88% {
+    opacity: 1;
+  }
+}
+
+/* ---------- Signed in: header name, hero greeting, sign-out in the user's area ---------- */
+
+.header-user {
+  max-width: 220px;
+}
+
+.header-user__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero__hello {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  align-items: baseline;
+  margin-top: 28px;
+}
+
+.hero__hello-text {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.account-signout,
+.staff-signout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
   align-items: center;
+  justify-content: space-between;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
-.ticket-check input {
+.account-signout {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.staff-signout {
+  max-width: 560px;
+  margin: -8px 0 28px;
+  justify-content: flex-start;
+}
+
+/* ---------- Staff area ---------- */
+
+/*
+ * Delivered tools as large links with a live fact; tools still to come in one quiet panel below. A linked card
+ * lifts 2px and its arrow steps 3px on hover (fine pointers only); nothing else moves.
+ */
+.staff-section {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.staff-section__title {
+  margin: 0;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.staff-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.staff-tool {
+  --tile-tint: color-mix(in srgb, var(--tile-colour) 16%, #ffffff);
+  --tile-ink: color-mix(in srgb, var(--tile-colour) 70%, #000000);
+  position: relative;
+  display: grid;
+  gap: 10px;
+  height: 100%;
+  padding: 26px 26px 22px;
+  border: 1px solid rgb(34 30 25 / 6%);
+  border-radius: var(--radius-lg);
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 80%) inset, 0 18px 40px -32px rgb(34 30 25 / 50%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition:
+    transform 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    border-color 180ms var(--ease);
+}
+
+.staff-tool__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.staff-tool__icon,
+.staff-coming__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--tile-tint, var(--surface-sunken));
+  color: var(--tile-ink, var(--ink-muted));
+}
+
+.staff-tool__icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.staff-tool__arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  color: var(--ink);
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 150ms var(--ease);
+}
+
+.staff-tool__arrow svg {
+  width: 18px;
+  height: 18px;
+}
+
+.staff-tool__title {
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+}
+
+.staff-tool__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The whole card is the link's target. */
+.staff-tool__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.staff-tool__text {
+  margin: 0;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.staff-tool__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.staff-tool__fact {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.staff-tool__fact::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.staff-tool__fact--quiet {
+  color: var(--ink-muted);
+}
+
+.staff-tool__fact--quiet::before {
+  background: var(--tile-colour);
+}
+
+.staff-tool__req,
+.staff-coming__req {
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .staff-tool:has(.staff-tool__link:hover) {
+    transform: translateY(-2px);
+    border-color: rgb(34 30 25 / 10%);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 80%) inset, 0 24px 44px -26px rgb(34 30 25 / 45%);
+  }
+
+  .staff-tool:has(.staff-tool__link:hover) .staff-tool__arrow {
+    background: var(--tile-tint);
+    transform: translateX(3px);
+  }
+}
+
+.staff-tool:has(.staff-tool__link:active) {
+  transform: translateY(0) scale(0.99);
+}
+
+.staff-tool:has(.staff-tool__link:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.staff-tool__link:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.staff-coming {
+  display: grid;
+  margin: 0;
+  padding: 6px 24px;
+  border-radius: var(--radius-lg);
+  list-style: none;
+}
+
+.staff-coming__row {
+  --tile-tint: color-mix(in srgb, var(--tile-colour) 12%, #ffffff);
+  --tile-ink: color-mix(in srgb, var(--tile-colour) 55%, #6b6358);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+
+.staff-coming__row:first-child {
+  border-top: 0;
+}
+
+.staff-coming__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.staff-coming__icon svg {
   width: 20px;
   height: 20px;
+}
+
+.staff-coming__main {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 2px;
+}
+
+.staff-coming__title {
+  font-weight: 800;
+}
+
+.staff-coming__text {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.staff-coming__badge {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-tool,
+  .staff-tool__arrow {
+    transition: none;
+  }
+
+  .staff-tool:has(.staff-tool__link:hover),
+  .staff-tool:has(.staff-tool__link:active),
+  .staff-tool:has(.staff-tool__link:hover) .staff-tool__arrow {
+    transform: none;
+  }
 }
 
 /* ---------- Home ---------- */
@@ -3000,55 +4107,381 @@ textarea.input {
   padding: 24px;
 }
 
+/*
+ * The staff board, laid out as the planner: the choice in a sticky card on the left, the day on the right. Motion
+ * is GSAP (OccupancyBoard.tsx); the CSS holds every resting state, so reduced motion only drops the movement.
+ */
 .occupancy {
   display: grid;
-  gap: 18px;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
 }
 
 .occupancy__controls {
+  position: sticky;
+  top: 112px;
   display: grid;
-  gap: 16px;
-  padding: 22px;
+  gap: 22px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
 }
 
-.occupancy__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.occupancy__date {
-  display: grid;
-  gap: 6px;
-  font-size: 0.85rem;
+.occupancy__label {
+  margin-bottom: 8px;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
   font-weight: 800;
 }
 
-.occupancy__date input {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: #ffffff;
-  color: var(--ink);
-  font: inherit;
-  font-weight: 700;
+.occupancy__field {
+  display: grid;
 }
 
 .occupancy__note {
   margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
   color: var(--ink-muted);
-  font-size: 0.875rem;
-  max-width: 72ch;
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 
+/* Lines: one row each with its colour mark; the chosen one is flooded with its colour (GSAP clip-path). */
+.board-lines {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.board-lines legend {
+  padding: 0;
+}
+
+.board-line {
+  --mark-x: 27px;
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 48px;
+  padding: 10px 14px;
+  overflow: hidden;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .board-line:not(.is-chosen):hover {
+    background: var(--surface-sunken);
+  }
+}
+
+.board-line:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+/*
+ * The bloom of a chosen option: a circle of its colour, feathered at its edge, centred on its mark and scaled from
+ * the mark by GSAP (transform and opacity only, so the compositor runs it). At rest the chosen option shows it
+ * full and the others not at all; with reduced motion that is all there is.
+ */
+.bloom {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.bloom__dot {
+  position: absolute;
+  top: var(--mark-y, 50%);
+  left: var(--mark-x);
+  width: var(--bloom-size, 1200px);
+  height: var(--bloom-size, 1200px);
+  margin: calc(var(--bloom-size, 1200px) / -2) 0 0 calc(var(--bloom-size, 1200px) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, var(--bloom-colour) 0 72%, transparent 100%);
+  opacity: 0;
+  transform: scale(0);
+}
+
+.is-chosen > .bloom .bloom__dot {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.board-line {
+  --bloom-colour: color-mix(in srgb, var(--line) 14%, #ffffff);
+  --bloom-size: 900px;
+}
+
+.board-line > :not(.bloom) {
+  position: relative;
+}
+
+.board-line__mark {
+  flex: none;
+  width: 26px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.board-line__name {
+  font-weight: 700;
+}
+
+.board-line.is-chosen .board-line__name {
+  font-weight: 800;
+}
+
+/* The date field and its calendar. */
+.date-picker {
+  position: relative;
+  display: grid;
+}
+
+.date-picker__label {
+  margin-bottom: 8px;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.date-picker__button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-hover) var(--ease);
+}
+
+.date-picker__button:hover,
+.date-picker__button[aria-expanded="true"] {
+  border-color: var(--border-strong);
+}
+
+.date-picker__button svg {
+  width: 20px;
+  height: 20px;
+  color: var(--accent-ink);
+}
+
+.date-picker__today-tag {
+  margin-left: auto;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.date-picker__panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(312px, 86vw);
+  padding: 14px;
+  border: 1px solid rgb(34 30 25 / 8%);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 2px 4px rgb(34 30 25 / 6%), 0 24px 48px -20px rgb(34 30 25 / 35%);
+}
+
+.date-picker__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.date-picker__month {
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.date-picker__nav {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.date-picker__nav:hover {
+  background: var(--surface-sunken);
+}
+
+.date-picker__nav svg {
+  width: 18px;
+  height: 18px;
+}
+
+.date-picker__weekdays,
+.date-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.date-picker__weekdays span {
+  padding: 6px 0;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.date-picker__day {
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease),
+    transform 90ms var(--ease-out);
+}
+
+.date-picker__day:hover {
+  background: var(--surface-sunken);
+}
+
+.date-picker__day:active {
+  transform: scale(0.92);
+}
+
+.date-picker__day[data-outside] {
+  color: var(--stone);
+  font-weight: 600;
+}
+
+.date-picker__day[aria-current="date"] {
+  box-shadow: inset 0 0 0 1.5px var(--accent-strong);
+  color: var(--accent-ink);
+}
+
+.date-picker__day[aria-pressed="true"] {
+  background: var(--ink);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.date-picker__foot {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.date-picker__shortcut {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.date-picker__shortcut:hover {
+  background: var(--accent-soft);
+}
+
+/* The day on the right: title, profile, trips. */
 .occupancy__board {
-  padding: 8px 22px 14px;
+  display: grid;
+  gap: 18px;
+  min-width: 0;
 }
 
-.occupancy__head p,
+/* While the next board loads, the last one stays, dimmed. */
+.occupancy__board > :not(.occupancy__head) {
+  transition: opacity 180ms var(--ease);
+}
+
+.occupancy__board.is-stale > :not(.occupancy__head) {
+  opacity: 0.45;
+}
+
+.occupancy__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.occupancy__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: -0.03em;
+}
+
+.occupancy__towards {
+  color: var(--ink-muted);
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.occupancy__meta {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.occupancy__live::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  vertical-align: 1px;
+}
+
+.occupancy__panel {
+  padding: 6px 24px 10px;
+  border-radius: var(--radius-lg);
+}
+
 .occupancy__status {
   margin: 14px 0;
   color: var(--ink-muted);
@@ -3057,12 +4490,101 @@ textarea.input {
 }
 
 .occupancy__status--warn {
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
 
+/* Day profile: one bar per trip, its height the share of capacity, its colour the level. */
+.day-profile {
+  padding: 20px 24px 16px;
+  border-radius: var(--radius-lg);
+}
+
+.day-profile__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.day-profile__head .occupancy__label {
+  margin: 0;
+}
+
+.day-profile__summary {
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.day-profile__chart {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 120px;
+  margin-top: 16px;
+  padding-right: 36px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.day-profile__bound {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px dashed var(--border-strong);
+  pointer-events: none;
+}
+
+.day-profile__bound::after {
+  content: attr(data-label);
+  position: absolute;
+  top: -9px;
+  right: 0;
+  color: var(--ink-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.day-profile__bar {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  min-width: 2px;
+  height: 100%;
+}
+
+.day-profile__bar > span {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: var(--level, var(--border-strong));
+  transform-origin: bottom center;
+}
+
+.day-profile__bar[data-level="LOW"] > span {
+  background: color-mix(in srgb, var(--success) 70%, #ffffff);
+}
+
+.day-profile__bar[data-past] > span {
+  opacity: 0.45;
+}
+
+.day-profile__axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-right: 36px;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* Trips. */
 .occupancy__trips {
   margin: 0;
   padding: 0;
@@ -3071,11 +4593,30 @@ textarea.input {
 
 .occupancy__trip {
   display: grid;
-  grid-template-columns: 4.2em minmax(0, 1fr) 9.5em minmax(80px, 160px) 5.5em;
+  grid-template-columns: 3.4em minmax(0, 1fr) 7.6em minmax(56px, 104px) 4.8em;
   align-items: center;
-  gap: 14px;
-  padding: 12px 0;
+  gap: 12px;
+  margin: 0 -12px;
+  padding: 12px;
   border-top: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.occupancy__trip:first-child {
+  border-top-color: transparent;
+}
+
+.occupancy__trip[data-past] > :not(.occupancy__level) {
+  opacity: 0.5;
+}
+
+.occupancy__trip[data-next] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-top-color: transparent;
+}
+
+.occupancy__trip[data-next] + .occupancy__trip {
+  border-top-color: transparent;
 }
 
 .occupancy__time {
@@ -3089,6 +4630,16 @@ textarea.input {
   font-size: 0.9rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.occupancy__next {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 800;
 }
 
 .occupancy__count {
@@ -3115,7 +4666,6 @@ textarea.input {
   border-radius: inherit;
   background: var(--level, var(--stone));
   transform-origin: left center;
-  transition: transform 400ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .occupancy__level {
@@ -3126,6 +4676,16 @@ textarea.input {
   color: var(--level, var(--ink-muted));
   font-size: 0.8rem;
   font-weight: 800;
+}
+
+@media (max-width: 960px) {
+  .occupancy {
+    grid-template-columns: 1fr;
+  }
+
+  .occupancy__controls {
+    position: static;
+  }
 }
 
 @media (max-width: 720px) {
@@ -3149,8 +4709,8 @@ textarea.input {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .occupancy__bar > span {
-    transition: none;
+  .date-picker__day:active {
+    transform: none;
   }
 }
 

@@ -1384,6 +1384,226 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** The student chose the exception; @rodrigomanao should review it.
 
+### PR-2026-12-02-21 — Design of the ticket pages, purchase confirmation and quantity (006)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5, with the `impeccable`, `ui-ux-pro-max` and `design-taste-frontend` skills
+- **Context:** branch `006-staff-types` (PR #97 by @Gmoreira346); work on branch `006-tickets-design`, to be proposed to that branch; spec 006 (US1 "When they confirm the purchase", A-05 "one ticket per purchase")
+
+**Prompt (normalized):** "Improve the design of the new tickets part, both for passengers and in the staff area, and add animations, using the frontend skills I gave you." Follow-ups:
+- "It must ask the user whether they really want to buy, and the number of tickets."
+- The agent asked about the maximum quantity. The student chose 1 to 5, each ticket bought as its own purchase (A-05).
+- "I did not like the animations at all. Do something with the animations we have so far (`/design-taste-frontend`)."
+
+**Effect:**
+
+*Ticket design:*
+- Each type on sale and each owned ticket is drawn as a transit ticket. The body carries the name, conditions and rules; a perforated stub, cut by two notches (CSS masks on two pieces, so the notches follow the perforation at any height), is tinted by the type: amber for the single ticket, blue for the pass.
+- The rules sit in two aligned columns, so "24 hours from the first validation" no longer breaks the layout.
+- *My tickets:*
+  - the stub shows the status and the price paid;
+  - used and expired tickets step back, and a used one carries a punch hole;
+  - the empty state shows a dashed ticket outline with a short text and *Buy a ticket*.
+- *Staff ticket types:*
+  - each form has a header with the type's colour mark and name, and an *On sale* switch in the site's colours (it replaces the browser's pink checkbox); the mark turns grey while the switch is off;
+  - the price field shows a euro suffix.
+
+*Purchase confirmation:*
+- *Buy* opens a confirmation in the stub with the number of tickets (− / +, 1 to 5), the total, *Cancel* and *Pay <total>*. Focus moves to *Pay*; Escape or *Cancel* closes it and nothing is sent.
+- Each ticket is its own purchase with its own key, sent one after the other. The first that does not succeed stops the rest, and the page says how many were bought ("1 of 3 tickets were bought").
+- A purchase with an unknown result is still finished with *Finish this purchase*, without a new confirmation, because it is the same purchase.
+
+*Animations, redone after the student's feedback:*
+- The first version had a "dispensed" entrance for each ticket and a "Paid" stamp that overshot. Both were removed: under the `design-taste-frontend` motion rules, nothing enters on scroll and nothing bounces.
+- Motion now only answers actions:
+  - the confirmation opens with a 6 px drop in 200 ms;
+  - a changed quantity or total swaps in place in 180 ms;
+  - after a purchase *Buy* slides into a green "✓ Bought" for 1.8 s and back;
+  - *Save* shows a tick for 1.9 s after each save;
+  - the switch's knob stretches 4 px while pressed;
+  - the stepper buttons scale on press.
+- Transform and opacity only, one ease-out curve. With reduced motion the changes fade without moving.
+
+*Tests:* the purchase tests go through the confirmation, a requirement change asked by the student. New tests cover:
+- *Cancel* sends nothing;
+- quantity bounds 1 to 5 and the total;
+- three tickets as three purchases with three keys;
+- stopping at the first purchase whose answer is lost.
+
+Ran:
+- web tests (148), lint and typecheck;
+- `impeccable detect` on the changed files: 0 findings;
+- `make up`, then Playwright as a local test passenger (`design-check@example.test`, local data only):
+  - screenshots of the three pages at 1440 and 390;
+  - the confirmation, three tickets bought and the "Bought" state.
+
+Not run: the motion capture and the motion reviewer of `impeccable`.
+
+Through the local gateway (port 8000), Server Actions are refused ("x-forwarded-host does not match origin", the gateway problem already recorded for 006). Purchases were therefore checked through port 3000. Not changed here.
+
+**Human review and intervention:** The student chose the 1 to 5 limit and asked for the redesign of the motion. The student commits, pushes and opens the pull request into `006-staff-types`. The quantity rule extends A-05 and should be confirmed with @Gmoreira346, the owner of 006.
+
+Follow-up prompt (normalized): "I still did not like this ticket design. The animations are better but could be smoother. Look at the site's general animations and make a really top design. Use the GSAP skills I gave you."
+
+The agent studied the site's own language: the line cards and the planner's trip card (soft white surfaces with the large radius, short coloured marks, hairlines inside one surface), and the GSAP Flip of the line dialog (power3.inOut). It queried the `ui-ux-pro-max` GSAP presets: Flip with a shared `data-flip-id`, short list stagger, `matchMedia` for reduced motion. No preset matched drawing a path, so a plain `stroke-dashoffset` tween was used.
+
+**Effect:** the transit-ticket look (notches, perforation, tinted stub) was replaced by the site's own components.
+
+*`/tickets` is laid out like the planner (new `TicketShop.tsx`; `BuyTicket.tsx` removed):*
+- The types on sale are choices on the left: radio cards with the type's mark (amber for the single ticket, ink for the pass, never a line colour), name, price, conditions and rules.
+- A sticky purchase card on the right has three steps:
+  - *Your ticket*: tickets 1 to 5 and the total, then *Buy N tickets*;
+  - *Confirm your purchase*: the summary, *Back* and *Pay <total>*;
+  - *N tickets bought*: a link to *my tickets* and *Buy more*.
+- Purchase keys are kept per type, so changing type never reuses a sent key.
+
+*GSAP motion:*
+- the selection ring travels to the chosen ticket (Flip, 0.5 s, power3.inOut);
+- the purchase card follows the height of each step while its content settles (0.45 s);
+- a changed total rolls in (0.38 s, power3.out);
+- the tick of a confirmed purchase is drawn after its circle settles;
+- *My tickets* rows settle in once, 40 ms apart (`OwnedTickets.tsx`).
+- None of it runs with reduced motion or without `matchMedia`.
+
+*My tickets:* one row per ticket, like the planner's journeys: the type's mark and name, conditions, dates, and on the right the status chip and the price paid. The empty state is a card with the three marks and *Buy a ticket*.
+
+*Staff ticket types:* the type's mark replaces the dot.
+
+*Fixes made along the way:*
+- A draft line "Tickets cannot be returned" was removed before it shipped: it would have been an invented rule.
+- An accidental `git rm --cached` of `BuyTicket.tsx` was undone, so nothing is staged.
+- A dangling selector left by the CSS rebuild hid the staff switch's styles. It was found in the screenshots and fixed.
+
+*Tests:* the purchase tests were rewritten for the new flow, keeping every case:
+- keys, a lost answer and *Finish this purchase*, the reload, another account;
+- price changed, off sale, session ended;
+- quantity, confirmation and *Back*, the chosen type.
+
+Ran:
+- web tests (149), lint and typecheck;
+- `impeccable detect` on the changed files;
+- `make up` and Playwright screenshots: the shop at 1440 and 390, a frame in the middle of the ring's travel, the confirmation, three tickets bought, my tickets, and the staff page with a switch off.
+
+Choosing by click and by arrow keys was checked.
+
+Follow-up prompt (normalized), with a screenshot of the account page: "Here it should be different: the user's details on the left and the tickets on the right, instead of that small button. About buttons: the card beside the map at the start must say *See timetables* even if the user does not click any stop. Finally, change only the animation for choosing tickets, which I did not like at all; use a good one with GSAP."
+
+**Effect:**
+
+*Account page:*
+- The profile ("Your details") is on the left and a *My tickets* panel on the right.
+- The panel shows the three newest tickets (type mark, name, date bought, status, price paid) and the number of active ones, with *See all my tickets* and *Buy tickets*. It replaces the small button under the form.
+- The page reads the tickets after the account, so a failing ticket service never hides the profile.
+- In `tests/account.test.tsx` the ticket list is stubbed, so the core calls those tests inspect stay the only fetches.
+
+*Home map card:* with no stop selected it now offers *See timetables* (to `/timetables`).
+
+*Choosing a ticket:*
+- The travelling ring was removed.
+- With GSAP, the chosen card is flooded with its type's tint from its coloured mark (a clip-path circle, 0.7 s, power3.inOut) while the card left behind drains back into its own mark (0.35 s). The chosen card settles from 0.985, and the purchase card's ticket name swaps in place.
+- At rest and with reduced motion, CSS alone shows the tint, so nothing moves.
+
+New tests:
+- the account panel shows the three newest tickets and its links;
+- the map card offers the timetables before any stop is chosen.
+
+Ran:
+- web tests (151) and lint;
+- `make up`; the first attempt failed with a transient Docker "No such container" and passed on the second;
+- Playwright screenshots of the account page, the map card, and the selection at 120, 300 and 800 ms.
+
+Follow-up prompt (normalized, `/ui-ux-pro-max:design`), with a screenshot of the browser's date picker on the staff occupancy page: "Change this in the staff occupancy, and redesign the staff board with nice GSAP animations." The agent asked where the work should go (occupancy is 008, already on `main`). The student chose to keep it on the same branch as the ticket work, `006-tickets-design`.
+
+**Effect (feature 008, web only):**
+
+*Date field:*
+- The browser's date input was replaced by `app/ui/DatePicker.tsx`, in the site's style. A button shows the chosen day (and *Today*); it opens a month calendar with weeks from Monday, today ringed in amber and the chosen day in ink, and *Today* and *Yesterday* shortcuts.
+- Keyboard: arrows move by day or week, Page Up and Page Down by month, Home and End to the week's ends, Escape closes and returns focus.
+- GSAP: the calendar grows out of its button, and a new month slides in from its side.
+
+*Board (`OccupancyBoard.tsx`), laid out like the planner:*
+- A sticky card on the left holds the line, direction and day, and the boardings-only note. The lines are rows with their colour mark; the chosen one floods with its colour from the mark (GSAP clip-path, as the tickets).
+- On the right:
+  - the line and direction as the title, with a live "updated" dot;
+  - a *Day profile*: one bar per scheduled trip, its height the share of capacity, its colour the level, with the 50% and 85% bounds of TD-04 drawn, the number of trips with boardings, and the busiest trip;
+  - the trips list. On today's board, trips that have left step back and the next one is marked *Next*.
+- GSAP:
+  - a new line, direction or day grows the bars in a short cascade and settles the rows in;
+  - a count that changes on the 3-second refresh lights its row amber, then fades, and its bar grows to the new share.
+- None of it runs with reduced motion.
+
+*Fixes found in the screenshots:*
+- The route column was too narrow, so routes were cut; the columns were rebalanced.
+- The light-up first targeted the profile bar, which carries the same `data-trip` attribute. The selector was scoped to the rows.
+
+*New tests* (`tests/date-picker.test.tsx`):
+- the chosen day and *Today*;
+- the grid starting on Monday;
+- choosing a day;
+- keyboard moves and Escape;
+- the *Yesterday* shortcut.
+
+One query in the agent's own new test was too broad and was scoped to the calendar.
+
+Ran:
+- web tests (155) and lint;
+- `make up` and Playwright screenshots: the board at 1440 and 390, the calendar open, a frame during a line change;
+- live updates: test validations published by hand with `rabbitmqadmin` for one trip of 2026-12-02 (local data only), whose row was captured lit at 32 of 80.
+
+Follow-up prompt (normalized), with three screenshots: "I liked the occupancy board a lot. Changing direction on the left is smooth, but changing line is a bit laggy: make it better. By changing the staff panel I meant the staff area page: it can be better. And I still do not like the ticket choice much: maybe a slower, softer animation. Take your time; three things, done well, with the design skills."
+
+**Effect:**
+
+*1. Changing line on the occupancy board.*
+- Measured first: the frame times for 1.5 s after a line change and after a direction change, normal and with the CPU slowed 6x. Both dropped about the same frames, so the lag the student felt was the motion's design, not cost. Three causes were found:
+  - the line's flood started with `power3.inOut` after a 60 ms delay, so the click felt unanswered, while the direction pill starts at once;
+  - the board collapsed to "Loading trips…" and grew back;
+  - the line colour was set on the board's root, so a change restyled every row and blurred card (expensive in Safari).
+- Fixes:
+  - the chosen line now *blooms* from its mark: a feathered circle scaled by GSAP with transform and opacity only, `power3.out` from the first frame, 0.5 s;
+  - the previous board stays on screen, dimmed, until the new one arrives, and its entrance waits for the new data;
+  - the line colour is set only on the controls and the title.
+
+*2. Staff area page.*
+- Delivered tools come first, as large linked cards (*Tools*). Each has a live fact from its service: "2 types, 2 on sale" for ticket types, and today's boardings and trips for occupancy, or "No boardings yet today". A card lifts 2 px and its arrow steps 3 px on hover.
+- Tools still to come are listed quietly in one panel (*On the way*), with their requirements and feature.
+- The page reads the facts on the server, and a service that does not answer only hides its fact.
+- The test that renders the page now awaits it (the page became async).
+
+*3. Choosing a ticket.*
+- The same bloom, slower and softer: 1.05 s, `power2.out`, a feathered edge, starting faint.
+- The card left behind fades over 0.6 s without shrinking, its border colour eases over 0.6 s, the scale bump was removed, and the purchase card's ticket name crossfades.
+
+Ran:
+- web tests (155), typecheck and lint;
+- `make up`. Two attempts failed with Docker "No such container", most likely a command running at the same time; a `make down` and `make up` then succeeded.
+- The local database had been recreated at 22:26, so the earlier local test data is gone. None of the agent's commands removes volumes; only `make reset` does.
+- Playwright screenshots: the staff page at 1440 and 390 and on hover; the line change at 60, 200 and 500 ms (new line already blooming, new board shown); the ticket bloom at 80, 220, 420 and 700 ms.
+
+Follow-up prompt (normalized), with a screenshot of the home page while signed in: "When a person is signed in, remove the *Create account* and *Sign in* buttons and say something like hello and the user's name. In the nav bar remove *Sign out*: to sign out, go to the profile. And change *My account* to the user's name."
+
+**Effect (005 web pages and the shared header):**
+- `lib/session.ts` gains `signedInUser()`: the profile from the session and the name from `GET /api/v1/accounts/me` (open to any signed-in profile; the token carries no name). It asks once per request with React `cache` and returns no name when `core` does not answer.
+- The header shows one button to the user's area, labelled with the first name (accessible name "My account (full name)" or "Staff area (full name)"), and falls back to *My account* or *Staff area*. *Sign out* is no longer in the header.
+- The home hero, when signed in, replaces the two buttons with "Hello, <name>." and a quiet *Go to your account* or *Go to the staff area* link. Visitors still see both buttons.
+- *Sign out* moved to the user's own area:
+  - under the profile on `/account` ("Signed in as <email>");
+  - at the top of `/staff`, because staff have no profile page ("Signed in as staff (<name>)"). `/staff` also greets by name.
+- `SignOutButton` takes a class.
+- New `tests/signed-in.test.tsx` covers:
+  - the header naming the user without *Sign out*;
+  - the fallback when `core` fails;
+  - the greeting instead of the buttons, and the buttons for visitors;
+  - *Sign out* on the account page.
+
+Ran:
+- web tests (160), typecheck and lint;
+- `make up`. The local test passenger was registered again, because the student's `make reset` had removed the local data.
+- Playwright screenshots: the home page as passenger, staff and visitor, the account page, the staff page, and the home page at 390.
+
+Follow-up prompt (normalized), with a screenshot of the link: "Remove this, I do not want this button [*Go to your account*]." Effect: the signed-in home hero now shows only "Hello, <name>." (the header button already leads to the user's area). The link, its styles and its test assertion were removed. Ran: web tests (160), typecheck and lint.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

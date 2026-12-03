@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { StationDepartures } from "./StationDepartures";
+import { ArrowRightIcon } from "./ui/icons";
 import { layoutNetwork, VIEW, type DataLine } from "./ui/network-geometry";
 import { setNetworkState, useNetworkState } from "./ui/network-store";
 
@@ -82,6 +84,11 @@ export default function NetworkMapSection() {
                   {layout.lines.length} {layout.lines.length === 1 ? "line" : "lines"}, {layout.stops.length} stops.
                 </p>
               )}
+              {/* The timetables need no stop: the planner lets the visitor choose one there. */}
+              <Link className="btn btn--outline departures__more station-card__timetables" href="/timetables">
+                See timetables
+                <ArrowRightIcon />
+              </Link>
             </div>
           )}
         </aside>

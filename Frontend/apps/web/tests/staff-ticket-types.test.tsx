@@ -214,8 +214,8 @@ describe("Staff ticket types page", () => {
     await expect(StaffTicketTypesPage()).rejects.toThrow("NEXT_REDIRECT /api/session/expired");
   });
 
-  it("is linked from the staff area", () => {
-    render(<StaffPage />);
+  it("is linked from the staff area", async () => {
+    render(await StaffPage());
 
     expect(screen.getByRole("link", { name: "Ticket types" })).toHaveAttribute("href", "/staff/ticket-types");
   });

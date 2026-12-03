@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getSession } from "../../lib/session";
-import { formatPrice, listTypesOnSale, TRIPS_TEXT, VALIDITY_TEXT } from "../../lib/tickets-api";
+import { listTypesOnSale } from "../../lib/tickets-api";
 import PageIntro from "../ui/PageIntro";
-import BuyTicket from "./BuyTicket";
+import TicketShop, { type Shopper } from "./TicketShop";
 
 export const dynamic = "force-dynamic";
 
@@ -13,14 +12,19 @@ export const metadata: Metadata = {
 
 /**
  * Ticket types on sale, public, and purchase for passengers (006 US1; FR-002, FR-003, FR-006; P-09). The key of
- * each purchase is created here, on the server.
+ * the next purchase of each type is created here, on the server.
  */
 export default async function TicketsPage() {
   const [session, types] = await Promise.all([getSession(), listTypesOnSale()]);
+  const shopper: Shopper = !session
+    ? { kind: "visitor" }
+    : session.profile === "PASSENGER"
+      ? { kind: "passenger", accountId: session.accountId }
+      : { kind: "staff" };
 
   return (
     <>
-      <PageIntro title="Tickets">Choose a ticket. Passengers buy with their account.</PageIntro>
+      <PageIntro title="Tickets">Choose a ticket and how many. Passengers buy with their account.</PageIntro>
       {types.kind !== "success" ? (
         <p role="alert" className="notice notice--error">
           Tickets are temporarily unavailable. Please try again in a moment.
@@ -30,41 +34,11 @@ export default async function TicketsPage() {
           No tickets are on sale at the moment.
         </p>
       ) : (
-        <div className="tiles">
-          {types.data.map((type) => (
-            <article key={type.code} className="glass glass--card tile" aria-labelledby={`type-${type.code}`}>
-              <h2 id={`type-${type.code}`}>{type.name}</h2>
-              <p className="ticket-price">{formatPrice(type.priceCents)}</p>
-              <dl className="ticket-facts">
-                <div>
-                  <dt>Validity</dt>
-                  <dd>{VALIDITY_TEXT[type.validity]}</dd>
-                </div>
-                <div>
-                  <dt>Journeys</dt>
-                  <dd>{TRIPS_TEXT[type.permittedTrips]}</dd>
-                </div>
-              </dl>
-              <p>{type.conditions}</p>
-              <div className="ticket-buy">
-                {!session ? (
-                  <Link href="/login" className="btn btn--outline btn--block">
-                    Sign in to buy
-                  </Link>
-                ) : session.profile === "PASSENGER" ? (
-                  <BuyTicket
-                    type={type.code}
-                    priceCents={type.priceCents}
-                    accountId={session.accountId}
-                    requestId={crypto.randomUUID()}
-                  />
-                ) : (
-                  <p>Only passengers can buy tickets.</p>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
+        <TicketShop
+          types={types.data}
+          shopper={shopper}
+          requestIds={Object.fromEntries(types.data.map((type) => [type.code, crypto.randomUUID()]))}
+        />
       )}
     </>
   );

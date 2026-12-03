@@ -128,6 +128,22 @@ describe("My tickets page", () => {
     expect(own).not.toHaveBeenCalled();
   });
 
+  it("shows the three newest tickets beside the profile, with a way to all of them", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("core is down")));
+    own.mockResolvedValue({
+      kind: "success",
+      data: [single, { ...single, id: "t-2" }, pass, { ...single, id: "t-9", status: "USED" }],
+    });
+    render(await AccountPage());
+    vi.unstubAllGlobals();
+
+    const panel = within(screen.getByRole("region", { name: "My tickets" }));
+    expect(panel.getAllByRole("listitem")).toHaveLength(3);
+    expect(panel.getByText("3 active")).toBeInTheDocument();
+    expect(panel.getByRole("link", { name: /see all my tickets/i })).toHaveAttribute("href", "/account/tickets");
+    expect(panel.getByRole("link", { name: /buy tickets/i })).toHaveAttribute("href", "/tickets");
+  });
+
   it("is linked from the profile page", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("core is down")));
     render(await AccountPage());

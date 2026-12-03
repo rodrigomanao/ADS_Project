@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { TRIPS_TEXT, VALIDITY_TEXT, type StaffTicketType } from "../../../lib/tickets-api";
+import { CheckIcon } from "../../ui/icons";
 import { saveTicketType } from "./actions";
 import { stateOf, type TypeField } from "./state";
 
@@ -11,7 +12,10 @@ const MESSAGES = {
   refused: "Your changes were refused. Nothing was saved.",
 } as const;
 
-/** Form of one ticket type: name, price, conditions and sale status; the validity is only shown (C-01). */
+/**
+ * Form of one ticket type: name, price, conditions and sale status; the validity is only shown (C-01). The sale
+ * status is a switch in the header, next to the stored name, so a type that is off sale reads as such at a glance.
+ */
 export default function TicketTypeForm({ type }: { type: StaffTicketType }) {
   const [state, formAction, pending] = useActionState(saveTicketType, stateOf(type));
   const id = (field: string) => `${type.code}-${field}`;
@@ -33,7 +37,24 @@ export default function TicketTypeForm({ type }: { type: StaffTicketType }) {
   }
 
   return (
-    <form className="form" action={formAction} aria-label={state.storedName} noValidate>
+    <form className="form type-form" data-kind={type.code} action={formAction} aria-label={state.storedName} noValidate>
+      <header className="type-form__head">
+        <h2 className="type-form__title">
+          <span className="shop-option__dash" aria-hidden="true" />
+          {state.storedName}
+        </h2>
+        <label className="switch">
+          <input
+            key={`sale-${state.revision}`}
+            type="checkbox"
+            name="onSale"
+            className="switch__input"
+            defaultChecked={state.values.onSale}
+          />
+          <span className="switch__track" aria-hidden="true" />
+          On sale
+        </label>
+      </header>
       {state.outcome === "saved" && (
         <p role="status" className="notice notice--success">
           Your changes were saved.
@@ -66,15 +87,20 @@ export default function TicketTypeForm({ type }: { type: StaffTicketType }) {
       </div>
       <div className="field">
         <label htmlFor={id("price")}>Price (€)</label>
-        <input
-          key={`price-${state.revision}`}
-          id={id("price")}
-          name="price"
-          inputMode="decimal"
-          className="input input--plain"
-          defaultValue={state.values.price}
-          {...described("priceCents")}
-        />
+        <div className="input-wrap">
+          <input
+            key={`price-${state.revision}`}
+            id={id("price")}
+            name="price"
+            inputMode="decimal"
+            className="input input--plain input--suffixed"
+            defaultValue={state.values.price}
+            {...described("priceCents")}
+          />
+          <span className="input-suffix" aria-hidden="true">
+            €
+          </span>
+        </div>
         {error("priceCents")}
       </div>
       <div className="field">
@@ -89,17 +115,18 @@ export default function TicketTypeForm({ type }: { type: StaffTicketType }) {
         />
         {error("conditions")}
       </div>
-      <label className="ticket-check">
-        <input key={`sale-${state.revision}`} type="checkbox" name="onSale" defaultChecked={state.values.onSale} />
-        On sale
-      </label>
       <p className="field__hint">
         Fixed rules: {TRIPS_TEXT[type.permittedTrips].toLowerCase()}, {VALIDITY_TEXT[type.validity]}. Tickets already
         bought do not change.
       </p>
-      <button type="submit" className="btn btn--primary btn--block" disabled={pending} aria-busy={pending}>
+      <button type="submit" className="btn btn--primary btn--block save-button" disabled={pending} aria-busy={pending}>
         {pending && <span className="btn__spinner" aria-hidden="true" />}
         Save
+        {state.outcome === "saved" && !pending && (
+          <span key={state.revision} className="save-button__tick is-shown" aria-hidden="true">
+            <CheckIcon />
+          </span>
+        )}
       </button>
     </form>
   );
