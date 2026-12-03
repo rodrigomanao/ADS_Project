@@ -1,6 +1,6 @@
 # Validation — Network and Timetables
 
-**Status:** Partial; official data, PostgreSQL, end-to-end, staff, and full-stack checks remain outstanding.
+**Status:** Partial (2026-12-03). Build, PostgreSQL, end-to-end and full-stack checks for US1–US3 and D-1 to D-5 ran and pass (see the last section). Still open: `ScheduleChanged` (T023, waits for U4), a human comparison against the official documents (quickstart check 5), and a by-hand staff check in the browser.
 
 ## Completed checks
 
@@ -105,3 +105,36 @@ Ran:
 - The test stop "Teste Nova" was removed from `line-3` and deleted. República on `line-1` stays where the student moved it.
 
 Known limit: a new stop inserted between two stops that another line also serves is squeezed between them on the schematic drawing.
+
+## Decisions D-1 to D-5 (2026-12-03)
+
+Decisions of the feature owner, to be confirmed by the team (spec › Clarifications, open questions O-01 to O-03). Tasks T027–T037.
+
+Ran (all on 2026-12-03, branch `feat/003-staff-maintenance`):
+- `Backend/services/core`: `./mvnw -B -ntp verify` (Docker running): **BUILD SUCCESS, 475 tests, 0 failures**, Checkstyle clean. It includes:
+  - `StopSequencePropagationTest`, 9 unit tests (forward and reverse stretches, removal, stop of one line only, new stop, repeated stop skipped);
+  - the maintenance API tests twice, 25 on H2 (`TimetableMaintenanceApiIntegrationTest`) and the same 25 on PostgreSQL through Testcontainers (`TimetableMaintenancePostgresIntegrationTest`);
+  - `CoreApplicationStartupTest` expecting migration 9.
+- `Frontend/apps/web`: `npm test` (331 tests, 26 files), `npm run lint`, `npm run typecheck`, `npm run build`: all pass.
+- `make up`, `make health`: core, web, gateway, ticketing and notification UP.
+- `npm run e2e` (Playwright 1.65.2, installed Chrome, against `make up` through the gateway on `localhost:8000`): **3 passed**.
+  - `e2e/timetable.spec.ts` (T016): the weekday timetable of República – Serpins in both directions matches `core` stop for stop and time for time; a selection without service says so.
+  - `e2e/staff-maintenance.spec.ts` (T036), signed in with the local seeded staff account:
+    - creates two stops on `line-3`/`outbound`, which the home map shows with their names (D-4);
+    - adds them to `line-2`/`outbound`, after which the map has one marker listing both lines (D-4, shared stop);
+    - edits a Sunday timetable in the grid (cell error, preview, save without a source; D-1, D-2);
+    - swaps the two stops on `line-3`: the review lists `line-2` as also changing and one trip needing times; a time is typed and saved. `core`, the map and both line pages show the new order (D-3, D-5);
+    - removes the test stops through the page and the API.
+- Passenger pages by hand in the built-in browser: the home page with "Available lines" and the network map, the `line-2` return Saturday timetable with its official trips and source, and the `line-3` return stops in order.
+
+Defect found and fixed:
+- The stop-change preview returned 500 on PostgreSQL: the placeholder for a new stop (it contains a NUL character) reached SQL in `findStopNames`, and H2 had accepted it. The maintenance tests now also run on PostgreSQL. The new test went red, the code was fixed, and it is now green (commit `f112ba5`).
+
+Local database notes (local only):
+- This local database had applied the earlier `V8__optional_timetable_source` before `main` brought `V8__disruptions`. After the rename to V9, Flyway refused to start because of the V8 checksum. That one `flyway_schema_history` row was deleted by hand on the local database. `core` then applied V8 disruptions and V9. Any other local database that applied the old V8 needs the same step; no shared database had it.
+- Left over from earlier failed e2e runs: 6 `network_stop` rows `stop-e2e-*` used by no direction, and version `staff-line-3-outbound-sunday_or_holiday-2029-05-26`, whose trips equal the version in effect. They do not affect the pages. The e2e tests now clean up before and after.
+
+Not run:
+- the staff pages by hand in the browser. Reading the local staff credentials was refused for the agent, so the staff journeys were run only by Playwright, as above;
+- the comparison with the official PDFs (quickstart check 5); the seed provenance is recorded in T009/T017;
+- `ScheduleChanged` (T023, waits for U4).

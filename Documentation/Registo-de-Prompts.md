@@ -1964,6 +1964,60 @@ Ran: web 96 tests, lint, typecheck and build; `make up`.
 
 **Human review and intervention:** The student checks the map and the editor in the browser.
 
+### PR-2026-12-03-07 — Finishing feature 003: decisions D-1 to D-5 (staff maintenance)
+
+- **Date used:** 2026-12-03
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker Desktop, Node 22, Playwright 1.65.2 with the installed Chrome
+- **Context:** `AGENTS.md` and the files it points to; feature 003 `spec.md`, `plan.md`, `tasks.md`, `contracts/network-timetables.md`, `quickstart.md`, `validation.md`; `Team-Plan.md`; the staff network and timetable code in `core` and `web`
+
+**Prompt (normalized):** "Finish feature 003. Record my decisions D-1 to D-5 in the spec as decisions of the feature owner, to be confirmed by the team:
+- D-1: staff timetables need no source document, and Q-06 still applies.
+- D-2: an intuitive timetable grid, with one column per trip and one row per stop. It supports copy with an N-minute shift, delete and shift a trip, tomorrow as the default date, errors in the cell, and a before/after preview. No new dependencies.
+- D-3: stop-order changes show on the map and the line pages, with no stale cache.
+- D-4: a new stop gets its marker and name in the right place, and a shared stop gets one marker.
+- D-5: order changes propagate in one transaction to other lines and reverse directions that share the stretch. The page lists them and asks for confirmation. Times must keep increasing, otherwise the change is refused and the trips are named. Never invent times; ask when a case is undecided.
+
+Update the spec, plan, contract and tasks, then run /speckit-analyze. Work by TDD; schema changes go in V9 or later; T023 stays blocked until U4. Write the passenger e2e (T016) and a staff e2e. Run verify, lint, typecheck, test, build, `make up` and the quickstart in the browser, and record real results. Mark only verified tasks, update Team-Plan, the specs README and this log, and make small commits on `feat/003-staff-maintenance`."
+
+Answers to the agent's questions:
+- Times broken by a reorder: "Staff type new times", saved in the same transaction, changing the versions in place.
+- Removing a stop in a shared stretch: "Yes, propagate".
+
+Mid-task: "Do not open a pull request."
+
+**Effect:**
+
+Docs (commits `0a6b1cf`, `c5ac1e3`):
+- D-1 to D-5 and the answers went into spec › Clarifications, with FR-001 to FR-010 and open questions O-01 to O-03.
+- Plan addendum, contract (`stopTimes`, `changedDirections`, `POST .../stops/preview`, `409 STOP_TIMES_NOT_INCREASING`), data model, quickstart steps 7–9, tasks T027–T037.
+- /speckit-analyze findings I1–I4 fixed.
+
+Code:
+- `V8__optional_timetable_source` was renamed to V9, because `main` has `V8__disruptions` (`c6bd28e`).
+- `core` (`a19aeea`, `f112ba5`): `StopSequencePropagation`, a stop-change preview, typed times, the minute-by-minute time check, and `changedDirections`. Maintenance tests now run on H2 and PostgreSQL.
+- `web` (`608b0ca`):
+  - the timetable grid by trip columns, with copy, shift, delete, cell errors, tomorrow by default and a preview;
+  - stop-change review with the propagated directions and typed times;
+  - cache clear and refresh after saves;
+  - 4 new map tests, which passed with no geometry change.
+- Playwright (`58ab5c6`): `e2e/timetable.spec.ts` (T016) and `e2e/staff-maintenance.spec.ts`; new devDependency `@playwright/test`.
+
+Ran:
+- `./mvnw verify`: 475 tests, BUILD SUCCESS.
+- Web: 331 tests, lint, typecheck and build.
+- `make up`, `make health`, then `npm run e2e`: 3 passed.
+- The passenger pages by hand in the built-in browser.
+
+The e2e run found a real defect: the stop preview returned 500 on PostgreSQL (a placeholder reached SQL). It was fixed test-first on PostgreSQL.
+
+On the local database only, the agent deleted the `flyway_schema_history` row of the old V8 so that V8 disruptions and V9 could apply. Results and leftovers are in `validation.md`.
+
+**Human review and intervention:**
+- D-1 to D-5 and O-01 to O-03 are decisions of @hramos08 and must be confirmed by the team.
+- The agent was refused reading the local staff credentials, so the staff pages were not checked by hand (only by Playwright).
+- No pull request, at the student's request. The commits are local on `feat/003-staff-maintenance`.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
