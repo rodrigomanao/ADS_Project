@@ -21,7 +21,7 @@ import { StopSequenceForm } from "../app/staff/network/StopSequenceForm";
 import type { MaintainedLine } from "../app/staff/maintenance-data";
 import { saveTimetable } from "../app/staff/timetables/actions";
 import { TimetableForm } from "../app/staff/timetables/TimetableForm";
-import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextDay, nextTrip, shiftTrip, tripAt, tripsFromGrid } from "../lib/staff-maintenance";
+import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextDay, nextTrip, shiftTrip, shiftTrips, tripAt, tripsFromGrid } from "../lib/staff-maintenance";
 
 function staffToken(): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -137,6 +137,23 @@ describe("timetable grid", () => {
     expect(shiftTrip({ times: ["23:40", "", "23:55"] }, 30)).toEqual({ times: ["00:10", "", "00:25"], startsNextDay: true });
     expect(shiftTrip({ times: ["23:40", "", "00:05"] }, 10)).toEqual({ times: ["23:50", "", "00:15"] });
     expect(shiftTrip({ times: ["00:10", "00:20", ""], startsNextDay: true }, -20)).toEqual({ times: ["23:50", "00:00", ""] });
+  });
+
+  // 2026-12-03, @hramos08: a shift also moves the trips the shifted one reaches, by the same minutes.
+  it("shifts the following trips the shifted trip reaches, and stops at the first one far enough ahead", () => {
+    const trips = [
+      { tripId: "t-1", times: ["07:00", "07:10"] },
+      { tripId: "t-2", times: ["07:10", "07:20"] },
+      { tripId: "t-3", times: ["07:25", "07:35"] },
+      { tripId: "t-4", times: ["08:00", "08:10"] },
+    ];
+    expect(shiftTrips(trips, 0, 15).map((trip) => trip.times[0])).toEqual(["07:15", "07:25", "07:40", "08:00"]);
+    // Earlier: the trips before it that it reaches.
+    expect(shiftTrips(trips, 2, -20).map((trip) => trip.times[0])).toEqual(["06:40", "06:50", "07:05", "08:00"]);
+    // Far enough from the next trip: only that trip moves.
+    expect(shiftTrips(trips, 2, 5).map((trip) => trip.times[0])).toEqual(["07:00", "07:10", "07:30", "08:00"]);
+    // Compared at the first stop both trips serve.
+    expect(shiftTrips([{ times: ["07:00", "07:10"] }, { times: ["", "07:12"] }], 0, 5)).toEqual([{ times: ["07:05", "07:15"] }, { times: ["", "07:17"] }]);
   });
 
   it("copies a trip with a shift as a new trip, without the identity of the original", () => {

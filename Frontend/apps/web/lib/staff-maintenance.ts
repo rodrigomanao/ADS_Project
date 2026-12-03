@@ -131,6 +131,29 @@ export function shiftTrip(trip: GridTrip, shift: number): GridTrip {
   return shifted;
 }
 
+/**
+ * Shifts trip `row` by `shift` minutes, and with it the trips it now reaches (2026-12-03, @hramos08): moved later, each
+ * following trip that would leave at the same time or before it (at the first stop both serve) moves by the same
+ * minutes, and so on until a trip is far enough ahead; moved earlier, the same for the trips before it. So the trips
+ * keep their order and the ones in the way keep their gap. Trips that serve no stop in common stop the chain.
+ */
+export function shiftTrips(trips: GridTrip[], row: number, shift: number): GridTrip[] {
+  if (!trips[row] || shift === 0) return trips;
+  const next = [...trips];
+  next[row] = shiftTrip(trips[row], shift);
+  const step = shift > 0 ? 1 : -1;
+  for (let index = row + step; index >= 0 && index < trips.length; index += step) {
+    const moved = minutesOfTrip(next[index - step]);
+    const other = minutesOfTrip(trips[index]);
+    const common = moved.findIndex((value, column) => value !== null && other[column] !== null);
+    if (common < 0) break;
+    const reached = shift > 0 ? other[common]! <= moved[common]! : other[common]! >= moved[common]!;
+    if (!reached) break;
+    next[index] = shiftTrip(trips[index], shift);
+  }
+  return next;
+}
+
 /** A new trip copied from `trip`, `shift` minutes later (FR-003). */
 export function copyTrip(trip: GridTrip, shift: number): GridTrip {
   const { times, startsNextDay } = shiftTrip(trip, shift);

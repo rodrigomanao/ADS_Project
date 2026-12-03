@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import type { ServiceDayType, TimetableData } from "../../../lib/core-api";
-import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextTrip, shiftTrip, tripAt, tripsFromGrid, type GridTrip } from "../../../lib/staff-maintenance";
+import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextTrip, shiftTrips, tripAt, tripsFromGrid, type GridTrip } from "../../../lib/staff-maintenance";
 import { readTrialNetwork, readTrialTimetables, useTrialNetwork, useTrialTimetables, writeTrialNetwork } from "../../../lib/trial-network";
 import type { MaintainedLine } from "../maintenance-data";
 import { loadCurrentTrips, saveTimetable, type TimetableSaveState } from "./actions";
@@ -91,7 +91,8 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
   const setTime = (row: number, column: number, value: string) =>
     setTrips(trips.map((trip, index) => (index === row ? { ...trip, times: trip.times.map((time, at) => (at === column ? value : time)) } : trip)));
   const copy = (row: number) => setTrips([...trips.slice(0, row + 1), copyTrip(trips[row], minutes), ...trips.slice(row + 1)]);
-  const move = (row: number) => setTrips(trips.map((trip, index) => (index === row ? shiftTrip(trip, minutes) : trip)));
+  // Shifting a trip also shifts, by the same minutes, the trips it would reach or pass (2026-12-03).
+  const move = (row: number) => setTrips(shiftTrips(trips, row, minutes));
   const remove = (row: number) => setTrips(trips.filter((_, index) => index !== row));
   // A new trip: when it leaves is suggested from the last two trips, and staff may choose any other time.
   const suggested = nextTrip(trips, minutes, stops.length).times.find((time) => time.trim()) ?? "";
@@ -243,7 +244,7 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
             </div>
             <p className="field__hint">
               Each trip has ⧉ to copy it this many minutes later, ⇥ to move it by this many minutes (negative: earlier)
-              and ✕ to remove it.
+              and ✕ to remove it. Moving a trip also moves, by the same minutes, the trips it would reach or pass.
             </p>
           </div>
           <div className="maintenance__grid">

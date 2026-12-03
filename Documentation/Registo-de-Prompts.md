@@ -2233,6 +2233,23 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 asked for the removals and the per-line choice. The minutes field is pending the student's decision.
 
+### PR-2026-12-03-19 — A shift also moves the trips it reaches (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-18; a screenshot of the timetable grid after a shift
+
+**Prompt:** "When you shift, the rest of the trips that were affected should also change by the same shift." Then: "And could you explain how copy works?"
+
+**Effect:**
+- **Timetables editor:** ⇥ moves the trip and, by the same minutes, each trip it now reaches or passes. Later trips are checked when the shift is later, and earlier trips when it is earlier, at the first stop both serve. The chain stops at the first trip that is far enough away (`shiftTrips` in `lib/staff-maintenance.ts`). The hint says so.
+- **Copy (⧉):** explained in the chat only; nothing was changed.
+- **Tests:** a unit test for the chain of shifts.
+- **Checks:** 372 tests, lint, typecheck and build pass. `npm run e2e` was not run.
+
+**Human review and intervention:** @hramos08 asked for the shift change. "Affected" was read as the trips the shifted one reaches or passes, not every later trip; this is open to the student's check.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
