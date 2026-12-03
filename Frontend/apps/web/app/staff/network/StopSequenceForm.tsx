@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { checkTrip, normaliseTime } from "../../../lib/staff-maintenance";
 import type { ServiceDayType, TimetableData } from "../../../lib/core-api";
-import { clearTrialNetwork, nextTrialStopId, readTrialTimetables, TRIAL_NEW, useTrialNetwork, writeTrialNetwork, type TrialTimetables } from "../../../lib/trial-network";
+import { clearTrialNetwork, nextTrialStopId, readTrialTimetables, TRIAL_NEW, useTrialNetwork, useTrialTimetables, writeTrialNetwork, type TrialTimetables } from "../../../lib/trial-network";
 import { dropStops, insertStop, type Travel } from "../../../lib/trial-timetables";
 import type { MaintainedLine } from "../maintenance-data";
 import {
@@ -66,6 +66,8 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
   // (`lib/trial-network.ts`), and the last change applied.
   const trialNetwork = useTrialNetwork();
   const trialStops = trial ? trialNetwork : {};
+  // Trial times may be kept without trial stops; either one can be discarded.
+  const trialTimetablesKept = Object.keys(useTrialTimetables()).length > 0;
   const [trialApplied, setTrialApplied] = useState<{
     key: string;
     others: { lineId: string; directionId: string }[];
@@ -359,7 +361,7 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
       onSubmit={trial ? (event) => event.preventDefault() : undefined}
     >
       {/* No trial-mode note (removed 2026-12-03 at @hramos08's request); only the way to discard the trial changes. */}
-      {trial && Object.keys(trialStops).length > 0 && (
+      {trial && (Object.keys(trialStops).length > 0 || trialTimetablesKept) && (
         <div className="maintenance__row">
           <button type="button" className="btn btn--ghost" onClick={discardTrial}>
             Discard trial changes

@@ -2288,6 +2288,28 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 asked for both rules. Showing an error, instead of reordering the trips by itself, is the agent's choice and is open to the student's check.
 
+### PR-2026-12-03-22 — Back to the original data (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-21; the local stack after `make up`
+
+**Prompt:** "Could you put it back with the original data?"
+
+**Effect:**
+- **Database:** checked read-only and unchanged from the seed:
+  - 18 timetable versions, all from 2026-11-28, with 1025 trips;
+  - 36 stops;
+  - the stop sequences of lines 1 to 3 (31, 32 and 8 stops per direction);
+  - no disruptions.
+  
+  Trial mode never wrote to `core`, so nothing was reset or deleted.
+- **Browser:** the changed data lives only in the browser's trial store. The staff network page now shows "Discard trial changes" also when only trial timetables are kept, so staff can always go back to the original data.
+- **Checks:** 377 tests, lint, typecheck and build pass. `npm run e2e` was not run.
+
+**Human review and intervention:** @hramos08 discards the trial changes in their own browser; the agent cannot reach it.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
