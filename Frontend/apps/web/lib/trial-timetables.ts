@@ -89,3 +89,30 @@ export function dropStops(timetable: TimetableData, kept: Set<string>): Timetabl
       .filter((trip) => trip.stops.length > 0),
   };
 }
+
+/** A timetable as the browser keeps it for the trial network; checked before an API route uses one sent to it. */
+export function isTrialTimetable(value: unknown): value is TimetableData {
+  if (!value || typeof value !== "object") return false;
+  const timetable = value as Record<string, unknown>;
+  return (
+    typeof timetable.lineId === "string" &&
+    typeof timetable.directionId === "string" &&
+    typeof timetable.serviceDayType === "string" &&
+    Array.isArray(timetable.trips) &&
+    timetable.trips.every(
+      (trip) =>
+        trip &&
+        typeof trip.tripId === "string" &&
+        Array.isArray(trip.stops) &&
+        trip.stops.every(
+          (stop: Record<string, unknown>) =>
+            stop &&
+            typeof stop.stopId === "string" &&
+            typeof stop.name === "string" &&
+            typeof stop.scheduledTime === "string" &&
+            /^\d{2}:\d{2}/.test(stop.scheduledTime) &&
+            Number.isInteger(stop.dayOffset),
+        ),
+    )
+  );
+}

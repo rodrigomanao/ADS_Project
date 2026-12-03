@@ -159,6 +159,42 @@ describe("layoutNetwork after staff changes (feature 003, US3)", () => {
     });
   }
 
+  // 2026-12-03, @hramos08 (screenshot): line 2 got "Helder2" between Padrão and Meiral, which line 1 also runs, and line 1
+  // got "Helder" before República. The map squeezed Helder2 against Meiral, put Helder on top of República and drew
+  // Padrão, Meiral and República as interchanges, although the lines do not part ways there.
+  it("gives a stop that one line adds inside a shared stretch its own room, and no new interchanges", () => {
+    const layout = layoutNetwork([
+      line("line-1", "República – Serpins", ["Helder", ...NORTH, ...TRUNK]),
+      line("line-2", "Coimbra-B – Serpins", insertAfter([...WEST, "Aeminium", ...TRUNK], "Padrão", "Helder2")),
+      DEMO[2],
+    ]);
+    const blue = layout.lines.find((placed) => placed.lineId === "line-2")!;
+    const at = (name: string) => blue.stops.find((stop) => stop.name === name)!;
+
+    for (const [name, lineIds] of [
+      ["Padrão", ["line-1", "line-2"]],
+      ["Meiral", ["line-1", "line-2"]],
+      ["Portagem", ["line-1", "line-2"]],
+      ["Serpins", ["line-1", "line-2"]],
+      ["República", ["line-1", "line-3"]],
+      ["Helder2", ["line-2"]],
+      ["Helder", ["line-1"]],
+    ] as const) {
+      const markers = layout.stops.filter((item) => item.name === name);
+      expect(markers, name).toHaveLength(1);
+      expect(markers[0].lines.map((entry) => entry.lineId).sort(), name).toEqual(lineIds);
+    }
+    expect(layout.stops.filter((item) => item.interchange).map((item) => item.name).sort()).toEqual(["Arnado", "Loja de Cidadão", "Portagem"]);
+    expect(at("Helder2").s).toBeGreaterThan(at("Padrão").s);
+    expect(at("Helder2").s).toBeLessThan(at("Meiral").s);
+    // As far from its neighbours as the other stops of the line are from theirs, so the names do not overlap.
+    for (const a of layout.stops) {
+      for (const b of layout.stops) {
+        if (a.name < b.name) expect(distance(a.point, b.point), `${a.name} / ${b.name}`).toBeGreaterThan(24);
+      }
+    }
+  });
+
   it("places a new stop that only one line serves", () => {
     const withNew = line("line-3", "Coimbra-B – República", [...WEST.slice(0, 3), "Paço Novo", "Arnado", ...[...NORTH].reverse()]);
     const layout = layoutNetwork([DEMO[0], DEMO[1], withNew]);

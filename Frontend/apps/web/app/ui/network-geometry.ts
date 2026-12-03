@@ -250,12 +250,26 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
     }
     const merged = parts.filter((part) => part.to - part.from > 30);
     // Groups of consecutive stops served by the same other lines.
-    const groups: { key: string; count: number }[] = [];
+    const runs: { key: string; count: number }[] = [];
     first.line.stops.forEach((stop) => {
       const k = key([...(servedBy.get(stop.stopId) ?? [])].filter((index) => index !== first.index));
-      const last = groups[groups.length - 1];
+      const last = runs[runs.length - 1];
       if (last && last.key === k) last.count += 1;
-      else groups.push({ key: k, count: 1 });
+      else runs.push({ key: k, count: 1 });
+    });
+    // Stops of this line only, inside a stretch it shares with the same lines on both sides or at one of its ends
+    // (stops staff add in trial mode, 2026-12-03), belong to that stretch: they take a place among its stops instead
+    // of needing a part of the drawing of their own.
+    const groups: { key: string; count: number }[] = [];
+    runs.forEach((run, r) => {
+      const last = groups[groups.length - 1];
+      const before = runs[r - 1];
+      const after = runs[r + 1];
+      if (run.key === "" && before && after && before.key === after.key) last.count += run.count;
+      else if (run.key === "" && !before && after) after.count += run.count;
+      else if (run.key === "" && before && !after) last.count += run.count;
+      else if (last && last.key === run.key) last.count += run.count;
+      else groups.push({ ...run });
     });
     let cursor = 0;
     const matched: ({ from: number; to: number } | null)[] = groups.map((group) => {
@@ -383,11 +397,15 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
   // A stop is an interchange where two lines that serve it part ways: on one of them, the stop before or
   // after it is not served by the other.
   const stopsOf = new Map(placed.map((line) => [line.lineId, line.stops.map((stop) => stop.stopId)]));
+  // Stops that one line alone serves are passed over: a line that stops once more inside a stretch it shares does
+  // not part ways with the other line there.
+  const linesAt = new Map<string, number>();
+  placed.forEach((line) => new Set(line.stops.map((stop) => stop.stopId)).forEach((id) => linesAt.set(id, (linesAt.get(id) ?? 0) + 1)));
   const partsWays = (stopId: string, lineIds: string[]) =>
     lineIds.some((a) =>
       lineIds.some((b) => {
         if (a === b) return false;
-        const own = stopsOf.get(a)!;
+        const own = (stopsOf.get(a) ?? []).filter((id) => id === stopId || (linesAt.get(id) ?? 0) > 1);
         const other = new Set(stopsOf.get(b));
         const i = own.indexOf(stopId);
         return [own[i - 1], own[i + 1]].some((next) => next !== undefined && !other.has(next));

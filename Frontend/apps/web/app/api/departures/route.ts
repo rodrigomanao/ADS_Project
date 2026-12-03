@@ -5,6 +5,7 @@ import { nextDepartures, type DeparturesAnswer, type LineTimetable } from "../..
 import { lisbonNow, previousDate, serviceDayOf } from "../../../lib/service-day";
 import { getOccupancyLevels } from "../../../lib/ticketing-api";
 import { cachedLines, cachedTimetable } from "../../../lib/timetable-cache";
+import { isTrialTimetable } from "../../../lib/trial-timetables";
 
 export const dynamic = "force-dynamic";
 
@@ -19,32 +20,6 @@ export async function GET(request: Request) {
   const stopId = new URL(request.url).searchParams.get("stopId");
   if (!stopId) return NextResponse.json({ message: "A stop is required." }, { status: 400 });
   return answer(stopId, []);
-}
-
-function isTrialTimetable(value: unknown): value is TimetableData {
-  if (!value || typeof value !== "object") return false;
-  const timetable = value as Record<string, unknown>;
-  return (
-    typeof timetable.lineId === "string" &&
-    typeof timetable.directionId === "string" &&
-    typeof timetable.serviceDayType === "string" &&
-    Array.isArray(timetable.trips) &&
-    timetable.trips.every(
-      (trip) =>
-        trip &&
-        typeof trip.tripId === "string" &&
-        Array.isArray(trip.stops) &&
-        trip.stops.every(
-          (stop: Record<string, unknown>) =>
-            stop &&
-            typeof stop.stopId === "string" &&
-            typeof stop.name === "string" &&
-            typeof stop.scheduledTime === "string" &&
-            /^\d{2}:\d{2}/.test(stop.scheduledTime) &&
-            Number.isInteger(stop.dayOffset),
-        ),
-    )
-  );
 }
 
 /**

@@ -304,3 +304,38 @@ Ran:
 - Web: lint, typecheck, `npm test` (363 tests; the updated and new ones red first) and `npm run build`: all pass.
 - `make up`, then `npm run e2e`: 4 passed. The trial journey picks "After Coimbra-B" from the list.
 - Database counts are the same before and after (36, 142, 18, 16162).
+
+### Map with a stop of one line inside a shared stretch; timetables page with trial changes (2026-12-03, @hramos08)
+
+Feedback (screenshot):
+- line 2 got "Helder2" between Padrão and Meiral, which line 1 also runs, and line 1 got "Helder" before República;
+- the map squeezed Helder2 against Meiral and drew Padrão, Meiral and República as interchanges;
+- the timetables page did not show the new stops or what had changed.
+
+Cause:
+- A stop of one line inside a stretch it shares made that line's groups no longer match the drawing. Another line was placed first, and line 2's stops were spread around the new one.
+- Interchanges counted a stop that one line alone serves as a place where the lines part ways.
+- `/timetables` read only `core`; the trial changes are kept in the browser.
+
+Changes:
+- `network-geometry.ts`:
+  - stops that one line alone serves, inside a stretch shared with the same lines on both sides (or at one of its ends), belong to that stretch;
+  - interchanges pass over stops that one line alone serves.
+- `/timetables` (`JourneyPlanner.tsx`, `page.tsx`):
+  - in the browser that holds trial changes, the trial directions replace the saved ones;
+  - trial stops show as "(trial stop)", in the lists and in the stops of a journey;
+  - a note lists, per line, the stops added and removed, and says when the trips use trial times;
+  - the page opens on a trial stop from the map;
+  - trips are planned with the trial times through a new `POST /api/journeys`, which replaces `core`'s timetable of the same line, direction and day for that answer only.
+  - The timetable check is shared with `POST /api/departures` (`isTrialTimetable` in `lib/trial-timetables.ts`).
+- Not changed: the line pages (`/lines/{id}/stops`, `/lines/{id}/timetables`) still show the saved network only.
+
+Ran:
+- Web: lint, typecheck, `npm test` (369 tests; the new ones red first) and `npm run build`: all pass.
+- `make up`, then `npm run e2e`: 4 passed. The trial journey now also checks that `/timetables` lists the trial stop, says what changed, and plans a direct 2-minute trip to it with the trial times.
+- Database counts are the same before and after (36, 142, 18, 16162).
+- In the browser pane, with the screenshot's case (Helder, Helder2):
+  - `/timetables` listed both as trial stops, with the note "República – Serpins: added Helder." and "Coimbra-B – Serpins: added Helder2.";
+  - the map labels did not overlap at Helder2, and the east arm kept the usual spacing between stops (29 units).
+  - The pane was hidden, so its line-drawing animation did not run; the positions were read from the page and from `layoutNetwork`. The injected trial data was removed afterwards.
+- Commits: at the student's request, the co-author line was removed from the 20 local commits of this branch (only the messages changed; the trees are the same), and commits are now made with the student as the only author.

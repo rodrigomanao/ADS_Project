@@ -5,6 +5,7 @@ import type { ServiceDayType } from "../../lib/core-api";
 import { delayAt } from "../../lib/disruption-effects";
 import type { Journey } from "../../lib/journeys";
 import { lisbonNow, serviceDayOf } from "../../lib/service-day";
+import { TRIAL_NEW, useTrialNetwork, useTrialTimetables, type TrialNetwork } from "../../lib/trial-network";
 import type { JourneysAnswer } from "../api/journeys/route";
 import { waitText } from "../StationDepartures";
 import { Cancelled, ExpectedTime, NotServed, Notices, ServiceChangesUnknown } from "../ui/DisruptionMarks";
@@ -14,6 +15,8 @@ import { Segmented } from "../ui/Segmented";
 export type PlannerStop = { stopId: string; name: string; lineIds: string[] };
 export type PlannerLine = { lineId: string; designation: string; colour: string };
 export type QuickTrip = { from: string; to: string; lineId: string };
+/** The ordered stops of one direction of a line, so a staff member's trial changes can replace them in this browser. */
+export type PlannerDirection = { lineId: string; directionId: string; stops: { stopId: string; name: string }[] };
 
 type Load = { kind: "idle" } | { kind: "ready"; answer: JourneysAnswer } | { kind: "unavailable" };
 
@@ -41,22 +44,36 @@ const span = (from: string, to: string) => (minutesOf(to) - minutesOf(from) + 14
 export function JourneyPlanner({
   intro,
   lines,
-  stops,
-  quick,
+  stops: savedStops,
+  directions = [],
+  quick: savedQuick,
   initialFrom,
   initialTo,
 }: {
   intro: ReactNode;
   lines: PlannerLine[];
   stops: PlannerStop[];
+  directions?: PlannerDirection[];
   quick: QuickTrip[];
   initialFrom: string | null;
   initialTo: string | null;
 }) {
   const [now] = useState(() => lisbonNow());
   const today = serviceDayOf(now.date);
-  const [from, setFrom] = useState(initialFrom ?? "");
-  const [to, setTo] = useState(initialTo ?? "");
+  // A staff member's trial changes (2026-12-03, @hramos08), kept in this browser only: their stops and times replace
+  // the saved ones on this page, and a note says what changed.
+  const trialNetwork = useTrialNetwork();
+  const trialTimetables = useTrialTimetables();
+  const trial = trialChanges(lines, directions, trialNetwork);
+  const timesOnTrial = Object.keys(trialTimetables).length > 0;
+  const stops = trial ? trial.stops : savedStops;
+  const quick = trial ? trial.quick : savedQuick;
+  const known = (stopId: string) => (stops.some((stop) => stop.stopId === stopId) ? stopId : "");
+  // The stops chosen; one that is not on the network (or not yet, while the trial changes load) counts as none.
+  const [chosenFrom, setFrom] = useState(initialFrom ?? "");
+  const [chosenTo, setTo] = useState(initialTo ?? "");
+  const from = known(chosenFrom);
+  const to = known(chosenTo);
   const [day, setDay] = useState<ServiceDayType>(today);
   const [after, setAfter] = useState(hhmm(now.minutes));
   const [load, setLoad] = useState<Load>({ kind: "idle" });
@@ -92,7 +109,17 @@ export function JourneyPlanner({
     let alive = true;
     const controller = new AbortController();
     window.history.replaceState(null, "", `?${new URLSearchParams({ from, to })}`);
-    fetch(`/api/journeys?${new URLSearchParams({ from, to, day, after })}`, { cache: "no-store", signal: controller.signal })
+    const onTrial = Object.values(trialTimetables).filter((timetable) => timetable.serviceDayType === day);
+    const request = onTrial.length
+      ? fetch("/api/journeys", {
+          method: "POST",
+          cache: "no-store",
+          signal: controller.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ from, to, day, after, timetables: onTrial }),
+        })
+      : fetch(`/api/journeys?${new URLSearchParams({ from, to, day, after })}`, { cache: "no-store", signal: controller.signal });
+    request
       .then(async (response) => {
         const body = (await response.json().catch(() => null)) as JourneysAnswer | null;
         if (alive) setLoad(response.ok && body && Array.isArray(body.journeys) ? { kind: "ready", answer: body } : { kind: "unavailable" });
@@ -102,7 +129,7 @@ export function JourneyPlanner({
       alive = false;
       controller.abort();
     };
-  }, [ready, from, to, day, after]);
+  }, [ready, from, to, day, after, trialTimetables]);
 
   const current =
     load.kind === "ready" && load.answer.from === from && load.answer.to === to && load.answer.serviceDay === day && load.answer.after === after;
@@ -120,7 +147,7 @@ export function JourneyPlanner({
 
   const stopOptions = stops.map((stop) => (
     <option key={stop.stopId} value={stop.stopId}>
-      {stop.name}
+      {stop.stopId.startsWith(TRIAL_NEW) ? `${stop.name} (trial stop)` : stop.name}
     </option>
   ));
 
@@ -129,6 +156,24 @@ export function JourneyPlanner({
       {/* The title and the trip stay in place; only the results scroll. */}
       <div className="planner__side">
         {intro}
+        {(trial || timesOnTrial) && (
+          <div className="notice notice--info planner__trial" role="note" aria-label="Trial changes">
+            <div>
+              <p>
+                These timetables show your trial changes, kept in this browser only; nothing was saved. Discard them in
+                the staff network page.
+              </p>
+              {trial && trial.changes.length > 0 && (
+                <ul>
+                  {trial.changes.map((change) => (
+                    <li key={change}>{change}</li>
+                  ))}
+                </ul>
+              )}
+              {timesOnTrial && <p>The trips use your trial times.</p>}
+            </div>
+          </div>
+        )}
       <form className="trip glass glass--card" onSubmit={(event) => event.preventDefault()}>
         <div className={`trip__route${swaps ? " is-swapped" : ""}`}>
           <span className="trip__rail" aria-hidden="true">
@@ -335,6 +380,42 @@ export function JourneyPlanner({
   );
 }
 
+/**
+ * The planner's stops and quick trips with a staff member's trial changes in place of the saved directions, and one
+ * line per changed line saying which stops were added and removed. Null without trial changes.
+ */
+function trialChanges(lines: PlannerLine[], directions: PlannerDirection[], network: TrialNetwork) {
+  const keyOf = (direction: PlannerDirection) => `${direction.lineId}|${direction.directionId}`;
+  if (!directions.some((direction) => network[keyOf(direction)])) return null;
+  const byId = new Map<string, PlannerStop>();
+  const stopsOf = (direction: PlannerDirection) => network[keyOf(direction)] ?? direction.stops;
+  directions.forEach((direction) =>
+    stopsOf(direction).forEach((stop) => {
+      const entry = byId.get(stop.stopId) ?? { stopId: stop.stopId, name: stop.name, lineIds: [] };
+      if (!entry.lineIds.includes(direction.lineId)) entry.lineIds.push(direction.lineId);
+      byId.set(stop.stopId, entry);
+    }),
+  );
+  const stops = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "pt"));
+  stops.forEach((stop) => stop.lineIds.sort());
+  const quick = directions.flatMap((direction) => {
+    const list = stopsOf(direction);
+    return list.length > 1 ? [{ from: list[0].stopId, to: list[list.length - 1].stopId, lineId: direction.lineId }] : [];
+  });
+  const changes = lines.flatMap((line) => {
+    const own = directions.filter((direction) => direction.lineId === line.lineId);
+    if (!own.some((direction) => network[keyOf(direction)])) return [];
+    const names = (lists: { stopId: string; name: string }[][]) => new Map(lists.flat().map((stop) => [stop.stopId, stop.name]));
+    const saved = names(own.map((direction) => direction.stops));
+    const now = names(own.map(stopsOf));
+    const added = [...now].filter(([id]) => !saved.has(id)).map(([, name]) => name);
+    const removed = [...saved].filter(([id]) => !now.has(id)).map(([, name]) => name);
+    const parts = [added.length ? `added ${added.join(", ")}` : "", removed.length ? `removed ${removed.join(", ")}` : ""].filter(Boolean);
+    return parts.length ? [`${line.designation}: ${parts.join("; ")}.`] : [];
+  });
+  return { stops, quick, changes };
+}
+
 function Empty({ title, text, alert, children }: { title: string; text: string; alert?: boolean; children?: ReactNode }) {
   return (
     <div className="results__empty" role={alert ? "alert" : undefined}>
@@ -466,7 +547,8 @@ function JourneyCard({
                       <li key={`${stop.stopId}-${k}`} className={isEnd ? "is-end" : undefined} style={{ "--k": row } as CSSProperties}>
                         <time>{stop.time}</time>
                         <span>
-                          {stop.name} <ExpectedTime marks={leg.marks} stopId={stop.stopId} time={stop.time} />{" "}
+                          {stop.name} {stop.stopId.startsWith(TRIAL_NEW) && <span className="journey__trial">trial stop</span>}{" "}
+                          <ExpectedTime marks={leg.marks} stopId={stop.stopId} time={stop.time} />{" "}
                           <NotServed marks={leg.marks} stopId={stop.stopId} />
                         </span>
                       </li>

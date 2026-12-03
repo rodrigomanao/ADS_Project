@@ -278,6 +278,39 @@ describe("GET /api/journeys", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ journeys: [{ departure: "09:00", arrival: "10:10", minutes: 70, changes: 0 }] });
   });
+
+  // 2026-12-03, @hramos08: the timetables page did not show the stops and times of the staff member's trial changes.
+  it("POST plans with the trial timetables the browser sends in place of core's, for that answer only", async () => {
+    vi.mocked(getLines).mockResolvedValue({
+      kind: "success",
+      data: [{ lineId: "line-2", designation: "Coimbra-B – Serpins", directions: [{ directionId: "outbound", originLabel: "Coimbra-B", destinationLabel: "Serpins" }] }],
+    });
+    vi.mocked(getLineTimetable).mockImplementation(async (lineId, directionId, serviceDayType) => ({
+      kind: "success",
+      data: { lineId, directionId, serviceDayType, source: null, trips: [{ tripId: "sat", stops: [stop("cb", "Coimbra-B", "09:00"), stop("se", "Serpins", "10:10")] }] },
+    }));
+    const trial = {
+      lineId: "line-2",
+      directionId: "outbound",
+      serviceDayType: "SATURDAY",
+      trips: [{ tripId: "sat", stops: [stop("cb", "Coimbra-B", "09:00"), stop("trial-new-1", "Helder2", "09:30"), stop("se", "Serpins", "10:15")] }],
+    };
+    const { GET, POST } = await import("../app/api/journeys/route");
+    const post = (body: unknown) => POST(new Request("http://localhost/api/journeys", { method: "POST", body: JSON.stringify(body) }));
+    const ask = { from: "cb", to: "trial-new-1", day: "SATURDAY", after: "08:30" };
+
+    expect(await (await post({ ...ask, timetables: [trial] })).json()).toMatchObject({
+      from: "cb",
+      to: "trial-new-1",
+      journeys: [{ departure: "09:00", arrival: "09:30", changes: 0 }],
+    });
+    expect(await (await post({ ...ask, to: "se", timetables: [trial] })).json()).toMatchObject({ journeys: [{ arrival: "10:15" }] });
+    expect(await (await GET(new Request("http://localhost/api/journeys?from=cb&to=se&day=SATURDAY&after=08:30"))).json()).toMatchObject({
+      journeys: [{ arrival: "10:10" }],
+    });
+    expect((await post({ ...ask, timetables: "nope" })).status).toBe(400);
+    expect((await post({ ...ask, after: "8h", timetables: [] })).status).toBe(400);
+  });
 });
 
 describe("occupancy levels for passengers (feature 008)", () => {

@@ -2169,6 +2169,28 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 chose the list of neighbouring stops over a position number.
 
+### PR-2026-12-03-16 — Map with a one-line stop in a shared stretch; trial changes on the timetables page; commit authorship (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Playwright with the installed Chrome; the app's browser pane
+- **Context:** PR-2026-12-03-15; a screenshot of the map with "Helder" and "Helder2"
+
+**Prompt:** "When I added it there, it ended up like this on top, since it is not part of the other line, and so it is all out of shape. When I go to the timetables I can't see what was changed, and the new stops are not there either. And don't commit as co-author. I don't know if you are doing it, but commit only as if I were the author."
+
+**Effect:**
+- **Map:** a stop that one line adds inside a stretch it shares with another line takes a normal place among that stretch's stops. Stops that one line alone serves no longer make interchanges.
+- **Timetables page:**
+  - shows the trial stops, marked as such;
+  - says per line what was added and removed;
+  - plans trips with the trial times (`POST /api/journeys`).
+- **Commits:**
+  - the "Co-Authored-By" line was removed from the 20 local commits of `feat/003-staff-maintenance`, with no pushes (the trees are unchanged);
+  - commits are made with the student as the only author.
+- **Checks:** 369 tests, lint, typecheck and build pass. `npm run e2e`: 4 passed. The database is unchanged.
+
+**Human review and intervention:** @hramos08 asked for the authorship change. The line pages still show only the saved network.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

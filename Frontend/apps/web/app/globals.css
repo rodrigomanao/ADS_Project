@@ -3426,6 +3426,36 @@ textarea.input {
   gap: 22px;
 }
 
+/* A staff member's trial changes (2026-12-03): what changed, above the trip form. */
+.planner__trial {
+  margin: 0;
+}
+
+.planner__trial p,
+.planner__trial ul {
+  margin: 0;
+}
+
+.planner__trial ul {
+  margin-top: 6px;
+  padding-left: 18px;
+  font-weight: 500;
+}
+
+.planner__trial p + p {
+  margin-top: 6px;
+}
+
+.journey__trial {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--info-soft);
+  color: var(--info);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .planner__side .intro {
   gap: 10px;
   margin: 0;
