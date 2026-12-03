@@ -67,6 +67,17 @@ Content-Type: application/json
 
 Each entry names an existing stop (`stopId`), a new stop to create (`name`, at most 100 characters), or an existing stop and its new name (both, which renames the stop on every line that uses it). A new stop gets the identifier `stop-` and its name in lower case without accents, plus a number if that identifier is taken.
 
+An entry for a stop the direction does not have yet may also carry (decision of 2026-12-03, @hramos08):
+- `minutesFromPrevious` and `minutesToNext` (0 to 999): the running minutes from the stop before and to the stop after. Both are needed between two stops; only `minutesToNext` at the first position, only `minutesFromPrevious` at the last. With them, `core` writes the new stop's time in every trip that runs both neighbours: the previous stop's time plus `minutesFromPrevious`, and the later stops of the trip move by `minutesFromPrevious + minutesToNext` minus the old running time between the neighbours. At the first position the new time is the first stop's minus `minutesToNext` (a time before midnight of the service day fails with `400 VALIDATION_FAILED` on `stops`); at the last position it is the last stop's plus `minutesFromPrevious`. A timed new stop cannot sit next to another new stop.
+- `alsoIn` (at most 20 `{ "lineId", "directionId" }`): other directions to add the stop to. Each must be another existing direction where the two neighbours are consecutive, in either order; the stop goes between them, with the minutes swapped in reverse, and the direction is listed in `changedDirections`. Otherwise nothing is written and the answer is `400 VALIDATION_FAILED`.
+
+```json
+{ "stops": [{ "stopId": "stop-coimbra-b" },
+            { "name": "Paço do Conde", "minutesFromPrevious": 2, "minutesToNext": 3,
+              "alsoIn": [{ "lineId": "line-2", "directionId": "outbound" }] },
+            { "stopId": "stop-casa-do-sal" }] }
+```
+
 The body may also carry `stopTimes`, the times staff typed for trips that the change would otherwise break (FR-010):
 
 ```json
@@ -80,9 +91,9 @@ The body may also carry `stopTimes`, the times staff typed for trips that the ch
 - a trip left without times is deleted;
 - each `stopTimes` entry replaces the time of that stop in that trip after the change.
 
-**Propagation (D-5, FR-008).** A *shared stretch* is a run of two or more stops of another direction (of any line, the edited line's other direction included) whose consecutive stops are also consecutive on the edited direction before the change, all in the same order or all in reverse order. When the change reorders the stops of a shared stretch or removes some of them, that stretch takes the stops' new order on the edited direction (reversed for a reverse stretch), without the removed ones. New stops and stops outside a shared stretch never change another direction. A direction that lists one stop twice is left out (open question O-03). All changed directions are written in one transaction.
+**Propagation (D-5, FR-008).** A *shared stretch* is a run of two or more stops of another direction (of any line, the edited line's other direction included) whose consecutive stops are also consecutive on the edited direction before the change, all in the same order or all in reverse order. When the change reorders the stops of a shared stretch or removes some of them, that stretch takes the stops' new order on the edited direction (reversed for a reverse stretch), without the removed ones. Stops outside a shared stretch never change another direction; a new stop changes another direction only through `alsoIn`. A direction that lists one stop twice is left out (open question O-03). All changed directions are written in one transaction.
 
-**Times must keep increasing (FR-010).** In the edited direction and every changed direction, each trip's times (with `dayOffset`, compared to the minute as the API shows them) must never go backwards along the new order. Otherwise nothing is written and the answer is `409 STOP_TIMES_NOT_INCREASING`; the preview lists the trips. `core` never generates a time.
+**Times must keep increasing (FR-010).** In the edited direction and every changed direction, each trip's times (with `dayOffset`, compared to the minute as the API shows them) must never go backwards along the new order. Otherwise nothing is written and the answer is `409 STOP_TIMES_NOT_INCREASING`; the preview lists the trips. `core` generates times only for a new stop with minutes (above).
 
 ### Preview a stop-sequence change
 

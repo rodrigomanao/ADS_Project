@@ -252,7 +252,7 @@ export function nextTrip(trips: GridTrip[], fallback: number, columns: number): 
  * A new trip that leaves at `departure` (HH:MM), placed among the trips in time order (2026-12-03, @hramos08): it has
  * the running times and the stops of the last trip before it that serves the most stops (the whole line, where a
  * trip runs it), or of the first such trip when it leaves before all of them; so a new trip reaches every stop,
- * including stops added in trial mode, even when the trip just before it is a short one. A small hour after the
+ * including newly added stops, even when the trip just before it is a short one. A small hour after the
  * evening's last trip is read as the next day. Null for a wrong time.
  */
 export function tripAt(trips: GridTrip[], departure: string, columns: number): { index: number; trip: GridTrip } | null {

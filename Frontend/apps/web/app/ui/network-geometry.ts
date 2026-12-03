@@ -232,7 +232,7 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
     Array.from({ length: count }, (_, i) => (count === 1 ? (from + to) / 2 : from + (i * (to - from)) / (count - 1)));
 
   // Step 1: by groups of stops shared with the same lines, the line with the most stops whose groups fit the
-  // drawing. Staff can add stops (feature 003, trial mode), so a line can catch up with the longest one; a line
+  // drawing. Staff can add stops (feature 003), so a line can catch up with the longest one; a line
   // whose groups do not fit would be spread evenly and pull the other lines' shared stops away from theirs
   // (2026-12-03). If no line fits, the longest is spread evenly.
   const sorted = [...entries].sort((a, b) => b.line.stops.length - a.line.stops.length || a.index - b.index);
@@ -258,7 +258,7 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
       else runs.push({ key: k, count: 1 });
     });
     // Stops of this line only, inside a stretch it shares with the same lines on both sides or at one of its ends
-    // (stops staff add in trial mode, 2026-12-03), belong to that stretch: they take a place among its stops instead
+    // (stops staff add, feature 003), belong to that stretch: they take a place among its stops instead
     // of needing a part of the drawing of their own.
     const groups: { key: string; count: number }[] = [];
     runs.forEach((run, r) => {

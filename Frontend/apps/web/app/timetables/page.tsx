@@ -1,7 +1,7 @@
 import { getLineStops } from "../../lib/core-api";
 import { cachedLines } from "../../lib/timetable-cache";
 import PageIntro from "../ui/PageIntro";
-import { JourneyPlanner, type PlannerDirection, type PlannerLine, type PlannerStop, type QuickTrip } from "./JourneyPlanner";
+import { JourneyPlanner, type PlannerLine, type PlannerStop, type QuickTrip } from "./JourneyPlanner";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,6 @@ export default async function TimetablesPage({ searchParams }: Props) {
   let stops: PlannerStop[] = [];
   let planned: PlannerLine[] = [];
   let quick: QuickTrip[] = [];
-  const directions: PlannerDirection[] = [];
   if (lines.kind === "success") {
     planned = lines.data.map((line, index) => ({ lineId: line.lineId, designation: line.designation, colour: COLOURS[index] ?? "var(--ink)" }));
     const byId = new Map<string, PlannerStop>();
@@ -29,7 +28,6 @@ export default async function TimetablesPage({ searchParams }: Props) {
         line.directions.map(async (direction) => {
           const result = await getLineStops(line.lineId, direction.directionId);
           if (result.kind !== "success") return;
-          directions.push({ lineId: line.lineId, directionId: direction.directionId, stops: result.data.stops.map(({ stopId, name }) => ({ stopId, name })) });
           for (const stop of result.data.stops) {
             const entry = byId.get(stop.stopId) ?? { stopId: stop.stopId, name: stop.name, lineIds: [] };
             if (!entry.lineIds.includes(line.lineId)) entry.lineIds.push(line.lineId);
@@ -50,8 +48,7 @@ export default async function TimetablesPage({ searchParams }: Props) {
       }),
     );
   }
-  // The planner checks the stops it is opened with: a staff member's trial stops are known only in their browser.
-  directions.sort((a, b) => `${a.lineId}|${a.directionId}`.localeCompare(`${b.lineId}|${b.directionId}`));
+  const known = (stopId?: string) => (stopId && stops.some((stop) => stop.stopId === stopId) ? stopId : null);
 
   return (
     <div className="timetables">
@@ -60,10 +57,9 @@ export default async function TimetablesPage({ searchParams }: Props) {
           intro={<PageIntro title="Timetables">Where you start, where you go and when: direct trips and trips with one change.</PageIntro>}
           lines={planned}
           stops={stops}
-          directions={directions}
           quick={quick}
-          initialFrom={params.from ?? params.stop ?? null}
-          initialTo={params.to ?? null}
+          initialFrom={known(params.from ?? params.stop)}
+          initialTo={known(params.to)}
         />
       ) : (
         <>

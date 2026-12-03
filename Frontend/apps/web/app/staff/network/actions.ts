@@ -1,12 +1,20 @@
 "use server";
 
-import { getLineTimetable, type LineStop, type ServiceDayType, type TimetableData } from "../../../lib/core-api";
+import type { LineStop } from "../../../lib/core-api";
 import { callCoreAsUser, isNextRedirect } from "../../../lib/session";
 import { refusalMessage } from "../../../lib/staff-maintenance";
 import { clearTimetableCache } from "../../../lib/timetable-cache";
 
-/** One stop of the sequence: an existing stop (with a new name to rename it), or a new stop that `core` creates. */
-export type StopEntry = { stopId: string; name?: string } | { name: string };
+/**
+ * One stop of the sequence: an existing stop (with a new name to rename it), or a new stop that `core` creates. For a
+ * stop the direction does not have yet, the minutes give it its times and `alsoIn` the other directions `core` adds it
+ * to between the same two stops (2026-12-03, @hramos08).
+ */
+export type StopEntry = ({ stopId: string; name?: string } | { name: string }) & {
+  minutesFromPrevious?: number;
+  minutesToNext?: number;
+  alsoIn?: DirectionRef[];
+};
 
 /** A time staff typed for a trip that the change would otherwise leave going backwards (FR-010). */
 export type TypedStopTime = { tripId: string; stopId: string; scheduledTime: string; dayOffset: number };
@@ -39,14 +47,31 @@ type SavedStops = { lineId: string; directionId: string; stops: LineStop[]; chan
 const UNAVAILABLE = "The network service is temporarily unavailable. Try again in a moment.";
 const TIME = /^\d{2}:\d{2}$/;
 
+const minutes = (value: unknown) => (Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 999 ? (value as number) : undefined);
+
 function readEntries(value: unknown): StopEntry[] | null {
   if (!Array.isArray(value)) return null;
   const entries: StopEntry[] = [];
   for (const entry of value) {
+    let base: StopEntry;
     if (entry && typeof entry.stopId === "string") {
-      entries.push(typeof entry.name === "string" && entry.name.trim() ? { stopId: entry.stopId, name: entry.name.trim() } : { stopId: entry.stopId });
-    } else if (entry && typeof entry.name === "string" && entry.name.trim()) entries.push({ name: entry.name.trim() });
+      base = typeof entry.name === "string" && entry.name.trim() ? { stopId: entry.stopId, name: entry.name.trim() } : { stopId: entry.stopId };
+    } else if (entry && typeof entry.name === "string" && entry.name.trim()) base = { name: entry.name.trim() };
     else return null;
+    const fromPrevious = minutes(entry.minutesFromPrevious);
+    const toNext = minutes(entry.minutesToNext);
+    const alsoIn = Array.isArray(entry.alsoIn)
+      ? entry.alsoIn.filter((ref: unknown): ref is DirectionRef => {
+          const item = ref as Partial<DirectionRef> | null;
+          return Boolean(item && typeof item.lineId === "string" && typeof item.directionId === "string");
+        })
+      : [];
+    entries.push({
+      ...base,
+      ...(fromPrevious !== undefined && { minutesFromPrevious: fromPrevious }),
+      ...(toNext !== undefined && { minutesToNext: toNext }),
+      ...(alsoIn.length > 0 && { alsoIn: alsoIn.map(({ lineId, directionId }: DirectionRef) => ({ lineId, directionId })) }),
+    });
   }
   return entries;
 }
@@ -134,19 +159,4 @@ export async function saveStopSequence(_previous: StopSequenceState, formData: F
     if (isNextRedirect(error)) throw error;
     return { kind: "refused", message: UNAVAILABLE };
   }
-}
-
-/**
- * The timetables in effect of a direction for each service day, read from `core` (public data), for the times of
- * trial changes (2026-12-03). A day without a timetable is left out; null when `core` cannot answer.
- */
-export async function loadDirectionTimetables(lineId: string, directionId: string): Promise<Partial<Record<ServiceDayType, TimetableData>> | null> {
-  const days: ServiceDayType[] = ["WEEKDAY", "SATURDAY", "SUNDAY_OR_HOLIDAY"];
-  const results = await Promise.all(days.map((day) => getLineTimetable(lineId, directionId, day)));
-  if (results.some((result) => result.kind !== "success" && result.kind !== "not-found")) return null;
-  const answer: Partial<Record<ServiceDayType, TimetableData>> = {};
-  results.forEach((result, index) => {
-    if (result.kind === "success") answer[days[index]] = result.data;
-  });
-  return answer;
 }

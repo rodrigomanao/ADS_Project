@@ -211,42 +211,6 @@ describe("GET /api/departures", () => {
     expect((await GET(new Request("http://localhost/api/departures"))).status).toBe(400);
     expect((await GET(new Request("http://localhost/api/departures?stopId=cb"))).status).toBe(503);
   });
-
-  // Trial changes (2026-12-03, @hramos08): the staff browser sends its recalculated timetables; only its answer uses them.
-  it("POST answers with the trial timetables the browser sends in place of core's", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-11-30T08:05:00Z")); // Monday, 08:05 in Lisbon
-    vi.mocked(getLines).mockResolvedValue({
-      kind: "success",
-      data: [{ lineId: "line-2", designation: "Coimbra-B – Serpins", directions: [{ directionId: "outbound", originLabel: "Coimbra-B", destinationLabel: "Serpins" }] }],
-    });
-    vi.mocked(getLineTimetable).mockImplementation(async (lineId, directionId, serviceDayType) => ({
-      kind: "success",
-      data: {
-        lineId,
-        directionId,
-        serviceDayType,
-        source: null,
-        trips: serviceDayType === "WEEKDAY" ? [{ tripId: "b", stops: [stop("cb", "Coimbra-B", "08:10"), stop("se", "Serpins", "09:20")] }] : [],
-      },
-    }));
-    const trial = {
-      lineId: "line-2",
-      directionId: "outbound",
-      serviceDayType: "WEEKDAY",
-      trips: [{ tripId: "b", stops: [stop("trial-new-1", "Trial", "08:07"), stop("cb", "Coimbra-B", "08:12"), stop("se", "Serpins", "09:22")] }],
-    };
-    const { GET, POST } = await import("../app/api/departures/route");
-    const post = (body: unknown) => POST(new Request("http://localhost/api/departures", { method: "POST", body: JSON.stringify(body) }));
-
-    expect(await (await post({ stopId: "trial-new-1", timetables: [trial] })).json()).toMatchObject({
-      departures: [{ lineId: "line-2", time: "08:07", inMinutes: 2 }],
-    });
-    expect(await (await post({ stopId: "cb", timetables: [trial] })).json()).toMatchObject({ departures: [{ time: "08:12" }] });
-    expect(await (await GET(new Request("http://localhost/api/departures?stopId=cb"))).json()).toMatchObject({ departures: [{ time: "08:10" }] });
-    expect((await post({ stopId: "cb", timetables: "nope" })).status).toBe(400);
-    expect((await post({ timetables: [] })).status).toBe(400);
-  });
 });
 
 describe("GET /api/journeys", () => {
@@ -277,39 +241,6 @@ describe("GET /api/journeys", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ journeys: [{ departure: "09:00", arrival: "10:10", minutes: 70, changes: 0 }] });
-  });
-
-  // 2026-12-03, @hramos08: the timetables page did not show the stops and times of the staff member's trial changes.
-  it("POST plans with the trial timetables the browser sends in place of core's, for that answer only", async () => {
-    vi.mocked(getLines).mockResolvedValue({
-      kind: "success",
-      data: [{ lineId: "line-2", designation: "Coimbra-B – Serpins", directions: [{ directionId: "outbound", originLabel: "Coimbra-B", destinationLabel: "Serpins" }] }],
-    });
-    vi.mocked(getLineTimetable).mockImplementation(async (lineId, directionId, serviceDayType) => ({
-      kind: "success",
-      data: { lineId, directionId, serviceDayType, source: null, trips: [{ tripId: "sat", stops: [stop("cb", "Coimbra-B", "09:00"), stop("se", "Serpins", "10:10")] }] },
-    }));
-    const trial = {
-      lineId: "line-2",
-      directionId: "outbound",
-      serviceDayType: "SATURDAY",
-      trips: [{ tripId: "sat", stops: [stop("cb", "Coimbra-B", "09:00"), stop("trial-new-1", "Helder2", "09:30"), stop("se", "Serpins", "10:15")] }],
-    };
-    const { GET, POST } = await import("../app/api/journeys/route");
-    const post = (body: unknown) => POST(new Request("http://localhost/api/journeys", { method: "POST", body: JSON.stringify(body) }));
-    const ask = { from: "cb", to: "trial-new-1", day: "SATURDAY", after: "08:30" };
-
-    expect(await (await post({ ...ask, timetables: [trial] })).json()).toMatchObject({
-      from: "cb",
-      to: "trial-new-1",
-      journeys: [{ departure: "09:00", arrival: "09:30", changes: 0 }],
-    });
-    expect(await (await post({ ...ask, to: "se", timetables: [trial] })).json()).toMatchObject({ journeys: [{ arrival: "10:15" }] });
-    expect(await (await GET(new Request("http://localhost/api/journeys?from=cb&to=se&day=SATURDAY&after=08:30"))).json()).toMatchObject({
-      journeys: [{ arrival: "10:10" }],
-    });
-    expect((await post({ ...ask, timetables: "nope" })).status).toBe(400);
-    expect((await post({ ...ask, after: "8h", timetables: [] })).status).toBe(400);
   });
 });
 

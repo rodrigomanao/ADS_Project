@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
-import type { TimetableData } from "../lib/core-api";
 import type { DeparturesAnswer } from "../lib/departures";
 import { ArrowRightIcon } from "./ui/icons";
 import { Cancelled, ExpectedTime, NotServed, Notices, ServiceChangesUnknown } from "./ui/DisruptionMarks";
@@ -12,8 +11,6 @@ type Props = {
   stopId: string;
   /** Colour of each line on the map, by line id. */
   colours: Record<string, string>;
-  /** A staff member's trial timetables (`lib/trial-network.ts`): when there are some, the departures use them. */
-  trialTimetables?: Record<string, TimetableData>;
 };
 
 type Load = { kind: "loading" } | { kind: "ready"; answer: DeparturesAnswer } | { kind: "unavailable" };
@@ -28,25 +25,14 @@ export const waitText = (minutes: number) =>
  * timetables in `core`. Refreshed every minute while the card is open. Give it `key={stopId}` so another
  * stop starts from the loading state.
  */
-export function StationDepartures({ stopId, colours, trialTimetables }: Props) {
+export function StationDepartures({ stopId, colours }: Props) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
 
   useEffect(() => {
     let alive = true;
     const controller = new AbortController();
-    const trial = Object.values(trialTimetables ?? {});
-    const request = () =>
-      trial.length > 0
-        ? fetch("/api/departures", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ stopId, timetables: trial }),
-            cache: "no-store",
-            signal: controller.signal,
-          })
-        : fetch(`/api/departures?stopId=${encodeURIComponent(stopId)}`, { cache: "no-store", signal: controller.signal });
     const fetchDepartures = () =>
-      request()
+      fetch(`/api/departures?stopId=${encodeURIComponent(stopId)}`, { cache: "no-store", signal: controller.signal })
         .then(async (response) => {
           const body = (await response.json().catch(() => null)) as DeparturesAnswer | null;
           if (!alive) return;
@@ -60,7 +46,7 @@ export function StationDepartures({ stopId, colours, trialTimetables }: Props) {
       clearInterval(timer);
       controller.abort();
     };
-  }, [stopId, trialTimetables]);
+  }, [stopId]);
 
   return (
     <div className="departures">

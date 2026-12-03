@@ -2329,6 +2329,23 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 reported the misplaced buttons.
 
+### PR-2026-12-03-24 — Save to the database instead of the browser (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-17 to -23; the trial mode of the staff network and timetable pages
+
+**Prompt:** "As a final thing, since it all looks fine to me, take away the thing of keeping it only in my browser and make it save to the database, including everything you did so I could test it."
+
+**Effect:**
+- **`core`:** a new stop in the stop-sequence request may carry `minutesFromPrevious`, `minutesToNext` and `alsoIn`. `core` computes its times, moves the later stops of each trip and adds the stop to the other directions chosen, in the same transaction. 4 new integration tests.
+- **Web:** trial mode removed from the stop editor, the timetable grid, the map, the departures and the journey planner. Both staff pages end in "Confirm and save". The grid keeps copy, shift, departure order and the moving of later stops.
+- **Docs:** contract `network-timetables.md` and `validation.md` updated; staff e2e rewritten so it still writes nothing.
+- **Checks:** `./mvnw verify` (483 tests, checkstyle), web lint, typecheck, 351 tests and build pass. `npm run e2e` and the pages by hand were not run.
+
+**Human review and intervention:** @hramos08 asked for the change after trying the trial pages and tests the saving with `make up`.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

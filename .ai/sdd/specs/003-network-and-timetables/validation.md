@@ -339,3 +339,19 @@ Ran:
   - the map labels did not overlap at Helder2, and the east arm kept the usual spacing between stops (29 units).
   - The pane was hidden, so its line-drawing animation did not run; the positions were read from the page and from `layoutNetwork`. The injected trial data was removed afterwards.
 - Commits: at the student's request, the co-author line was removed from the 20 local commits of this branch (only the messages changed; the trees are the same), and commits are now made with the student as the only author.
+
+### Trial mode removed: everything is saved in `core` (2026-12-03, @hramos08)
+
+Request: remove the browser-only mode and save everything in the database, including what was built for trying it out.
+
+Change:
+- **Stop editor** (`/staff/network`): "Confirm and save" is back; "Apply on this page" and "Discard trial changes" are gone. A new stop asks for the minutes from the stop before and to the stop after, and offers the other lines that run straight between the same two stops (unticked). `core` computes the new stop's times and moves the later stops (contract: `minutesFromPrevious`, `minutesToNext`, `alsoIn`).
+- **Timetable grid** (`/staff/timetables`): only "Confirm and save". Copy, shift with the trips they reach, departure order and moving the later stops of a trip when a time changes are kept; they now end in a saved version (from the date chosen, after today, Q-06).
+- **Passenger pages**, the map, the departures and journey routes read `core` only again. The `metro.staff.trial*` keys left in a browser are ignored. Removed: `lib/trial-network.ts`, `lib/trial-timetables.ts` and their tests.
+
+Ran:
+- `core`: `./mvnw verify`, 483 tests (4 new for the minutes and `alsoIn`) and checkstyle, all pass;
+- web: lint, typecheck, `npm test` (351 tests) and `npm run build`, all pass.
+
+`e2e/staff-maintenance.spec.ts` rewritten: it reviews adding a stop (minutes, other lines offered unticked) and removing Açude (line 2 listed), goes back to editing each time and checks that `core` is unchanged. Not run, like the other e2e checks.
+

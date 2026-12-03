@@ -114,8 +114,14 @@ public class TimetableMaintenanceService {
         List<StopSequenceChangeResponses.DirectionRef> changed = new ArrayList<>();
         for (DirectionPlan direction : plan.directions()) {
             List<String> stopIds = direction.after().stream().map(id -> createdIds.getOrDefault(id, id)).toList();
+            List<PositionedStopTime> stopTimes = direction.stopTimes().stream()
+                    .map(time -> createdIds.containsKey(time.stopId())
+                            ? new PositionedStopTime(time.tripId(), time.position(), createdIds.get(time.stopId()),
+                                    time.localTime(), time.dayOffset())
+                            : time)
+                    .toList();
             repository.replaceStopSequence(direction.key().lineId(), direction.key().directionId(), stopIds,
-                    direction.stopTimes());
+                    stopTimes);
             if (direction.propagated()) {
                 changed.add(new StopSequenceChangeResponses.DirectionRef(
                         direction.key().lineId(), direction.key().directionId()));
@@ -160,7 +166,9 @@ public class TimetableMaintenanceService {
         plan.failingTrips().forEach((tripId, failing) -> {
             JdbcTimetableMaintenanceRepository.TripInfo info = trips.get(tripId);
             List<TimetableResponse.StopTime> stops = failing.stopTimes().stream()
-                    .map(stopTime -> new TimetableResponse.StopTime(stopTime.stopId(), names.get(stopTime.stopId()),
+                    .map(stopTime -> new TimetableResponse.StopTime(
+                            plan.newStops().containsKey(stopTime.stopId()) ? null : stopTime.stopId(),
+                            plan.newStops().getOrDefault(stopTime.stopId(), names.get(stopTime.stopId())),
                             stopTime.localTime().format(MINUTES), stopTime.dayOffset()))
                     .toList();
             needing.add(new StopSequenceChangeResponses.TripNeedingTimes(failing.key().lineId(),
@@ -224,12 +232,16 @@ public class TimetableMaintenanceService {
             }
         });
 
+        Map<DirectionKey, List<Insertion>> insertions =
+                addedStops(request, edited, before, after, sequences, keys, afters);
+
         Map<String, List<StopSequenceUpdateRequest.TypedStopTime>> typed = new HashMap<>();
         request.stopTimes().forEach(time -> typed.computeIfAbsent(time.tripId(), id -> new ArrayList<>()).add(time));
         Set<StopSequenceUpdateRequest.TypedStopTime> used = new HashSet<>();
 
         List<DirectionPlan> directions = new ArrayList<>();
         Map<String, FailingTrip> failing = new java.util.LinkedHashMap<>();
+        List<String> tooEarly = new ArrayList<>();
         for (int index = 0; index < keys.size(); index++) {
             DirectionKey key = keys.get(index);
             List<String> previous = sequences.getOrDefault(key, List.of());
@@ -249,8 +261,18 @@ public class TimetableMaintenanceService {
                 }
                 remapped.add(moved);
             }
+            for (Insertion insertion : insertions.getOrDefault(key, List.of())) {
+                int position = afters.get(index).indexOf(insertion.stopId()) + 1;
+                insertTimes(remapped, position, afters.get(index).size(), insertion, tooEarly);
+            }
             directions.add(new DirectionPlan(key, index > 0, previous, afters.get(index), remapped));
             collectFailingTrips(key, remapped, failing);
+        }
+
+        if (!tooEarly.isEmpty()) {
+            throw new ApiException(List.of(new ApiError.FieldMessage("stops", tooEarly.size()
+                    + " trips would leave the new first stop before the start of their service day; give fewer"
+                    + " minutes to the stop after")));
         }
 
         List<ApiError.FieldMessage> unknown = new ArrayList<>();
@@ -264,6 +286,179 @@ public class TimetableMaintenanceService {
             throw new ApiException(unknown);
         }
         return new Plan(directions, failing, newStops, renames, named);
+    }
+
+    /**
+     * The stops this change adds (2026-12-03, @hramos08): for each one with minutes, the insertion of its times in
+     * the edited direction; for each direction in its {@code alsoIn}, the stop is put between the same two
+     * neighbours there (either way round, the minutes swapped when reversed), and that direction joins the change.
+     */
+    private static Map<DirectionKey, List<Insertion>> addedStops(StopSequenceUpdateRequest request,
+            DirectionKey edited, List<String> before, List<String> after, Map<DirectionKey, List<String>> sequences,
+            List<DirectionKey> keys, List<List<String>> afters) {
+        Map<DirectionKey, List<Insertion>> insertions = new HashMap<>();
+        List<ApiError.FieldMessage> invalid = new ArrayList<>();
+        Set<String> had = new HashSet<>(before);
+        for (int index = 0; index < request.stops().size(); index++) {
+            StopSequenceUpdateRequest.Entry entry = request.stops().get(index);
+            String field = "stops[" + index + "]";
+            String id = after.get(index);
+            boolean timed = entry.minutesFromPrevious() != null || entry.minutesToNext() != null;
+            if (had.contains(id)) {
+                if (timed || !entry.alsoIn().isEmpty()) {
+                    invalid.add(new ApiError.FieldMessage(field,
+                            "minutes and alsoIn are only for a stop this direction does not have yet"));
+                }
+                continue;
+            }
+            String previous = index > 0 ? after.get(index - 1) : null;
+            String next = index < after.size() - 1 ? after.get(index + 1) : null;
+            Travel travel = null;
+            if (timed) {
+                boolean complete = (previous == null || entry.minutesFromPrevious() != null)
+                        && (next == null || entry.minutesToNext() != null);
+                boolean besideAdded = (previous != null && !had.contains(previous))
+                        || (next != null && !had.contains(next));
+                if (!complete) {
+                    invalid.add(new ApiError.FieldMessage(field,
+                            "give the minutes from the stop before and to the stop after"));
+                } else if (besideAdded) {
+                    invalid.add(new ApiError.FieldMessage(field,
+                            "a stop with minutes needs saved stops on both sides; add the stops one at a time"));
+                } else {
+                    travel = new Travel(Objects.requireNonNullElse(entry.minutesFromPrevious(), 0),
+                            Objects.requireNonNullElse(entry.minutesToNext(), 0));
+                    insertions.computeIfAbsent(edited, key -> new ArrayList<>()).add(new Insertion(id, travel));
+                }
+            }
+            for (StopSequenceUpdateRequest.DirectionRef ref : entry.alsoIn()) {
+                DirectionKey key = new DirectionKey(ref.lineId(), ref.directionId());
+                String alsoField = field + ".alsoIn";
+                if (previous == null || next == null || key.equals(edited) || !sequences.containsKey(key)) {
+                    invalid.add(new ApiError.FieldMessage(alsoField, ref.lineId() + " " + ref.directionId()
+                            + " is not another direction between this stop's two neighbours"));
+                    continue;
+                }
+                int at = keys.indexOf(key);
+                List<String> list = at >= 0 ? afters.get(at) : sequences.get(key);
+                if (list.contains(id)) {
+                    continue;
+                }
+                int forward = adjacent(list, previous, next);
+                int backward = adjacent(list, next, previous);
+                if (forward < 0 && backward < 0) {
+                    invalid.add(new ApiError.FieldMessage(alsoField, ref.lineId() + " " + ref.directionId()
+                            + " does not run straight between this stop's two neighbours"));
+                    continue;
+                }
+                boolean reverse = forward < 0;
+                List<String> changed = new ArrayList<>(list);
+                changed.add((reverse ? backward : forward) + 1, id);
+                if (at >= 0) {
+                    afters.set(at, changed);
+                } else {
+                    keys.add(key);
+                    afters.add(changed);
+                }
+                if (travel != null) {
+                    insertions.computeIfAbsent(key, any -> new ArrayList<>()).add(new Insertion(id,
+                            reverse ? new Travel(travel.toNext(), travel.toNew()) : travel));
+                }
+            }
+        }
+        if (!invalid.isEmpty()) {
+            throw new ApiException(invalid);
+        }
+        return insertions;
+    }
+
+    /** Index of {@code from} when {@code to} comes right after it; -1 otherwise. */
+    private static int adjacent(List<String> sequence, String from, String to) {
+        for (int index = 0; index + 1 < sequence.size(); index++) {
+            if (sequence.get(index).equals(from) && sequence.get(index + 1).equals(to)) {
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Gives the stop at {@code position} (1-based, of {@code length}) a time in every trip that runs there
+     * (2026-12-03, @hramos08). Between two stops: {@code toNew} after the stop before, and the later stops move by
+     * {@code toNew + toNext} minus the minutes the trip took between the two. First: {@code toNext} before a trip's
+     * first stop when that is the stop after; a trip that would start before the service day is added to
+     * {@code tooEarly}. Last: {@code toNew} after a trip's last stop when that is the stop before.
+     */
+    private static void insertTimes(List<PositionedStopTime> stopTimes, int position, int length,
+            Insertion insertion, List<String> tooEarly) {
+        Map<String, List<PositionedStopTime>> byTrip = new java.util.LinkedHashMap<>();
+        stopTimes.forEach(stopTime -> byTrip.computeIfAbsent(stopTime.tripId(), id -> new ArrayList<>()).add(stopTime));
+        List<PositionedStopTime> result = new ArrayList<>();
+        Travel travel = insertion.travel();
+        byTrip.forEach((tripId, times) -> {
+            times.sort(java.util.Comparator.comparingInt(PositionedStopTime::position));
+            PositionedStopTime first = times.get(0);
+            PositionedStopTime last = times.get(times.size() - 1);
+            if (position == 1 && length > 1) {
+                if (first.position() == 2) {
+                    int minute = minuteOf(first) - travel.toNext();
+                    if (minute < 0) {
+                        tooEarly.add(tripId);
+                    } else {
+                        result.add(at(tripId, position, insertion.stopId(), minute));
+                    }
+                }
+                result.addAll(times);
+                return;
+            }
+            if (position == length) {
+                result.addAll(times);
+                if (last.position() == length - 1) {
+                    result.add(at(tripId, position, insertion.stopId(), minuteOf(last) + travel.toNew()));
+                }
+                return;
+            }
+            PositionedStopTime stopBefore = null;
+            PositionedStopTime stopAfter = null;
+            for (PositionedStopTime time : times) {
+                if (time.position() == position - 1) {
+                    stopBefore = time;
+                } else if (time.position() == position + 1) {
+                    stopAfter = time;
+                }
+            }
+            if (stopBefore == null || stopAfter == null) {
+                result.addAll(times);
+                return;
+            }
+            int from = minuteOf(stopBefore);
+            int shift = travel.toNew() + travel.toNext() - (minuteOf(stopAfter) - from);
+            for (PositionedStopTime time : times) {
+                result.add(time.position() > position ? at(tripId, time.position(), time.stopId(),
+                        minuteOf(time) + shift) : time);
+            }
+            result.add(at(tripId, position, insertion.stopId(), from + travel.toNew()));
+        });
+        stopTimes.clear();
+        stopTimes.addAll(result);
+    }
+
+    private static int minuteOf(PositionedStopTime time) {
+        return time.dayOffset() * MINUTES_PER_DAY + time.localTime().getHour() * 60 + time.localTime().getMinute();
+    }
+
+    private static PositionedStopTime at(String tripId, int position, String stopId, int minute) {
+        int inDay = minute % MINUTES_PER_DAY;
+        return new PositionedStopTime(tripId, position, stopId, java.time.LocalTime.of(inDay / 60, inDay % 60),
+                minute / MINUTES_PER_DAY);
+    }
+
+    /** Minutes from the stop before to a new stop, and from it to the stop after. */
+    private record Travel(int toNew, int toNext) {
+    }
+
+    /** A stop added to a direction, and the minutes that give it its times. */
+    private record Insertion(String stopId, Travel travel) {
     }
 
     /** Trips whose times go backwards along the new order, compared to the minute as staff see them. */

@@ -595,6 +595,106 @@ abstract class AbstractTimetableMaintenanceApiTest {
                         .value(org.hamcrest.Matchers.contains("prop-s3", "prop-s2")));
     }
 
+    // 2026-12-03, @hramos08: a new stop's times come from the minutes staff give, and it may go into other directions
+    // that run straight between the same two stops (the minutes swapped when they run the other way).
+    @Test
+    void aNewStopGetsTimesFromTheMinutesAndGoesIntoTheOtherDirectionsChosen() throws Exception {
+        seedPropagationNetwork();
+        mockMvc.perform(asStaff(putPropStops("prop-a", "out", """
+                        {"stops": [{"stopId": "prop-s1"}, {"stopId": "prop-s2"},
+                                   {"name": "Prop Meio", "minutesFromPrevious": 2, "minutesToNext": 4,
+                                    "alsoIn": [{"lineId": "prop-a", "directionId": "ret"},
+                                               {"lineId": "prop-b", "directionId": "out"}]},
+                                   {"stopId": "prop-s3"}, {"stopId": "prop-s4"}]}
+                        """)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stops[2].stopId").value("stop-prop-meio"))
+                .andExpect(jsonPath("$.changedDirections.length()").value(2));
+
+        assertThat(sequence("prop-a", "out")).containsExactly("prop-s1", "prop-s2", "stop-prop-meio", "prop-s3",
+                "prop-s4");
+        assertThat(sequence("prop-a", "ret")).containsExactly("prop-s4", "prop-s3", "stop-prop-meio", "prop-s2",
+                "prop-s1");
+        assertThat(sequence("prop-b", "out")).containsExactly("prop-s5", "prop-s2", "stop-prop-meio", "prop-s3");
+        assertThat(sequence("prop-b", "ret")).containsExactly("prop-s3", "prop-s2", "prop-s5");
+
+        // Two minutes after s2, and s3 one minute later than before (2 + 4 instead of 5); s4 follows.
+        assertThat(timeAt("prop-a-out-trip", "stop-prop-meio")).isEqualTo("10:07");
+        assertThat(timeAt("prop-a-out-trip", "prop-s3")).isEqualTo("10:11");
+        assertThat(timeAt("prop-a-out-trip", "prop-s4")).isEqualTo("10:16");
+        // The other way round: four minutes after s3, two minutes to s2.
+        assertThat(timeAt("prop-a-ret-trip", "stop-prop-meio")).isEqualTo("10:09");
+        assertThat(timeAt("prop-a-ret-trip", "prop-s2")).isEqualTo("10:11");
+        assertThat(timeAt("prop-a-ret-trip", "prop-s1")).isEqualTo("10:16");
+        assertThat(timeAt("prop-b-out-trip", "stop-prop-meio")).isEqualTo("10:07");
+        assertThat(timeAt("prop-b-out-trip", "prop-s3")).isEqualTo("10:11");
+        assertThat(timeAt("prop-b-ret-trip", "prop-s5")).isEqualTo("10:10");
+    }
+
+    @Test
+    void aNewFirstStopIsEarlierByTheMinutesToTheNextStop() throws Exception {
+        seedPropagationNetwork();
+        mockMvc.perform(asStaff(putPropStops("prop-a", "out", """
+                        {"stops": [{"name": "Prop Inicio", "minutesToNext": 5}, {"stopId": "prop-s1"},
+                                   {"stopId": "prop-s2"}, {"stopId": "prop-s3"}, {"stopId": "prop-s4"}]}
+                        """)))
+                .andExpect(status().isOk());
+        assertThat(timeAt("prop-a-out-trip", "stop-prop-inicio")).isEqualTo("09:55");
+        assertThat(timeAt("prop-a-out-trip", "prop-s1")).isEqualTo("10:00");
+    }
+
+    @Test
+    void anotherDirectionMustRunBetweenTheSameStopsAndNothingIsWrittenOtherwise() throws Exception {
+        seedPropagationNetwork();
+        mockMvc.perform(asStaff(putPropStops("prop-a", "out", """
+                        {"stops": [{"stopId": "prop-s1"}, {"stopId": "prop-s2"}, {"stopId": "prop-s3"},
+                                   {"name": "Prop Fora", "minutesFromPrevious": 2, "minutesToNext": 2,
+                                    "alsoIn": [{"lineId": "prop-b", "directionId": "out"}]},
+                                   {"stopId": "prop-s4"}]}
+                        """)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("stops[3].alsoIn"));
+        assertThat(sequence("prop-a", "out")).containsExactly("prop-s1", "prop-s2", "prop-s3", "prop-s4");
+
+        // Minutes are for a stop the direction does not have yet, and both are needed between two stops.
+        mockMvc.perform(asStaff(putPropStops("prop-a", "out", """
+                        {"stops": [{"stopId": "prop-s1", "minutesToNext": 3}, {"stopId": "prop-s2"},
+                                   {"stopId": "prop-s3"}, {"stopId": "prop-s4"}]}
+                        """)))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(asStaff(putPropStops("prop-a", "out", """
+                        {"stops": [{"stopId": "prop-s1"}, {"name": "Prop Meio", "minutesFromPrevious": 2},
+                                   {"stopId": "prop-s2"}, {"stopId": "prop-s3"}, {"stopId": "prop-s4"}]}
+                        """)))
+                .andExpect(status().isBadRequest());
+        // A first stop that would leave before the start of the service day.
+        mockMvc.perform(asStaff(putPropStops("prop-a", "out", """
+                        {"stops": [{"name": "Prop Cedo", "minutesToNext": 700}, {"stopId": "prop-s1"},
+                                   {"stopId": "prop-s2"}, {"stopId": "prop-s3"}, {"stopId": "prop-s4"}]}
+                        """)))
+                .andExpect(status().isBadRequest());
+        assertThat(sequence("prop-a", "out")).containsExactly("prop-s1", "prop-s2", "prop-s3", "prop-s4");
+    }
+
+    @Test
+    void thePreviewShowsTheOtherDirectionsAStopIsAddedTo() throws Exception {
+        seedPropagationNetwork();
+        mockMvc.perform(asStaff(previewPropStops("prop-a", "out", """
+                        {"stops": [{"stopId": "prop-s1"}, {"stopId": "prop-s2"},
+                                   {"name": "Prop Meio", "minutesFromPrevious": 2, "minutesToNext": 4,
+                                    "alsoIn": [{"lineId": "prop-b", "directionId": "ret"}]},
+                                   {"stopId": "prop-s3"}, {"stopId": "prop-s4"}]}
+                        """)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.changes.length()").value(2))
+                .andExpect(jsonPath("$.changes[1].lineId").value("prop-b"))
+                .andExpect(jsonPath("$.changes[1].directionId").value("ret"))
+                .andExpect(jsonPath("$.changes[1].after[1].name").value("Prop Meio"))
+                .andExpect(jsonPath("$.tripsNeedingTimes").isEmpty());
+        assertThat(sequence("prop-b", "ret")).containsExactly("prop-s3", "prop-s2", "prop-s5");
+    }
+
     @Test
     void thePreviewNamesANewStopWithoutCreatingIt() throws Exception {
         seedPropagationNetwork();

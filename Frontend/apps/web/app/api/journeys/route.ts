@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import { isServiceDayType, type TimetableData } from "../../../lib/core-api";
+import { isServiceDayType } from "../../../lib/core-api";
 import { tripMarks } from "../../../lib/disruption-effects";
 import { getDisruptionEffects } from "../../../lib/disruptions-api";
 import { planJourneys, type Journey, type PlanTimetable } from "../../../lib/journeys";
 import { lisbonNow, serviceDayOf } from "../../../lib/service-day";
 import { getOccupancyLevels } from "../../../lib/ticketing-api";
 import { cachedLines, cachedTimetable } from "../../../lib/timetable-cache";
-import { isTrialTimetable } from "../../../lib/trial-timetables";
 
 export const dynamic = "force-dynamic";
 
@@ -22,28 +21,13 @@ export type JourneysAnswer = { from: string; to: string; serviceDay: string; aft
  */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
-  return answer(params.get("from"), params.get("to"), params.get("day"), params.get("after") ?? "", []);
-}
-
-/**
- * The same answer for a staff member's trial changes (2026-12-03, @hramos08): POST `{ from, to, day, after, timetables }`,
- * where `timetables` are the browser's trial timetables (`lib/trial-network.ts`). They replace `core`'s timetable of
- * the same line, direction and service day for this answer only; nothing is kept or saved.
- */
-export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  if (!body || !Array.isArray(body.timetables) || !body.timetables.every(isTrialTimetable)) {
-    return NextResponse.json({ message: "Origin, destination, service day, time (HH:mm) and the trial timetables are required." }, { status: 400 });
-  }
-  const text = (value: unknown) => (typeof value === "string" ? value : null);
-  return answer(text(body.from), text(body.to), text(body.day), text(body.after) ?? "", body.timetables);
-}
-
-async function answer(from: string | null, to: string | null, day: string | null, after: string, trial: TimetableData[]) {
+  const from = params.get("from");
+  const to = params.get("to");
+  const day = params.get("day");
+  const after = params.get("after") ?? "";
   if (!from || !to || !isServiceDayType(day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(after)) {
     return NextResponse.json({ message: "Origin, destination, service day and time (HH:mm) are required." }, { status: 400 });
   }
-  const replaced = new Map(trial.map((timetable) => [`${timetable.lineId}|${timetable.directionId}|${timetable.serviceDayType}`, timetable]));
   const lines = await cachedLines();
   if (lines.kind !== "success") {
     return NextResponse.json({ message: "Timetables are temporarily unavailable." }, { status: lines.kind === "unavailable" ? 503 : 502 });
@@ -52,12 +36,7 @@ async function answer(from: string | null, to: string | null, day: string | null
   const today = lisbonNow().date;
   const ofToday = serviceDayOf(today) === day;
   const [results, effects] = await Promise.all([
-    Promise.all(
-      pairs.map(({ line, direction }) => {
-        const own = replaced.get(`${line.lineId}|${direction.directionId}|${day}`);
-        return own ? Promise.resolve({ kind: "success" as const, data: own }) : cachedTimetable(line.lineId, direction.directionId, day);
-      }),
-    ),
+    Promise.all(pairs.map(({ line, direction }) => cachedTimetable(line.lineId, direction.directionId, day))),
     ofToday ? getDisruptionEffects(today) : null,
   ]);
   const failed = results.find((result) => result.kind !== "success" && result.kind !== "not-found");

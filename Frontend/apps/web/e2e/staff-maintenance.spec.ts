@@ -1,9 +1,9 @@
 // Feature 003 T036 (US3; D-2, D-4, D-5) as the stop editor works since 2026-12-03 (@hramos08):
-// - trial mode: stop changes are never saved; they are kept in this browser, where the editor and the home map
-//   show them;
+// - stop changes are saved in `core`, after a review; an added stop gets its trip times from the minutes given and
+//   can go into the other directions that run between the same two stops;
 // - stops can only be added and removed, not moved or renamed.
-// The journey writes nothing: it checks that the network in `core` is the same afterwards, and the timetable part
-// stops at the preview (timetables are still saved, so it goes back to editing instead of confirming).
+// The journey writes nothing: both parts stop at the review and go back to editing, and the network in `core` is
+// checked to be the same afterwards.
 import { expect, test, type Page } from "@playwright/test";
 
 const CORE = process.env.E2E_CORE_URL ?? "http://localhost:8080";
@@ -59,7 +59,7 @@ async function savedNetwork(): Promise<Record<string, string[]>> {
   return network;
 }
 
-test("staff try adding and removing stops on the page only; the saved network does not change", async ({ page }) => {
+test("staff review adding and removing stops, with the other directions affected, without saving", async ({ page }) => {
   const before = await savedNetwork();
   await signIn(page);
   await page.goto("/staff/network");
@@ -73,87 +73,39 @@ test("staff try adding and removing stops on the page only; the saved network do
   await expect(list.getByRole("button", { name: /^Move / })).toHaveCount(0);
   await expect(list.getByRole("button", { name: /^Remove / })).toHaveCount(saved.length);
 
-  // 1. Add a new stop after Coimbra-B (D-4): only line 3 changes, and only on this page.
+  // 1. A new stop between Coimbra-B and Casa do Sal: the minutes are asked, and the other services running
+  // straight between those two stops are offered, unticked.
   await page.getByLabel("Stop", { exact: true }).selectOption({ label: "New stop…" });
   await page.getByLabel("Name of the new stop").fill(NEW_STOP);
   await page.getByLabel("Where to add it").selectOption({ label: "After Coimbra-B" });
-  // The trip times follow from the minutes from the stop before and to the stop after.
   await page.getByLabel("Minutes from the stop before").fill("2");
   await page.getByLabel("Minutes to the stop after").fill("3");
+  const others = page.locator(".maintenance__also").getByRole("checkbox");
+  await expect(others.first()).toBeVisible();
+  await expect(others.first()).not.toBeChecked();
   await page.getByRole("button", { name: "Add to the list" }).click();
+  expect((await listed(page)).slice(0, 3)).toEqual(["Coimbra-B", NEW_STOP, "Casa do Sal"]);
   await page.getByRole("button", { name: "Review changes" }).click();
   let review = page.getByRole("region", { name: "Changes before saving" });
   await expect(review.getByText(`${LINE_3} · Coimbra-B → República`)).toBeVisible();
-  await expect(review.getByText(/Also changes/)).toHaveCount(0);
-  await expect(review.getByRole("button", { name: "Confirm and save" })).toHaveCount(0);
-  await review.getByRole("button", { name: "Apply on this page" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "only on this page" })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText(/The times of \d+ trips? were recalculated/);
-  expect((await listed(page)).slice(0, 3)).toEqual(["Coimbra-B", NEW_STOP, "Casa do Sal"]);
+  await expect(review.getByRole("button", { name: "Confirm and save" })).toBeEnabled();
+  await review.getByRole("button", { name: "Back to editing" }).click();
+  await expect(review).toHaveCount(0);
+  await page.getByRole("button", { name: `Remove ${NEW_STOP}` }).click();
 
-  // The staff timetables page shows the trial times: the new stop 2 min after Coimbra-B, Casa do Sal 3 min later.
-  const weekday = await (await fetch(`${CORE}/api/v2/lines/line-3/timetables?directionId=outbound&serviceDayType=WEEKDAY`)).json();
-  const firstTrip = weekday.trips[0].stops as { name: string; scheduledTime: string }[];
-  expect(firstTrip.slice(0, 2).map((stop) => stop.name)).toEqual(["Coimbra-B", "Casa do Sal"]);
-  const later = (time: string, minutes: number) => {
-    const total = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) + minutes;
-    return `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-  };
-  await page.goto("/staff/timetables");
-  await page.getByLabel("Line", { exact: true }).selectOption({ label: LINE_3 });
-  await page.getByLabel("Direction").selectOption({ label: "Coimbra-B → República" });
-  await expect(page.getByLabel(`Trip 1, ${NEW_STOP}`, { exact: true })).toHaveValue(later(firstTrip[0].scheduledTime, 2));
-  await expect(page.getByLabel("Trip 1, Casa do Sal", { exact: true })).toHaveValue(later(firstTrip[0].scheduledTime, 5));
-  // A trial timetable is applied in the browser, never saved.
-  await page.getByRole("button", { name: "Add empty trip" }).click();
-  await page.getByRole("button", { name: "Remove trip 1", exact: true }).click();
-  await page.getByRole("button", { name: "Preview changes" }).click();
-  const trialPreview = page.getByRole("region", { name: "Changes before saving" });
-  await expect(trialPreview.getByRole("button", { name: "Confirm and save" })).toHaveCount(0);
-  await trialPreview.getByRole("button", { name: "Apply on this page" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Timetable applied in this browser only" })).toBeVisible();
-
-  // The home map on this browser draws the trial stop and says it is a trial; coming back, the editor still has it.
-  await expect(await mapMarkers(page, NEW_STOP)).toHaveCount(1);
-  // The timetables page on this browser lists the trial stop (with no note) and plans with the trial times.
-  await page.goto("/timetables");
-  await expect(page.getByRole("note", { name: "Trial changes" })).toHaveCount(0);
-  await page.locator(".trip__select--from").selectOption({ label: "Coimbra-B" });
-  await page.locator(".trip__select--to").selectOption({ label: `${NEW_STOP} (trial stop)` });
-  await page.getByRole("group", { name: "Service day" }).getByRole("button", { name: /^Weekdays/ }).click();
-  const leaveAt = page.getByLabel("Leave at, 24-hour time");
-  await leaveAt.fill("00:00");
-  await leaveAt.press("Enter");
-  const journey = page.locator(".journey").first();
-  await expect(journey).toContainText("Direct");
-  await expect(journey).toContainText("2 min");
-  await page.goto("/staff/network");
-  await choose(page, LINE_3, "Coimbra-B → República");
-  expect((await listed(page)).slice(0, 3)).toEqual(["Coimbra-B", NEW_STOP, "Casa do Sal"]);
-
-  // 2. Remove Açude, which line 2 runs between the same stops (D-5): the review lists line 2, and applying it
-  // changes line 2 on this page too.
+  // 2. Removing Açude, which line 2 runs between the same stops (D-5): the review lists line 2 too.
   await page.getByRole("button", { name: "Remove Açude" }).click();
   await page.getByRole("button", { name: "Review changes" }).click();
   review = page.getByRole("region", { name: "Changes before saving" });
   await expect(review.getByText(`${LINE_2} · Coimbra-B → Serpins`)).toBeVisible();
   await expect(review.getByText(/Also changes/).first()).toBeVisible();
-  await review.getByRole("button", { name: "Apply on this page" }).click();
-  await expect(page.getByRole("status").filter({ hasText: LINE_2 })).toBeVisible();
-  expect((await listed(page)).slice(0, 4)).toEqual(["Coimbra-B", NEW_STOP, "Casa do Sal", "Arnado"]);
-  await choose(page, LINE_2, "Coimbra-B → Serpins");
-  expect((await listed(page)).slice(0, 3)).toEqual(["Coimbra-B", "Casa do Sal", "Arnado"]);
+  await review.getByRole("button", { name: "Back to editing" }).click();
 
-  // 3. Discarding brings back the saved network on the page.
-  await page.getByRole("button", { name: "Discard trial changes" }).click();
-  expect((await listed(page)).slice(0, 4)).toEqual(["Coimbra-B", "Casa do Sal", "Açude", "Arnado"]);
-
-  // Nothing reached core or the line pages, and after discarding the map is the saved one again.
+  // Nothing reached core or the line pages.
   expect(await savedNetwork()).toEqual(before);
   await expect(await mapMarkers(page, NEW_STOP)).toHaveCount(0);
   await page.goto("/lines/line-2/stops?directionId=outbound");
   await expect(page.locator("main")).toContainText("Açude");
-  await expect(page.locator("main")).not.toContainText(NEW_STOP);
 });
 
 test("staff edit a timetable grid and see the preview, without saving it", async ({ page }) => {

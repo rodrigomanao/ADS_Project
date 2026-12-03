@@ -6,12 +6,6 @@ import { StopSequenceForm } from "./StopSequenceForm";
 
 export const dynamic = "force-dynamic";
 
-/**
- * For now staff try stop changes on the page only, without saving them (2026-12-03, @hramos08). Set to `false` to
- * save changes in `core` again.
- */
-const TRIAL_ONLY = true;
-
 export const metadata: Metadata = {
   title: "Network maintenance — MetroIsJustABus",
 };
@@ -29,7 +23,7 @@ export default async function StaffNetworkPage() {
         <Link href="/staff">Staff area</Link> · <Link href="/staff/timetables">Timetables</Link>
       </p>
       {lines && lines.length > 0 ? (
-        <StopSequenceForm lines={lines} trial={TRIAL_ONLY} />
+        <StopSequenceForm lines={lines} />
       ) : (
         <p className="glass glass--card occupancy-empty" role="alert">
           The network is temporarily unavailable. Try again in a moment.

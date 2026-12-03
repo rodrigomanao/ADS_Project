@@ -1,9 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import type { ServiceDayType, TimetableData } from "../../../lib/core-api";
-import { checkGrid, compareTimetables, copyTrips, gridFromTimetable, nextTrip, retimeFollowing, shiftTrips, tripAt, tripsFromGrid, type GridTrip } from "../../../lib/staff-maintenance";
-import { readTrialNetwork, readTrialTimetables, useTrialNetwork, useTrialTimetables, writeTrialNetwork } from "../../../lib/trial-network";
+import { checkGrid, compareTimetables, copyTrips, nextTrip, retimeFollowing, shiftTrips, tripAt, type GridTrip } from "../../../lib/staff-maintenance";
 import type { MaintainedLine } from "../maintenance-data";
 import { loadCurrentTrips, saveTimetable, type TimetableSaveState } from "./actions";
 
@@ -22,10 +20,6 @@ type Loaded = { selection: string; trips: GridTrip[] } | { selection: string; er
  * timetable in effect opens as a grid with one column per trip and one row per stop. Copy a trip with a shift,
  * shift or remove a trip, and fix the cells flagged in red. Saving shows a before/after preview first; the new
  * version applies from a later service day (tomorrow by default) and needs no source document.
- *
- * When the staff member has trial stop changes for the direction (`lib/trial-network.ts`, 2026-12-03), the grid shows
- * the trial stops and the recalculated trial times instead; they are never saved, so saving is off until the trial
- * changes are discarded on the network page.
  */
 export function TimetableForm({ lines, firstAllowedDate }: Props) {
   const [state, formAction, pending] = useActionState(saveTimetable, { kind: "idle" } as TimetableSaveState);
@@ -55,36 +49,14 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
     };
   }, [line.lineId, direction.directionId, serviceDayType, selection]);
 
-  const trialNetwork = useTrialNetwork();
-  const trialTimetables = useTrialTimetables();
-  const trialStops = trialNetwork[`${line.lineId}|${direction.directionId}`];
-  const trialTimetable = trialTimetables[selection];
-  const trying = Boolean(trialStops || trialTimetable);
-  const stops = trialStops ?? direction.stops;
-  const trialTrips: GridTrip[] = trialTimetable
-    ? gridFromTimetable(trialTimetable, stops).map((row, index) => ({ tripId: trialTimetable.trips[index].tripId, ...row }))
-    : [];
-
-  const loadedHere = loaded?.selection === selection ? loaded : null;
-  // Trial stops without trial times (a removal, or stops added before the minutes were asked): the trips in effect,
-  // each time under its stop, and empty cells under the trial stops.
-  const underTrialStops = (row: GridTrip): GridTrip => {
-    const byStop = new Map(direction.stops.map((stop, column) => [stop.stopId, row.times[column] ?? ""]));
-    return { ...row, times: stops.map((stop) => byStop.get(stop.stopId) ?? "") };
-  };
-  const ready: Loaded | null = trialTimetable
-    ? { selection, trips: trialTrips }
-    : trialStops && loadedHere && "trips" in loadedHere
-      ? { selection, trips: loadedHere.trips.map(underTrialStops) }
-      : loadedHere;
+  const stops = direction.stops;
+  const ready = loaded?.selection === selection ? loaded : null;
   const original: GridTrip[] = ready && "trips" in ready ? ready.trips : [];
   const trips: GridTrip[] = edited?.selection === selection ? edited.trips : original;
   const setTrips = (next: GridTrip[]) => {
     setEdited({ selection, trips: next });
     setPreviewing(false);
-    setAppliedHere(null);
   };
-  const [appliedHere, setAppliedHere] = useState<string | null>(null);
   const checked = checkGrid(trips, stops);
   const minutes = Number.parseInt(shift, 10) || 0;
 
@@ -115,28 +87,6 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
     setTrips([...trips.slice(0, placed.index), placed.trip, ...trips.slice(placed.index)]);
     setLeaves(null);
   };
-  // In trial mode the timetable is kept in this browser with the trial stops, never saved (2026-12-03).
-  const applyOnPage = () => {
-    const data: TimetableData = {
-      lineId: line.lineId,
-      directionId: direction.directionId,
-      serviceDayType: serviceDayType as ServiceDayType,
-      trips: trips.flatMap((trip, index) => {
-        const parsed = tripsFromGrid([trip], stops);
-        if (parsed.kind !== "ok" || parsed.trips.length === 0) return [];
-        return [
-          {
-            tripId: trip.tripId ?? `trial-trip-${index + 1}`,
-            stops: parsed.trips[0].stops.map((stop) => ({ ...stop, name: stops.find((item) => item.stopId === stop.stopId)?.name ?? stop.stopId })),
-          },
-        ];
-      }),
-    };
-    writeTrialNetwork(readTrialNetwork(), { ...readTrialTimetables(), [selection]: data });
-    setEdited(null);
-    setPreviewing(false);
-    setAppliedHere(selection);
-  };
   const comparison = previewing ? compareTimetables(original, trips, stops) : null;
   const usable = ready !== null && "trips" in ready;
 
@@ -145,11 +95,6 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
       {state.kind === "refused" && (
         <p role="alert" className="notice notice--error">
           {state.message}
-        </p>
-      )}
-      {appliedHere === selection && (
-        <p role="status" className="notice notice--success">
-          Timetable applied in this browser only; nothing was saved.
         </p>
       )}
       {state.kind === "saved" && (
@@ -354,16 +299,10 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
             <button type="button" className="btn btn--ghost" onClick={() => setPreviewing(false)}>
               Back to editing
             </button>
-            {trying ? (
-              <button type="button" className="btn btn--primary" onClick={applyOnPage}>
-                Apply on this page
-              </button>
-            ) : (
-              <button type="submit" className="btn btn--primary" disabled={pending} aria-busy={pending}>
-                {pending && <span className="btn__spinner" aria-hidden="true" />}
-                Confirm and save
-              </button>
-            )}
+            <button type="submit" className="btn btn--primary" disabled={pending} aria-busy={pending}>
+              {pending && <span className="btn__spinner" aria-hidden="true" />}
+              Confirm and save
+            </button>
           </div>
         </section>
       )}

@@ -3426,16 +3426,6 @@ textarea.input {
   gap: 22px;
 }
 
-.journey__trial {
-  margin-left: 4px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--info-soft);
-  color: var(--info);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 .planner__side .intro {
   gap: 10px;
   margin: 0;
