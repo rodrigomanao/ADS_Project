@@ -1,5 +1,8 @@
 package metro.ticketing.occupancy;
 
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.retry.Retry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -8,6 +11,10 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -22,6 +29,10 @@ import tools.jackson.databind.json.JsonMapper;
  * and direction run on a service day type, and keeps the answer for a while (research R-04). ticketing never reads
  * core's tables (TD-02).
  *
+ * <p>The call has a timeout, a short retry and a circuit breaker (tech-stack.md; {@link CoreCallPolicy}). While core
+ * keeps failing, the circuit is open and validations fail at once without calling core; the listener then leaves
+ * the message to RabbitMQ, which redelivers it later (008 research R-04), so no validation is lost.
+ *
  * <p>Limitation: core answers with the timetable version in effect today, so a validation of a past day that ran
  * on another version could be rejected. Only one version exists in this delivery.
  */
@@ -31,22 +42,46 @@ public class CoreTripCatalogue implements TripCatalogue {
     private record Cached(Set<String> tripIds, Instant until) {
     }
 
+    private static final Logger LOG = LoggerFactory.getLogger(CoreTripCatalogue.class);
+
     private final RestClient core;
+    private final Retry retry;
+    private final CircuitBreaker circuit;
     private final JsonMapper json;
     private final Duration keep;
     private final Clock clock;
     private final Map<String, Cached> cache = new ConcurrentHashMap<>();
 
+    @Autowired
     public CoreTripCatalogue(@Value("${metro.core.base-url}") String baseUrl,
             @Value("${metro.core.timeout:2s}") Duration timeout, @Value("${metro.core.cache:10m}") Duration keep,
+            @Value("${metro.core.retry.max-attempts:2}") int maxAttempts,
+            @Value("${metro.core.retry.wait:200ms}") Duration retryWait,
+            @Value("${metro.core.circuit.window:10}") int window,
+            @Value("${metro.core.circuit.minimum-calls:5}") int minimumCalls,
+            @Value("${metro.core.circuit.failure-rate:50}") float failureRate,
+            @Value("${metro.core.circuit.open-wait:30s}") Duration openWait,
             JsonMapper json) {
-        SimpleClientHttpRequestFactory requests = new SimpleClientHttpRequestFactory();
-        requests.setConnectTimeout(timeout);
-        requests.setReadTimeout(timeout);
-        this.core = RestClient.builder().baseUrl(baseUrl).requestFactory(requests).build();
+        this(client(baseUrl, timeout), json, keep,
+                new CoreCallPolicy(maxAttempts, retryWait, window, minimumCalls, failureRate, openWait));
+    }
+
+    CoreTripCatalogue(RestClient core, JsonMapper json, Duration keep, CoreCallPolicy policy) {
+        this.core = core;
         this.json = json;
         this.keep = keep;
         this.clock = Clock.systemUTC();
+        this.retry = policy.retry("core-timetables");
+        this.circuit = policy.circuitBreaker("core-timetables");
+        circuit.getEventPublisher().onStateTransition(event -> LOG.warn("Calls to core's timetables: circuit {}",
+                event.getStateTransition()));
+    }
+
+    private static RestClient client(String baseUrl, Duration timeout) {
+        SimpleClientHttpRequestFactory requests = new SimpleClientHttpRequestFactory();
+        requests.setConnectTimeout(timeout);
+        requests.setReadTimeout(timeout);
+        return RestClient.builder().baseUrl(baseUrl).requestFactory(requests).build();
     }
 
     @Override
@@ -61,7 +96,17 @@ public class CoreTripCatalogue implements TripCatalogue {
         return cached.tripIds().contains(tripId);
     }
 
+    /** Asks core through the circuit breaker, retrying a passing failure; an open circuit is a passing failure. */
     private Set<String> load(String lineId, String directionId, String dayType) {
+        Supplier<Set<String>> call = () -> ask(lineId, directionId, dayType);
+        try {
+            return Retry.decorateSupplier(retry, CircuitBreaker.decorateSupplier(circuit, call)).get();
+        } catch (CallNotPermittedException e) {
+            throw new CoreUnavailableException("core's timetables are not asked while core keeps failing", e);
+        }
+    }
+
+    private Set<String> ask(String lineId, String directionId, String dayType) {
         String body;
         try {
             body = core.get()

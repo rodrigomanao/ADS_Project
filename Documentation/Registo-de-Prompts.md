@@ -1852,6 +1852,39 @@ Follow-up prompt (normalized), with a screenshot: "When I click a stop I cannot 
 
 Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão with the local test disruptions: the list scrolls to its last departure and the link stays visible.
 
+### PR-2026-12-03-07 — Review follow-up on 004 notices, and resilience of ticketing's calls to core
+
+- **Date used:** 2026-12-03
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** a post-merge review of feature 004 by a colleague (two P2 findings), and the architecture diagram's synchronous REST arrow from `ticketing-service` to `core-service` ("timeout + retry + circuit breaker", `tech-stack.md`)
+
+**Prompts (normalized):**
+- "Is this important, or can we forget it?" (the two findings). The agent confirmed both on `main`:
+  - the core outbox marks an event published when RabbitMQ confirms it, even with no queue bound;
+  - the home notices counted the aggregate trip effects per disruption.
+- "Let's fix point 2 and implement the REST arrow."
+
+**Effect:** branch `fix/notices-and-core-resilience`, from `main`.
+- **Home notices (004):**
+  - each notice now counts only the effect of its own type: a delay counts delayed trips, a cancellation cancelled trips;
+  - a notice with nothing left for passengers (a delay whose trips a cancellation replaced) is left out instead of showing "Trips run late";
+  - two tests cover the overlap: a delay fully replaced, and a delay partly replaced. Both failed before the fix.
+- **Ticketing to core (008):**
+  - `CoreTripCatalogue` calls core's timetables through Resilience4j (core modules only; its Spring Boot starter does not target Boot 4): a retry and a circuit breaker, with the existing 2 s timeout and 10-minute cache;
+  - the policy is `CoreCallPolicy`, configured by `metro.core.retry.*` and `metro.core.circuit.*`;
+  - new `CoreTripCatalogueTest` (5 tests): a passing failure retried; a 404 taken as an answer without retry; giving up after the last attempt; the circuit opening, failing fast without a request, then closing after a successful trial; the cache answering without a call;
+  - research R-04 of 008 records the decision.
+- **Point 1** (unroutable `DisruptionCreated` before 009 binds its queue) is not changed. It is a decision for the owners of 004 and 009 before 009 starts: declare the 009 queue ahead, or publish with `mandatory` and keep returned events in the outbox.
+
+Ran:
+- web lint, typecheck and tests (300);
+- `./mvnw verify` of `ticketing` in Docker: 162 tests and Checkstyle.
+
+The new ticketing tests failed first by not compiling (the policy class did not exist yet), not by an assertion.
+
+**Human review and intervention:** The student chose to fix point 2 and to implement the arrow. The student commits and pushes.
+
 ### PR-2026-12-02-02 — Staff maintenance of network and timetables (feature 003, US3)
 
 - **Date used:** 2026-12-02
@@ -1964,9 +1997,10 @@ Ran: web 96 tests, lint, typecheck and build; `make up`.
 
 **Human review and intervention:** The student checks the map and the editor in the browser.
 
-### PR-2026-12-03-07 — Finishing feature 003: decisions D-1 to D-5 (staff maintenance)
+### PR-2026-12-03-25 — Finishing feature 003: decisions D-1 to D-5 (staff maintenance)
 
 - **Date used:** 2026-12-03
+- **Identifier:** PR-2026-12-03-07 on branch `feat/003-staff-maintenance`; renumbered when `main` was merged in, because `main` had used that number
 - **Text status:** normalized; the prompt was in Portuguese
 - **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker Desktop, Node 22, Playwright 1.65.2 with the installed Chrome
 - **Context:** `AGENTS.md` and the files it points to; feature 003 `spec.md`, `plan.md`, `tasks.md`, `contracts/network-timetables.md`, `quickstart.md`, `validation.md`; `Team-Plan.md`; the staff network and timetable code in `core` and `web`
@@ -2023,7 +2057,7 @@ On the local database only, the agent deleted the `flyway_schema_history` row of
 - **Date used:** 2026-12-03
 - **Text status:** prompts translated from Portuguese; the meaning is kept
 - **Tool:** Claude Code (desktop app), Claude Opus 5.5
-- **Context:** the staff stop editor (`app/staff/network`) after PR-2026-12-03-07
+- **Context:** the staff stop editor (`app/staff/network`) after PR-2026-12-03-25
 
 **Prompts:** "Do not make a pull request." Then: "For now, when I change something in the lines, do not save it to the database; to experiment, just update the page."
 
@@ -2345,6 +2379,23 @@ The agent asked two questions:
 - **Checks:** `./mvnw verify` (483 tests, checkstyle), web lint, typecheck, 351 tests and build pass. `npm run e2e` and the pages by hand were not run.
 
 **Human review and intervention:** @hramos08 asked for the change after trying the trial pages and tests the saving with `make up`.
+
+### PR-2026-12-03-26 — Pull request for feature 003 staff maintenance
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; `gh`
+- **Context:** branch `feat/003-staff-maintenance`, the open issues and the feature 003 spec
+
+**Prompt:** "Open a pull request without you as co-author, and write a summary of what was done, which issues will be closed when it is merged and other things that matter; also add all the decisions taken."
+
+**Effect:**
+- `main` merged into the branch; the only conflict was this file. The branch's PR-2026-12-03-07 became PR-2026-12-03-25, because `main` had used that number.
+- `spec.md` records the decisions of the day as D-6 to D-11.
+- Pull request opened from `feat/003-staff-maintenance` to `main`, with the summary, decisions, open questions and checks. It closes #33 (RF-18) and refers to #35 (RF-20) and #58 (RNF-12). No co-author line.
+- **Checks:** after the merge, `./mvnw verify` in `core` (483 tests, checkstyle) and web lint, typecheck, 353 tests and build pass. `npm run e2e` and the pages by hand were not run.
+
+**Human review and intervention:** @hramos08 asked for the pull request and reviews it before merging.
 
 ## Adding a new entry
 

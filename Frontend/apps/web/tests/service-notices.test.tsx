@@ -68,6 +68,43 @@ describe("GET /api/network/notices", () => {
     expect(body.closed).toEqual([{ stopId: "po", lineId: null, until: "2026-12-03T18:00:00Z" }]);
   });
 
+  it("leaves out a delay that a cancellation of the same trips replaced", async () => {
+    // core keeps both ids on the trip, but the trip is cancelled and its delay cleared: passengers see no delay.
+    setup({
+      serviceDate: "2026-12-03",
+      disruptions: [known("delay", "DELAY"), known("cancel", "CANCELLATION")],
+      trips: [
+        { tripId: "t-1", cancelled: true, delayMinutes: null, notServedStopIds: [], disruptionIds: ["delay", "cancel"] },
+        { tripId: "t-2", cancelled: true, delayMinutes: null, notServedStopIds: [], disruptionIds: ["delay", "cancel"] },
+      ],
+      stops: [],
+    });
+    const { GET } = await import("../app/api/network/notices/route");
+
+    const body = await (await GET()).json();
+
+    expect(body.notices).toHaveLength(1);
+    expect(body.notices[0]).toMatchObject({ disruptionId: "cancel", type: "CANCELLATION", cancelledTrips: 2 });
+  });
+
+  it("keeps a delay for the trips a cancellation did not replace", async () => {
+    setup({
+      serviceDate: "2026-12-03",
+      disruptions: [known("delay", "DELAY"), known("cancel", "CANCELLATION")],
+      trips: [
+        { tripId: "t-1", cancelled: true, delayMinutes: null, notServedStopIds: [], disruptionIds: ["delay", "cancel"] },
+        { tripId: "t-2", cancelled: false, delayMinutes: 5, notServedStopIds: [], disruptionIds: ["delay"] },
+      ],
+      stops: [],
+    });
+    const { GET } = await import("../app/api/network/notices/route");
+
+    const body = await (await GET()).json();
+
+    expect(body.notices.map((notice: { disruptionId: string }) => notice.disruptionId)).toEqual(["cancel", "delay"]);
+    expect(body.notices[1]).toMatchObject({ delayedTrips: 1, delayMinutes: 5, cancelledTrips: 0 });
+  });
+
   it("answers 503 when core cannot say what changes today", async () => {
     setup(null);
     const { GET } = await import("../app/api/network/notices/route");

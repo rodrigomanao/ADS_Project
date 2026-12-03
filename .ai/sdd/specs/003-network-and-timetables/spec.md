@@ -84,6 +84,15 @@ Answers of the feature owner on 2026-12-03 to cases D-5 did not decide (asked by
 - **Times broken by a reorder.** Because times follow their stop in every timetable version, almost any reorder breaks the times of the trips in effect, and a new version (Q-06) cannot fix today's. Answer: after the refusal, staff type new times for the listed trips; the reorder and those times are saved together in one transaction. This changes existing timetable versions in place, an exception to Q-06 limited to stop-sequence changes (stop removal already changed versions in place since 2026-12-02).
 - **Removal in a shared stretch.** Answer: removing a stop that belongs to a shared stretch also removes it from the other directions that contain the stretch, and deletes its times there.
 
+Later decisions of the feature owner on 2026-12-03 (@hramos08), taken while trying the pages; to be confirmed by the team:
+
+- **D-6** Stops are only added and removed in `/staff/network`; the page no longer moves or renames them. The `core` API still accepts reorders and renames, so D-5 keeps applying to it.
+- **D-7** A new stop gets its times from the running minutes staff give: from the stop before and to the stop after (one of them at either end). `core` writes the new stop's time in every trip that runs both neighbours and moves the later stops of the trip to match. Staff give the minutes, so no time is invented (D-5).
+- **D-8** A new stop can also go into other directions, of any line, that run straight between the same two stops (in either order). The page offers only those, one per line, unticked; a ticked one gets the stop with the same minutes, swapped in the reverse direction, in the same transaction. This narrows "new stops never affect other lines" (D-5) to an explicit choice.
+- **D-9** In the timetable grid, shifting or copying a trip also moves, by the same minutes, the trips it reaches, so the trips keep their order. Trips must leave the first stop in departure order: a trip may not leave before the trip ahead of it (error shown in its cell).
+- **D-10** Changing the time of one stop in the grid moves the later stops of the same trip by the same delay or advance.
+- **D-11** A trial mode (changes kept only in the browser) was used to try D-6 to D-10 and then removed the same day: every change is saved in `core` after a review. Timetable versions still apply from the chosen date after today (Q-06); stop changes and their computed times apply at once (O-01).
+
 ### Open questions
 
 - **O-01** The exceptions to Q-06 and TD-06 above (versions changed in place by stop-sequence changes) need team confirmation.
