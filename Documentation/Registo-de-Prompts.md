@@ -2035,6 +2035,31 @@ On the local database only, the agent deleted the `flyway_schema_history` row of
 
 **Human review and intervention:** @hramos08 decides when to switch trial mode off (`TRIAL_ONLY`). The staff e2e fails while it is on.
 
+### PR-2026-12-03-09 — Restoring the lines, back to the 003 branch, add and remove only (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** prompts translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the local database and the staff stop editor after PR-2026-12-03-08
+
+**Prompts:**
+1. "I want you to put the lines back as they were before."
+2. "But could you do that on a feature 003 branch?" The student then chose "Switch to the branch".
+3. "Can you make it so stops cannot be changed, only added and removed?"
+
+**Effect:**
+
+Prompt 1:
+- On the local database, `line-1`/`outbound` had República, Mercado and Câmara out of order. Its order was set back to V6 in one transaction, with every time kept with its stop.
+- The e2e leftovers were deleted: 8 `stop-e2e-*` stops and 2 test timetable versions of `line-3`.
+- Checked: the six directions equal V6, and the 16162 stop times equal V7.
+
+Prompt 2: branch `feat/003-staff-maintenance` had been deleted after the switch to `main`. It was recreated from its last commit (`f9c986a`) and the stack was rebuilt from it.
+
+Prompt 3: the stop editor no longer offers moving or renaming, only adding and removing. Web lint, typecheck, 333 tests and the build pass.
+
+**Human review and intervention:** @hramos08 checks the editor in the browser. The staff e2e must be rewritten for trial mode and add-and-remove only.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

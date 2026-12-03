@@ -39,7 +39,7 @@ function checkedTrip(trip: TripNeedingTimes, typed: string[] | undefined) {
 
 /**
  * Staff editor for a direction's ordered stops (feature 003, US3): pick a line and direction, then add stops
- * (existing or new), rename, move or remove them. "Review changes" asks `core` what the change does (D-5): the
+ * (existing or new) or remove them; stops cannot be moved or renamed (2026-12-03, @hramos08). "Review changes" asks `core` what the change does (D-5): the
  * lines and directions it changes and the trips that need new times, which staff type here. Saving after the
  * confirmation replaces the sequences in `core`; the map and line pages show them at once (D-3, D-4).
  */
@@ -76,12 +76,6 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
   const [newName, setNewName] = useState("");
   const [position, setPosition] = useState("");
 
-  const move = (index: number, by: number) => {
-    const next = [...rows];
-    const [row] = next.splice(index, 1);
-    next.splice(index + by, 0, row);
-    setRows(next);
-  };
   const add = () => {
     const name = choice === NEW ? newName.trim() : (knownStops.get(choice) ?? choice);
     if (!name) return;
@@ -94,7 +88,6 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
     setNewName("");
     setPosition("");
   };
-  const rename = (index: number, name: string) => setRows(rows.map((row, other) => (other === index ? { ...row, name } : row)));
   const dirty =
     rows.length !== saved.length || rows.some((row, index) => row.stopId !== saved[index].stopId || row.name.trim() !== saved[index].name);
 
@@ -247,22 +240,10 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
         {rows.map((row, index) => (
           <li key={row.key}>
             <span className="maintenance__stop">
-              <input
-                className="maintenance__select"
-                value={row.name}
-                maxLength={100}
-                aria-label={`Name of stop ${index + 1}`}
-                onChange={(event) => rename(index, event.target.value)}
-              />
+              <span className="maintenance__stop-name">{row.name}</span>
               {(!row.stopId || row.stopId.startsWith(TRIAL_NEW)) && <span className="badge">New</span>}
             </span>
             <span className="maintenance__actions">
-              <button type="button" className="btn btn--ghost" onClick={() => move(index, -1)} disabled={index === 0} aria-label={`Move ${row.name} up`}>
-                ↑
-              </button>
-              <button type="button" className="btn btn--ghost" onClick={() => move(index, 1)} disabled={index === rows.length - 1} aria-label={`Move ${row.name} down`}>
-                ↓
-              </button>
               <button type="button" className="btn btn--ghost" onClick={() => setRows(rows.filter((_, other) => other !== index))} aria-label={`Remove ${row.name}`}>
                 ✕
               </button>
@@ -302,9 +283,9 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
       </fieldset>
 
       <p className="field__hint">
-        Times follow their stop when it moves. Removing a stop deletes its times from every trip. Renaming a stop
-        renames it on every line that uses it. Moving or removing stops that other lines also run one after the other
-        changes those lines too; the review lists them. A new stop has no times until you add them in Timetables.
+        Stops can be added and removed; they cannot be moved or renamed. Removing a stop deletes its times from every
+        trip. Removing a stop that other lines also run between the same stops changes those lines too; the review lists
+        them. A new stop has no times until you add them in Timetables.
       </p>
       {dirty && (
         <p role="status" className="notice notice--info">

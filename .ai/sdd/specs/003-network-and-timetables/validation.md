@@ -153,3 +153,13 @@ Ran: web lint, typecheck, `npm test` (333 tests, 2 new for trial mode) and `npm 
 Not run: the page by hand, and `npm run e2e`. While trial mode is on, `e2e/staff-maintenance.spec.ts` will fail, because it expects stop changes to be saved.
 
 Known limit: the preview compares with the saved network, so after several trial changes on directions that share stops, the propagated order comes from the saved sequences, not from the earlier trial changes.
+
+### Add and remove only (2026-12-03, @hramos08)
+
+Request: "make it so stops cannot be changed, only added and removed."
+
+Change: the stop editor at `/staff/network` no longer has the move (↑/↓) buttons or the name fields. A stop's name is plain text; staff add stops (existing or new, at a position) and remove them. Trial mode stays on. `core` is unchanged and still accepts reorders and renames through the API; only the page stopped offering them.
+
+Ran: web lint, typecheck, `npm test` (333 tests) and `npm run build`: all pass. The tests that moved or renamed stops now check that the list offers neither, and the trial and preview tests use removals. `make up` rebuilt the stack; `make health` UP.
+
+Not run: the page by hand, and `npm run e2e`. `e2e/staff-maintenance.spec.ts` still moves stops and expects them saved, so it fails until it is rewritten for these rules.

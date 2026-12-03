@@ -56,6 +56,12 @@ function form(values: Record<string, string>): FormData {
   return data;
 }
 
+/** The stops of the editor's list, in order. */
+function stopNames(): string[] {
+  const list = screen.getByRole("list", { name: "Stops in travel order" });
+  return within(list).getAllByRole("listitem").map((item) => item.querySelector(".maintenance__stop-name")?.textContent ?? "");
+}
+
 const fetchMock = vi.fn();
 
 beforeEach(() => {
@@ -288,7 +294,7 @@ describe("saveTimetable", () => {
 describe("staff maintenance forms", () => {
   it("shows the chosen direction's stops in order and follows a direction change", () => {
     render(<StopSequenceForm lines={LINES} />);
-    const names = () => within(screen.getByRole("list", { name: "Stops in travel order" })).getAllByRole("textbox").map((input) => (input as HTMLInputElement).value);
+    const names = () => stopNames();
     expect(names()).toEqual(["Alpha", "Bravo", "Charlie"]);
 
     fireEvent.change(screen.getByLabelText("Direction"), { target: { value: "return" } });
@@ -297,7 +303,7 @@ describe("staff maintenance forms", () => {
     expect(screen.getByRole("button", { name: "Review changes" })).toBeDisabled();
   });
 
-  it("adds a new stop at a position, moves and removes stops, and sends them in order", () => {
+  it("adds a new stop at a position and removes stops, and sends them in order", () => {
     const { container } = render(<StopSequenceForm lines={LINES} />);
     const sent = () => JSON.parse((container.querySelector('input[name="stops"]') as HTMLInputElement).value);
 
@@ -308,13 +314,12 @@ describe("staff maintenance forms", () => {
     expect(screen.getByText(/not saved yet/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Review changes" })).toBeEnabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Move Charlie up" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove Alpha" }));
-    expect(sent()).toEqual([{ name: "Delta" }, { stopId: "stop-c" }, { stopId: "stop-b" }]);
+    expect(sent()).toEqual([{ name: "Delta" }, { stopId: "stop-b" }, { stopId: "stop-c" }]);
 
     fireEvent.change(screen.getByLabelText("Stop"), { target: { value: "stop-a" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
-    expect(sent()).toEqual([{ name: "Delta" }, { stopId: "stop-c" }, { stopId: "stop-b" }, { stopId: "stop-a" }]);
+    expect(sent()).toEqual([{ name: "Delta" }, { stopId: "stop-b" }, { stopId: "stop-c" }, { stopId: "stop-a" }]);
   });
 
   function answerTimetable(trips: { tripId: string; stops: { stopId: string; name: string; scheduledTime: string; dayOffset: number }[] }[]) {
@@ -401,11 +406,14 @@ describe("staff maintenance forms", () => {
     expect(screen.queryByRole("region", { name: "Changes before saving" })).toBeNull();
   });
 
-  it("renames a stop in the editor and sends the new name with its identifier", () => {
-    const { container } = render(<StopSequenceForm lines={LINES} />);
-    fireEvent.change(screen.getByLabelText("Name of stop 2"), { target: { value: "Bravo Centre" } });
-    const sent = JSON.parse((container.querySelector('input[name="stops"]') as HTMLInputElement).value);
-    expect(sent).toEqual([{ stopId: "stop-a" }, { stopId: "stop-b", name: "Bravo Centre" }, { stopId: "stop-c" }]);
+  // 2026-12-03, @hramos08: stops can only be added and removed, not moved or renamed.
+  it("does not let staff move or rename a stop in the list", () => {
+    render(<StopSequenceForm lines={LINES} />);
+    const list = screen.getByRole("list", { name: "Stops in travel order" });
+    expect(within(list).queryAllByRole("textbox")).toHaveLength(0);
+    expect(within(list).queryByRole("button", { name: /^Move / })).toBeNull();
+    expect(within(list).getAllByRole("button", { name: /^Remove / })).toHaveLength(3);
+    expect(stopNames()).toEqual(["Alpha", "Bravo", "Charlie"]);
   });
 });
 
@@ -478,7 +486,7 @@ describe("stop-sequence preview (D-5)", () => {
   it("lists the directions that will change, asks for confirmation and takes new times for the listed trips", async () => {
     fetchMock.mockResolvedValue(json(200, PREVIEW));
     const { container } = render(<StopSequenceForm lines={TWO_LINES} />);
-    fireEvent.click(screen.getByRole("button", { name: "Move Charlie up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Bravo" }));
     expect(screen.queryByRole("button", { name: "Confirm and save" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
@@ -503,7 +511,7 @@ describe("stop-sequence preview (D-5)", () => {
   it("shows core's refusal of the preview", async () => {
     fetchMock.mockResolvedValue(json(400, { code: "INVALID_STOP_SEQUENCE", message: "The stop sequence names a stop that does not exist." }));
     render(<StopSequenceForm lines={LINES} />);
-    fireEvent.click(screen.getByRole("button", { name: "Move Charlie up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Bravo" }));
     fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The stop sequence names a stop that does not exist.");
   });
@@ -511,25 +519,33 @@ describe("stop-sequence preview (D-5)", () => {
 
 // Trial mode (2026-12-03, @hramos08: "for now, changes to the lines are not saved; only the page updates").
 describe("stop editor in trial mode", () => {
-  const names = () => within(screen.getByRole("list", { name: "Stops in travel order" })).getAllByRole("textbox").map((input) => (input as HTMLInputElement).value);
+  const names = () => stopNames();
 
   it("applies the reviewed change on the page only, including the directions it propagates to, and never saves", async () => {
-    fetchMock.mockResolvedValue(json(200, PREVIEW));
+    fetchMock.mockResolvedValue(
+      json(200, {
+        changes: [
+          { lineId: "line-1", directionId: "outbound", propagated: false, before: STOPS, after: [STOPS[0], STOPS[2]] },
+          { lineId: "line-2", directionId: "return", propagated: true, before: TWO_LINES[1].directions[0].stops, after: [STOPS[2], { stopId: "stop-d", name: "Delta" }] },
+        ],
+        tripsNeedingTimes: [],
+      }),
+    );
     render(<StopSequenceForm lines={TWO_LINES} trial />);
     expect(screen.getByText(/trial mode/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Move Charlie up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Bravo" }));
     fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
     const review = await screen.findByRole("region", { name: "Changes before saving" });
     expect(within(review).queryByRole("button", { name: "Confirm and save" })).toBeNull();
     fireEvent.click(within(review).getByRole("button", { name: "Apply on this page" }));
 
-    expect(names()).toEqual(["Alpha", "Charlie", "Bravo"]);
+    expect(names()).toEqual(["Alpha", "Charlie"]);
     expect(screen.getByRole("status")).toHaveTextContent(/only on this page/i);
     expect(screen.getByRole("status")).toHaveTextContent("Line 2 · Charlie → Delta");
     fireEvent.change(screen.getByLabelText("Line"), { target: { value: "line-2" } });
     fireEvent.change(screen.getByLabelText("Direction"), { target: { value: "return" } });
-    expect(names()).toEqual(["Bravo", "Charlie", "Delta"]);
+    expect(names()).toEqual(["Charlie", "Delta"]);
 
     // Only the read-only preview reached core; nothing was written.
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -552,13 +568,12 @@ describe("stop editor in trial mode", () => {
     expect(names()).toEqual(["Alpha", "Echo", "Bravo", "Charlie"]);
 
     fetchMock.mockResolvedValueOnce(json(200, { changes: [], tripsNeedingTimes: [] }));
-    fireEvent.click(screen.getByRole("button", { name: "Move Charlie up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Charlie" }));
     fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
     await screen.findByRole("region", { name: "Changes before saving" });
     expect(JSON.parse(String((fetchMock.mock.calls[1] as [string, RequestInit])[1].body)).stops).toEqual([
       { stopId: "stop-a" },
       { name: "Echo" },
-      { stopId: "stop-c" },
       { stopId: "stop-b" },
     ]);
 
