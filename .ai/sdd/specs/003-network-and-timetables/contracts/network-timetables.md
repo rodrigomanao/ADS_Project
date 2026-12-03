@@ -1,6 +1,6 @@
 # Contract — Network and Timetables
 
-**Version:** 1
+**Version:** 1 (additive changes of 2026-12-02 and 2026-12-03: optional `source`, stop creation, preview, propagation, `stopTimes`)
 **Producer:** `core`
 **Consumer:** passenger web application and staff web application
 **Requirements:** RF-01, RF-03, RF-04, RF-18 (network and timetable scope), Q-05, Q-06
@@ -48,10 +48,11 @@ Staff operations require a valid staff token. The planned operations are:
 
 ```http
 PUT /api/v2/staff/lines/{lineId}/directions/{directionId}/stops
+POST /api/v2/staff/lines/{lineId}/directions/{directionId}/stops/preview
 PUT /api/v2/staff/lines/{lineId}/directions/{directionId}/timetables/{serviceDayType}
 ```
 
-The stop-order operation replaces the direction's configured sequence. The timetable operation accepts source-backed trips, their stop times, the confirmed `effectiveFrom` service date, and source reference. It must preserve prior versions and apply changes according to Q-06. A same-day operational change is a disruption, not a timetable replacement.
+The stop-order operation replaces the direction's configured sequence and propagates changes of shared stretches (D-5); the preview operation shows its effect without writing. The timetable operation accepts trips, their stop times, the `effectiveFrom` service date and, optionally, a source reference (D-1). It must preserve prior versions and apply changes according to Q-06. A same-day operational change is a disruption, not a timetable replacement.
 
 Successful changes return the saved version identifier and effective date. A timetable change must publish `ScheduleChanged` according to the separately approved U4 event contract; this contract does not define that event's payload.
 
@@ -66,10 +67,49 @@ Content-Type: application/json
 
 Each entry names an existing stop (`stopId`), a new stop to create (`name`, at most 100 characters), or an existing stop and its new name (both, which renames the stop on every line that uses it). A new stop gets the identifier `stop-` and its name in lower case without accents, plus a number if that identifier is taken.
 
-`200 OK` returns the saved sequence in the public stops shape (`lineId`, `directionId`, `stops[]` with `stopId` and `name`). The change applies at once, and staff may change the sequence freely (decision of 2026-12-02):
-- published times follow their stop to its new position;
-- the times of a removed stop are deleted from every timetable version of the direction;
-- a trip left without times is deleted.
+The body may also carry `stopTimes`, the times staff typed for trips that the change would otherwise break (FR-010):
+
+```json
+{ "stops": [ ... ],
+  "stopTimes": [ { "tripId": "mm-2026-11-28-u2-DU-0-619", "stopId": "stop-mercado", "scheduledTime": "06:37", "dayOffset": 0 } ] }
+```
+
+`200 OK` returns the saved sequence of the edited direction in the public stops shape (`lineId`, `directionId`, `stops[]` with `stopId` and `name`) plus `changedDirections`, every other direction the change was applied to (`[{ "lineId", "directionId" }]`, empty when none). The change applies at once (decisions of 2026-12-02 and 2026-12-03):
+- published times follow their stop to its new position, in every timetable version of each changed direction;
+- the times of a removed stop are deleted from every timetable version of each changed direction;
+- a trip left without times is deleted;
+- each `stopTimes` entry replaces the time of that stop in that trip after the change.
+
+**Propagation (D-5, FR-008).** A *shared stretch* is a run of two or more stops of another direction (of any line, the edited line's other direction included) whose consecutive stops are also consecutive on the edited direction before the change, all in the same order or all in reverse order. When the change reorders the stops of a shared stretch or removes some of them, that stretch takes the stops' new order on the edited direction (reversed for a reverse stretch), without the removed ones. New stops and stops outside a shared stretch never change another direction. A direction that lists one stop twice is left out (open question O-03). All changed directions are written in one transaction.
+
+**Times must keep increasing (FR-010).** In the edited direction and every changed direction, each trip's times (with `dayOffset`, to the second) must never go backwards along the new order. Otherwise nothing is written and the answer is `409 STOP_TIMES_NOT_INCREASING`; the preview lists the trips. `core` never generates a time.
+
+### Preview a stop-sequence change
+
+```http
+POST /api/v2/staff/lines/{lineId}/directions/{directionId}/stops/preview
+```
+
+Same body and checks as the `PUT`, staff only; nothing is written. `200 OK`:
+
+```json
+{
+  "changes": [
+    { "lineId": "line-1", "directionId": "outbound", "propagated": false,
+      "before": [{ "stopId": "stop-a", "name": "A" }, { "stopId": "stop-b", "name": "B" }],
+      "after":  [{ "stopId": "stop-b", "name": "B" }, { "stopId": "stop-a", "name": "A" }] },
+    { "lineId": "line-2", "directionId": "return", "propagated": true, "before": [ ... ], "after": [ ... ] }
+  ],
+  "tripsNeedingTimes": [
+    { "lineId": "line-1", "directionId": "outbound", "timetableVersionId": "mm-...", "serviceDayType": "WEEKDAY",
+      "effectiveFrom": "2026-11-28", "tripId": "mm-...-619",
+      "stops": [{ "stopId": "stop-b", "name": "B", "scheduledTime": "06:36", "dayOffset": 0 },
+                { "stopId": "stop-a", "name": "A", "scheduledTime": "06:35", "dayOffset": 0 }] }
+  ]
+}
+```
+
+`changes` lists the edited direction first, then each propagated direction; a direction whose order does not change is not listed. In `after`, a stop that the change would create has `stopId: null`. `tripsNeedingTimes` lists, after the typed `stopTimes` are applied, each trip whose times would go backwards, with its stops in the new order; it is empty when the change can be saved.
 
 ### Add a timetable version
 
@@ -96,7 +136,7 @@ Content-Type: application/json
 
 `201 Created` returns `{ "timetableVersionId", "lineId", "directionId", "serviceDayType", "effectiveFrom" }`.
 
-`source` is optional (decision of 2026-12-02): staff define the times as they choose, and the staff page does not send one. When given, `documentName` is required and `url`, `documentCreatedAt` and `retrievedAt` are optional. The passenger read returns `source` only for a version that has one, and `source.url` may be `null`.
+`source` is optional (decision of 2026-12-02, confirmed as D-1 on 2026-12-03): staff define the times as they choose, and the staff page does not send one. Only the versions seeded from the official publications (V7) keep official provenance. When given, `documentName` is required and `url`, `documentCreatedAt` and `retrievedAt` are optional. The passenger read returns `source` only for a version that has one, and `source.url` may be `null`.
 
 - `effectiveFrom` must be after the current service date in Europe/Lisbon (Q-06); today or earlier is `EFFECTIVE_DATE_NOT_FUTURE`.
 - Earlier versions are kept unchanged. The new version applies from `effectiveFrom` until a later version starts.
@@ -115,6 +155,7 @@ Use the shared `ApiError` response shape (`code`, `message`, `correlationId`).
 | `400 Bad Request` | `EFFECTIVE_DATE_NOT_FUTURE` | A timetable version must start on a later service day (Q-06). |
 | `400 Bad Request` | `INVALID_TIMETABLE` | A trip names stops out of the direction's order, or its times go backwards. |
 | `400 Bad Request` | `INVALID_STOP_SEQUENCE` | A stop sequence names a stop identifier that does not exist. |
+| `409 Conflict` | `STOP_TIMES_NOT_INCREASING` | After a stop-sequence change, the times of a trip of a changed direction would go backwards; the preview lists the trips (FR-010). |
 | `409 Conflict` | `TIMETABLE_VERSION_EXISTS` | A version already starts on that date. |
 | `401 Unauthorized` | `UNAUTHENTICATED` | A staff write has no valid staff identity. |
 | `403 Forbidden` | `FORBIDDEN` | The caller is authenticated but is not staff. |

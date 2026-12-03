@@ -89,6 +89,52 @@ Research and source verification are recorded in [research.md](research.md).
 
 No constitution violations remain. The U4 event contract and confirmed source effective date are explicit implementation prerequisites, not unresolved business-rule assumptions in this plan.
 
+## Addendum of 2026-12-03 — decisions D-1 to D-5
+
+Source: [spec.md › Clarifications](spec.md#clarifications), decisions of the feature owner to be confirmed by the team. FR-001 to FR-010 trace to this section.
+
+### Migrations
+
+`main` already has `V8__disruptions.sql` (feature 004), so this branch's `V8__optional_timetable_source.sql` collides with it and Flyway refuses to start. The file has only been applied to developers' local databases, never to a shared environment, so it is renamed to `V9__optional_timetable_source.sql` with the same content. A local database that applied it as V8 is repaired with `make repair-local` (local only). No other schema change is needed: propagation and typed times use the existing tables.
+
+### D-1 — timetables without a source (FR-001)
+
+Already in place since 2026-12-02 (`source` optional, columns nullable). The staff page sends no source; V7 rows keep theirs. Q-06 checks are unchanged (`EFFECTIVE_DATE_NOT_FUTURE`, `TIMETABLE_VERSION_EXISTS`).
+
+### D-2 — timetable grid (FR-002 to FR-005)
+
+Web only. `lib/staff-maintenance.ts` gains pure helpers, tested with Vitest:
+- `checkGrid(grid, stops)` → per-cell errors (`not a time`, `earlier than the stop before`) and the inferred `dayOffset` of each cell. A step back of more than 12 hours is a midnight crossing (`dayOffset + 1`); a smaller step back is an error in that cell.
+- `copyTrip(trip, minutes)`, `shiftTrip(trip, minutes)` (whole trip, wraps past midnight), and `compareTimetables(before, after)` → trips added, removed and changed (with the changed stops) for the preview.
+
+`TimetableForm.tsx` is transposed (rows = stops, columns = trips), shows errors in the cell (`aria-invalid` and a message), marks next-day cells, and replaces the direct submit with "Preview changes" → preview panel → "Confirm and save". The date input defaults to tomorrow (`nextDay(lisbonNow().date)`). No new dependency; existing `globals.css` classes, plus a few `maintenance__*` rules.
+
+### D-3 and D-4 — the map follows saved stops (FR-006, FR-007)
+
+`/api/network` and `core-api.ts` already read `core` with `no-store`, and the home map fetches `/api/network` with `no-store`; only `timetable-cache.ts` keeps answers (10 minutes). The staff stop action already clears it; the timetable action and the propagated change clear it too, and `/lines/...` pages stay dynamic. `layoutNetwork` already places a line's stops in `core`'s order; tests in `network-map.test.ts` pin: a new stop gets a marker with its name between its neighbours' positions along the shape; a new stop on two lines has one marker (MERGE); a reordered line is drawn in the new order. Any defect the tests expose is fixed in `network-geometry.ts`.
+
+### D-5 — propagation (FR-008 to FR-010)
+
+`core`, package `metro.core.timetable`:
+
+- `StopSequencePropagation` (pure, unit-tested): given the edited direction's old sequence `O` and new sequence `N`, and another direction `D`, it finds each *shared stretch*: a maximal run `D[i..j]` (j > i) whose consecutive pairs are consecutive in `O` all forwards or all backwards. For each stretch with stop set `S`, the stretch becomes the stops of `S` in `N`'s order (reversed for a backwards stretch); stops of `S` missing from `N` are removed. Stops outside `S` (new stops, stops of this direction only) never enter `D`. A direction with a repeated stop (in `O` or `D`) is skipped (O-03).
+- `TimetableMaintenanceService.replaceStopSequence` builds the plan: the edited direction plus every changed direction. For each, stop times follow their stop (existing `mapPositions`), times of removed stops are deleted, typed `stopTimes` replace the matching `(tripId, stopId)` times, and every trip is checked: times (with `dayOffset`, to the second) never go backwards. Any failing trip → `409 STOP_TIMES_NOT_INCREASING`, nothing written. Otherwise all directions are written in the same `@Transactional` call.
+- `POST .../stops/preview` runs the same plan without writing and returns the changed directions (before/after) and the trips that would fail, with their stops and times in the new order, so the page can ask for confirmation and offer the cells to type.
+- `stopTimes` entries must name a trip of an affected direction and a stop it has after the change; otherwise `VALIDATION_FAILED`.
+
+Web: `StopSequenceForm` calls the preview before saving, shows the directions that will change and any trips needing times (editable cells, grouped by direction and day type), and saves with the typed times after confirmation.
+
+### Tests (TDD)
+
+- `TimetableMaintenanceApiIntegrationTest` (H2, MockMvc) with a synthetic three-line network: propagation to another line, to the reverse direction, removal in a shared stretch, a stop of one line only, a new stop, refusal with `STOP_TIMES_NOT_INCREASING` and the listed trips, saving with typed times, atomicity, Q-06 and `ROLE_STAFF` on the new operation. The earlier `movingAStopMovesItsPublishedTimesWithIt` assertion (a swap that makes times go backwards is saved) contradicts FR-010 and is replaced by a refusal plus a save with typed times.
+- `StopSequencePropagationTest` (unit).
+- Web: `staff-network-timetables.test.tsx`, `network-map.test.ts`.
+- E2E: Playwright (`@playwright/test`, the tool named in `tech-stack.md`) for the passenger timetable journey (T016) and the staff journey, run against `make up`.
+
+### Constitution check (addendum)
+
+No new component or runtime dependency. `@playwright/test` is a development dependency already chosen in `tech-stack.md`. The in-place change of timetable versions by stop-sequence changes is an owner decision recorded as O-01 for team confirmation.
+
 ## Project Structure
 
 ### Documentation

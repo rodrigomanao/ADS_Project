@@ -110,6 +110,41 @@ No setup changes are required.
 
 ---
 
+## Phase 7: Decisions of 2026-12-03 (D-1 to D-5)
+
+**Purpose**: Apply the feature owner's decisions recorded in [spec.md › Clarifications](spec.md#clarifications) (FR-001 to FR-010; plan addendum). Tests first; each test must fail before its implementation.
+
+### Foundational
+
+- [ ] T027 Rename `Backend/services/core/src/main/resources/db/migration/V8__optional_timetable_source.sql` to `V9__optional_timetable_source.sql` (same content), because `main` already has `V8__disruptions.sql` and Flyway refuses two version 8 migrations; update `CoreApplicationStartupTest` to the new latest version. Never applied in a shared environment.
+
+### D-1 (FR-001)
+
+- [ ] T028 [US3] Confirm by test that a staff version without `source` is saved and read back without one, V7 versions keep their source, and Q-06 is unchanged (`aTimetableVersionMayHaveNoSource`, `sameDayAndPastChangesAreRejected` in `TimetableMaintenanceApiIntegrationTest`).
+
+### D-5 (FR-008 to FR-010), core
+
+- [ ] T029 [US3] Add `Backend/services/core/src/test/java/metro/core/timetable/StopSequencePropagationTest.java`: forward and reverse stretches, reorder, removal, stop of one line only, new stop, repeated stop skipped.
+- [ ] T030 [US3] Extend `TimetableMaintenanceApiIntegrationTest` with a synthetic network: propagation to another line and to the reverse direction, removal in a shared stretch, no change for a stop of one line only, new stop, `STOP_TIMES_NOT_INCREASING` with nothing written, save with typed `stopTimes`, preview (`changes`, `tripsNeedingTimes`), invalid `stopTimes`, Q-06 and `ROLE_STAFF` on the preview. Replace the assertion of `movingAStopMovesItsPublishedTimesWithIt` that FR-010 contradicts.
+- [ ] T031 [US3] Implement `StopSequencePropagation.java`, the plan/check/write in `TimetableMaintenanceService.java` and `JdbcTimetableMaintenanceRepository.java`, `stopTimes` in `StopSequenceUpdateRequest.java`, the preview operation and `changedDirections` in `StaffTimetablesController.java`, and `STOP_TIMES_NOT_INCREASING` in `ErrorCode.java`.
+
+### D-2 (FR-002 to FR-005), web
+
+- [ ] T032 [P] [US3] Extend `Frontend/apps/web/tests/staff-network-timetables.test.tsx`: grid with one column per trip and one row per stop, copy with shift, delete, shift a whole trip, default date tomorrow, errors in the cell, midnight as next day, before/after preview and confirmation.
+- [ ] T033 [US3] Implement the helpers in `Frontend/apps/web/lib/staff-maintenance.ts` and the editor in `app/staff/timetables/TimetableForm.tsx` and `actions.ts`, with existing components and `globals.css` only.
+
+### D-3 to D-5, web
+
+- [ ] T034 [P] [US3] Extend `Frontend/apps/web/tests/network-map.test.ts`: a new stop has a marker with its name between its neighbours along the shape; a new stop on two lines has one marker; a reordered line is drawn in the new order. Extend `staff-network-timetables.test.tsx`: the stop editor previews the directions that will change, asks for confirmation, lists trips needing times with editable cells, and saves with the typed times.
+- [ ] T035 [US3] Implement the preview, confirmation and typed times in `app/staff/network/StopSequenceForm.tsx` and `actions.ts`; clear `timetable-cache.ts` after every staff save; fix `network-geometry.ts` if T034 exposes a defect.
+
+### End-to-end and validation
+
+- [ ] T036 [US3] Add `Frontend/apps/web/e2e/staff-maintenance.spec.ts` (Playwright): change a stop order and see it on the map and on the other line, create a stop and see it on the map, edit a timetable. Runs against `make up` with a seeded staff account.
+- [ ] T037 Record the D-1 to D-5 results in `validation.md` (with T024 and T026), and update `Documentation/Team-Plan.md` and `.ai/sdd/specs/README.md` from the evidence.
+
+---
+
 ## Dependencies and execution order
 
 ### Phase dependencies
@@ -132,6 +167,7 @@ No setup changes are required.
 - T018 and T019 can be developed in parallel after the maintenance contract is implemented.
 - Timetable querying and passenger UI work can proceed in parallel once the v2 response contract is stable.
 - T024 can be prepared alongside final verification; T025 and T026 should follow completed implementation.
+- Phase 7: T029/T030 (core) and T032/T034 (web) can be written in parallel; T031 follows T029/T030, T033 follows T032, T035 follows T031 and T034; T036 follows T031 to T035.
 
 ## Implementation strategy
 
@@ -144,5 +180,6 @@ No setup changes are required.
 ## Open prerequisites — do not infer
 
 - The exact official timetable trip-to-line mapping and initial effective service date require team confirmation before T017.
-- `ScheduleChanged` publication in T023 requires the approved U4 event contract.
+- `ScheduleChanged` publication in T023 requires the approved U4 event contract; no payload is defined here.
+- O-01 (stop-sequence changes rewrite existing versions, an exception to Q-06/TD-06) and O-03 (repeated stops and propagation) wait for team confirmation.
 - Directional stop-sequence seed data in T009 must be verified against approved network data.

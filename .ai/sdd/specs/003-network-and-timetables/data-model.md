@@ -36,11 +36,11 @@ Associates a stop with one line direction.
 - `lineId`, `directionId`, `stopId`
 - `position`: integer ordering value
 
-**Invariants:** direction belongs to line; `(lineId, directionId, position)` is unique; the ordered sequence is returned as stored and is never alphabetically sorted.
+**Invariants:** direction belongs to line; `(lineId, directionId, position)` is unique; the ordered sequence is returned as stored and is never alphabetically sorted. A staff change of a shared stretch is applied to every direction that contains it (D-5, FR-008).
 
 ### TimetableVersion
 
-Represents a source-backed schedule for a direction and service-day category.
+Represents a schedule for a direction and service-day category. The versions seeded from the official publications (V7) carry their source; staff versions may have none (D-1, V9 makes the source columns nullable).
 
 - `timetableVersionId`
 - `lineId`, `directionId`
@@ -66,7 +66,7 @@ Represents the published time at a stop for a trip.
 - `localTime`: published clock time in the Europe/Lisbon network context
 - `dayOffset`: calendar-day offset from the service day, used for trips continuing after midnight
 
-**Invariants:** the stop belongs to the selected line direction; stop-time order follows `StopOnDirection.position`; no time is generated when the source has no value.
+**Invariants:** the stop belongs to the selected line direction; stop-time order follows `StopOnDirection.position`; along a trip, `dayOffset` days plus `localTime` never go backwards (FR-010); no time is generated when the source has no value.
 
 ## Relationships
 
