@@ -99,3 +99,36 @@ covers; it shows no "Not served" mark. FR-017 names the stops of the line.
 occupancy of 008 is asked for after them). On the two nights of clock change, an expected time that crosses the
 change is an hour off, because the web adds minutes to the local time. "Not served" counts as "not cancelled" in
 A-12.
+
+## Phase 5, US3 (T028 to T031, 2026-12-02 and 03, working tree on `1ef830f`, not committed)
+
+| Command | Result |
+|---|---|
+| `./mvnw verify` in core after T028, no broker | BUILD SUCCESS, 399 tests |
+| `./mvnw verify` in core after T030, first run | 416 tests, 1 error: `CreateRepetitionTest` (existing) lost its connection to PostgreSQL (`Connection reset`), environment |
+| `./mvnw verify` in core, second run | BUILD SUCCESS, 416 tests, 0 Checkstyle violations |
+| Publisher without the wait for the confirm (changed on purpose, put back) | 1 of 9 tests fails, as it must |
+| `docker compose config` | valid |
+| `.github/scripts/check-workflows.sh` | passed |
+| gitleaks 8.24.3 on the changed and new files | none |
+
+Throwaway stack with the gateway on port 80, removed afterwards; a queue of the test bound to the key of the event.
+
+| Step | Result |
+|---|---|
+| Broker up, record one | published; persistent, `message_id`, type and envelope as in the contract |
+| Broker stopped, record two through the API | 201 in 40 ms or less; two events wait |
+| `core` restarted with the broker stopped | starts, health and timetable 200; records one more |
+| Broker started again | nothing waits 7 s after the start command; the queue has each of the 4 events once |
+| Broker stopped, record with the form of the staff page through the gateway | "The disruption was recorded."; published once after the broker returned |
+| RabbitMQ, ticketing and notification stopped | recording 201, timetable 200 |
+| Log of `core` | the three generated passwords, private keys and tokens: 0 matches |
+
+Six events sent before the queue existed reached nobody although they count as published: O-08 seen in practice, for
+the owner of 009. A first attempt of the steps was repeated because the queue of the test had not been created.
+
+**Not run**: `make verify`, CI, the virtual machines, web tests again (the web did not change in this phase), the
+branch merged with `main`, a broker that accepts connections and never answers.
+
+**Known limits**: the envelope is the proposal of 008 (O-01, U4 open). While the broker is down and events wait, `core`
+logs a warning every second. Events go one at a time: one that the broker keeps refusing holds the later ones.

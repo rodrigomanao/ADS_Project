@@ -1434,6 +1434,32 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Effect:** Work of feature 004 up to phase 4 committed on `004-disruptions` with the authorship of the student, for push after the secret scan of the commits. Conflicts with PR #98 checked after the push with a trial merge, without changing any branch. No pull request opened.
 
+**Human review and intervention:** The student read the result and asked for phase 5. Review pending.
+
+### PR-2026-12-02-31 — Phase 5 of feature 004 (US3)
+
+- **Date used:** 2026-12-02, finished on 2026-12-03
+- **Text status:** verbatim; the prompts were in Portuguese, except the second
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0
+- **Context:** after the commit, the push and the check of conflicts with PR #98
+
+**Prompts (verbatim):** "Avance para a fazer 5"; "Continue"
+
+**Effect:** T028 to T031, each test before its code: RabbitMQ in `core`, publisher of the outbox, and the connection variables in `infra/dev/compose.yaml` (review by @rodrigomanao pending). Run: core `./mvnw verify` (416 tests, after one run with an environment failure explained in `validation.md`), one deliberate fault to check a test, gitleaks, and a local stack with the broker up, stopped and back, with the form through the gateway. Not run: `make verify`, CI, the virtual machines. Not committed, not pushed.
+
+**Human review and intervention:** The student read the report and asked for the commit and push before phase 6. Team review pending.
+
+### PR-2026-12-03-01 — Commit and push of phase 5 of feature 004
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 in Docker
+- **Context:** answer to the question whether to go on to phase 6
+
+**Prompt (verbatim):** "Commit e push antes"
+
+**Effect:** Phase 5 committed on `004-disruptions` with the authorship of the student, for push after the secret scan of the commits. No pull request opened.
+
 **Human review and intervention:** Pending.
 
 ## Adding a new entry
