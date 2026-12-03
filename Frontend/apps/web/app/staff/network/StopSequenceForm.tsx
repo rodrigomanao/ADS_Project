@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { checkTrip, normaliseTime } from "../../../lib/staff-maintenance";
-import type { LineStop } from "../../../lib/core-api";
+import { clearTrialNetwork, nextTrialStopId, TRIAL_NEW, useTrialNetwork, writeTrialNetwork } from "../../../lib/trial-network";
 import type { MaintainedLine } from "../maintenance-data";
 import {
   previewStopSequence,
@@ -25,8 +25,6 @@ type Props = { lines: MaintainedLine[]; trial?: boolean };
 type Row = { key: string; stopId?: string; name: string; savedName?: string };
 
 const NEW = "__new__";
-/** Identifier prefix of a stop created on the page in trial mode; `core` has never seen it. */
-const TRIAL_NEW = "trial-new-";
 
 const DAY_LABELS: Record<string, string> = { WEEKDAY: "Weekdays", SATURDAY: "Saturdays", SUNDAY_OR_HOLIDAY: "Sundays and holidays" };
 
@@ -49,8 +47,10 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
   const counter = useRef(0);
   const nextId = () => (counter.current += 1);
   const [state, formAction, pending] = useActionState(saveStopSequence, { kind: "idle" } as StopSequenceState);
-  // Trial mode: the sequences changed on this page, by "line|direction", and the last change applied.
-  const [trialStops, setTrialStops] = useState<Record<string, LineStop[]>>({});
+  // Trial mode: the sequences changed on this page, by "line|direction", kept in this browser
+  // (`lib/trial-network.ts`), and the last change applied.
+  const trialNetwork = useTrialNetwork();
+  const trialStops = trial ? trialNetwork : {};
   const [trialApplied, setTrialApplied] = useState<{ key: string; others: { lineId: string; directionId: string }[] } | null>(null);
   const lines = savedLines.map((item) => ({
     ...item,
@@ -93,11 +93,11 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
 
   // Leaving the page with changes that were not saved asks first.
   useEffect(() => {
-    if (!dirty && Object.keys(trialStops).length === 0) return;
+    if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, trialStops]);
+  }, [dirty]);
 
   const entries: StopEntry[] = rows.map((row) => {
     if (!row.stopId || row.stopId.startsWith(TRIAL_NEW)) return { name: row.name.trim() };
@@ -126,19 +126,21 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
   const applyOnPage = () => {
     if (current?.kind !== "preview") return;
     const next = { ...trialStops };
+    let taken = 0;
+    const newId = () => nextTrialStopId(trialStops, (taken += 1));
     for (const change of current.changes) {
       // A new stop takes the identifier the page already gave it when another direction lists it too.
       next[`${change.lineId}|${change.directionId}`] = change.after.map((stop) => {
         if (stop.stopId) return { stopId: stop.stopId, name: stop.name };
         const known = rows.find((row) => row.stopId?.startsWith(TRIAL_NEW) && row.name.trim() === stop.name);
-        return { stopId: known?.stopId ?? `${TRIAL_NEW}${nextId()}`, name: stop.name };
+        return { stopId: known?.stopId ?? newId(), name: stop.name };
       });
     }
     // A rename with no change of order still shows on the page.
     if (!current.changes.some((change) => change.lineId === line.lineId && change.directionId === direction.directionId)) {
-      next[selection] = rows.map((row) => ({ stopId: row.stopId ?? `${TRIAL_NEW}${nextId()}`, name: row.name.trim() }));
+      next[selection] = rows.map((row) => ({ stopId: row.stopId ?? newId(), name: row.name.trim() }));
     }
-    setTrialStops(next);
+    writeTrialNetwork(next);
     setTrialApplied({
       key: selection,
       others: current.changes.filter((change) => `${change.lineId}|${change.directionId}` !== selection),
@@ -146,7 +148,7 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
     setReview(null);
   };
   const discardTrial = () => {
-    setTrialStops({});
+    clearTrialNetwork();
     setTrialApplied(null);
     setReview(null);
     setEdited(null);
@@ -187,8 +189,9 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
     >
       {trial && (
         <p className="notice notice--info">
-          <strong>Trial mode:</strong> changes are applied on this page only and are not saved. Passengers, the map and
-          the line pages keep the saved network, and reloading this page brings it back.{" "}
+          <strong>Trial mode:</strong> changes are not saved. They are kept in this browser only: they are still here
+          when you come back, and the home map on this browser shows them. Passengers, other browsers and the line
+          pages keep the saved network.{" "}
           {Object.keys(trialStops).length > 0 && (
             <button type="button" className="btn btn--ghost" onClick={discardTrial}>
               Discard trial changes
@@ -198,7 +201,7 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
       )}
       {trial && trialApplied?.key === selection && !dirty && (
         <p role="status" className="notice notice--success">
-          Change applied only on this page; nothing was saved.
+          Change applied only on this page and kept in this browser; nothing was saved.
           {trialApplied.others.length > 0 && <> Also changed here: {trialApplied.others.map((item) => label(item.lineId, item.directionId)).join("; ")}.</>}
         </p>
       )}

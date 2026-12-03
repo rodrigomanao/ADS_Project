@@ -183,3 +183,21 @@ Ran on 2026-12-03:
 - `npm run e2e`: **4 passed** (2 staff, 2 passenger).
 - The local database counts before and after the run are the same: 36 stops, 142 direction stops, 18 versions, 16162 stop times.
 - Web lint and typecheck pass.
+
+### Trial changes kept in the browser and drawn on the map (2026-12-03, @hramos08)
+
+Feedback: an added stop did not appear on the map, and it was gone when the student came back to the editor. Both came from trial mode, which kept the changes in the page's memory only. The student chose "Keep in the browser".
+
+Change:
+- `lib/trial-network.ts` keeps the trial changes in `localStorage`, by line and direction. Nothing goes to `core`.
+- The stop editor reads and writes them, so they are still there when staff come back. "Discard trial changes" clears them.
+- The home map (`NetworkMapSection`) draws the network with the trial changes on that browser only, with a note saying so. A trial-only stop's card says it is not saved and has no times, and asks `core` for none.
+- Passengers, other browsers and the line pages keep the saved network.
+
+Ran:
+- Web: lint, typecheck, `npm test` (339 tests; new: `tests/trial-network.test.tsx` with 5 tests, and the editor test that changes survive a remount) and `npm run build`: all pass. The new tests were red first.
+- `make up`, then `npm run e2e`: 4 passed. The staff journey now also checks that the trial stop is on the home map with the note, is still in the editor when it is opened again, and is gone from the map after discarding.
+- Database counts before and after the e2e run are the same (36, 142, 18, 16162).
+- Built-in browser: with a trial stop put in `localStorage`, the home map showed the note and the stop's card ("Trial stop: it is not saved and has no times yet"). The test entry was removed afterwards.
+
+Not run: the staff editor by hand (only through Playwright).

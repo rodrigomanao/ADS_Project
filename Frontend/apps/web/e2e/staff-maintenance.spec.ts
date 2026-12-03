@@ -1,5 +1,6 @@
 // Feature 003 T036 (US3; D-2, D-4, D-5) as the stop editor works since 2026-12-03 (@hramos08):
-// - trial mode: stop changes are applied on the page only and never saved;
+// - trial mode: stop changes are never saved; they are kept in this browser, where the editor and the home map
+//   show them;
 // - stops can only be added and removed, not moved or renamed.
 // The journey writes nothing: it checks that the network in `core` is the same afterwards, and the timetable part
 // stops at the preview (timetables are still saved, so it goes back to editing instead of confirming).
@@ -38,6 +39,14 @@ async function choose(page: Page, line: string, direction: string) {
 /** The editor's list, in order. */
 async function listed(page: Page): Promise<string[]> {
   return page.getByRole("list", { name: "Stops in travel order" }).locator(".maintenance__stop-name").allInnerTexts();
+}
+
+/** The home map's markers for a stop, once the drawing has settled in its frame. */
+async function mapMarkers(page: Page, name: string) {
+  await page.goto("/");
+  await page.locator(".network-map__frame").scrollIntoViewIfNeeded();
+  await expect(page.locator(".network-map__frame.is-ready")).toBeVisible();
+  return page.getByRole("list", { name: "Stops" }).getByRole("button", { name, exact: true });
 }
 
 async function savedNetwork(): Promise<Record<string, string[]>> {
@@ -79,6 +88,13 @@ test("staff try adding and removing stops on the page only; the saved network do
   await expect(page.getByRole("status").filter({ hasText: "only on this page" })).toBeVisible();
   expect((await listed(page)).slice(0, 3)).toEqual(["Coimbra-B", NEW_STOP, "Casa do Sal"]);
 
+  // The home map on this browser draws the trial stop and says it is a trial; coming back, the editor still has it.
+  await expect(await mapMarkers(page, NEW_STOP)).toHaveCount(1);
+  await expect(page.getByText("This map shows your trial changes")).toBeVisible();
+  await page.goto("/staff/network");
+  await choose(page, LINE_3, "Coimbra-B → República");
+  expect((await listed(page)).slice(0, 3)).toEqual(["Coimbra-B", NEW_STOP, "Casa do Sal"]);
+
   // 2. Remove Açude, which line 2 runs between the same stops (D-5): the review lists line 2, and applying it
   // changes line 2 on this page too.
   await page.getByRole("button", { name: "Remove Açude" }).click();
@@ -96,8 +112,10 @@ test("staff try adding and removing stops on the page only; the saved network do
   await page.getByRole("button", { name: "Discard trial changes" }).click();
   expect((await listed(page)).slice(0, 4)).toEqual(["Coimbra-B", "Casa do Sal", "Açude", "Arnado"]);
 
-  // Nothing reached core, the map or the line pages.
+  // Nothing reached core or the line pages, and after discarding the map is the saved one again.
   expect(await savedNetwork()).toEqual(before);
+  await expect(await mapMarkers(page, NEW_STOP)).toHaveCount(0);
+  await expect(page.getByText("This map shows your trial changes")).toHaveCount(0);
   await page.goto("/lines/line-2/stops?directionId=outbound");
   await expect(page.locator("main")).toContainText("Açude");
   await expect(page.locator("main")).not.toContainText(NEW_STOP);

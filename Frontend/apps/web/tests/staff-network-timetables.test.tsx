@@ -65,6 +65,7 @@ function stopNames(): string[] {
 const fetchMock = vi.fn();
 
 beforeEach(() => {
+  window.localStorage.clear();
   fetchMock.mockReset();
   redirect.mockClear();
   cookieToken = staffToken();
@@ -580,5 +581,29 @@ describe("stop editor in trial mode", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
     fireEvent.click(screen.getByRole("button", { name: "Discard trial changes" }));
     expect(names()).toEqual(["Alpha", "Bravo", "Charlie"]);
+    expect(window.localStorage.getItem("metro.staff.trialNetwork")).toBeNull();
+  });
+
+  it("keeps the applied changes in the browser, so they are still there when staff come back", async () => {
+    window.localStorage.clear();
+    fetchMock.mockResolvedValueOnce(
+      json(200, {
+        changes: [{ lineId: "line-1", directionId: "outbound", propagated: false, before: STOPS, after: [STOPS[0], { stopId: null, name: "Echo" }, STOPS[1], STOPS[2]] }],
+        tripsNeedingTimes: [],
+      }),
+    );
+    const first = render(<StopSequenceForm lines={LINES} trial />);
+    fireEvent.change(screen.getByLabelText("Name of the new stop"), { target: { value: "Echo" } });
+    fireEvent.change(screen.getByLabelText("Position (empty: at the end)"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Apply on this page" }));
+    first.unmount();
+
+    render(<StopSequenceForm lines={LINES} trial />);
+    expect(names()).toEqual(["Alpha", "Echo", "Bravo", "Charlie"]);
+    expect(screen.getByRole("button", { name: "Discard trial changes" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Discard trial changes" }));
+    expect(window.localStorage.getItem("metro.staff.trialNetwork")).toBeNull();
   });
 });

@@ -2077,6 +2077,23 @@ Prompt 3: the stop editor no longer offers moving or renaming, only adding and r
 
 **Human review and intervention:** @hramos08 asked for the rewrite. The student still has to check the page by hand.
 
+### PR-2026-12-03-11 — Trial stops on the map and kept when coming back (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-08 to -10; the staff stop editor and the home map
+
+**Prompt:** "But when I add a stop it does not appear on the map, and when I come back the stop I just added is not there either." The agent asked how it should work, and the student chose "Keep in the browser": still nothing in the database.
+
+**Effect:**
+- Trial changes are kept in the browser (`lib/trial-network.ts`, `localStorage`). The editor keeps them across visits, and the home map on that browser draws them with a note.
+- A trial-only stop shows "not saved, no times".
+- Tests were written first: 6 new unit tests, 339 in total. Lint, typecheck and build pass. `npm run e2e`: 4 passed, extended to the map and the return to the editor.
+- The database is unchanged.
+
+**Human review and intervention:** the choice of keeping changes in the browser was made by @hramos08. The student still has to check the editor by hand.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

@@ -6,6 +6,7 @@ import type { NoticesAnswer } from "./api/network/notices/route";
 import { MapClosures } from "./MapClosures";
 import { ServiceNotices, type NoticesLoad } from "./ServiceNotices";
 import { StationDepartures } from "./StationDepartures";
+import { TRIAL_NEW, useTrialNetwork, withTrialNetwork } from "../lib/trial-network";
 import { ArrowRightIcon } from "./ui/icons";
 import { layoutNetwork, VIEW, type DataLine } from "./ui/network-geometry";
 import { setNetworkState, useNetworkState } from "./ui/network-store";
@@ -21,13 +22,19 @@ type Load = { kind: "loading" } | { kind: "ready"; lines: DataLine[] } | { kind:
  * and the card shows the lines that serve it and its next departures at the local time of Portugal, with a
  * link to all the timetables. Nothing here is invented: names, lines and order come from `/api/network`,
  * the times from the official timetables in `core` (`/api/departures`).
+ *
+ * A staff member's trial changes to the network (`lib/trial-network.ts`, never saved) are drawn on this browser
+ * only, with a note saying so; a stop that exists only in the trial has no times.
  */
 export default function NetworkMapSection() {
   const frame = useRef<HTMLDivElement>(null);
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [notices, setNotices] = useState<NoticesLoad>({ kind: "loading" });
   const { ready, selected } = useNetworkState();
-  const layout = useMemo(() => (load.kind === "ready" ? layoutNetwork(load.lines) : null), [load]);
+  const trial = useTrialNetwork();
+  const trying = load.kind === "ready" && Object.keys(trial).length > 0;
+  const lines = useMemo(() => (load.kind === "ready" ? withTrialNetwork(load.lines, trial) : null), [load, trial]);
+  const layout = useMemo(() => (lines ? layoutNetwork(lines) : null), [lines]);
   // A stop that lines place in different spots has one marker per spot; the card lists every line that serves it.
   const markers = layout?.stops.filter((item) => item.stopId === selected) ?? [];
   const stop = markers.length ? { ...markers[0], lines: markers.flatMap((item) => item.lines) } : null;
@@ -77,10 +84,10 @@ export default function NetworkMapSection() {
 
   // Hand the data and the frame to the drawing behind the page; take them back when leaving.
   useEffect(() => {
-    if (!layout || load.kind !== "ready") return;
-    setNetworkState({ layout, lines: load.lines, frame: frame.current, selected: null });
+    if (!layout || !lines) return;
+    setNetworkState({ layout, lines, frame: frame.current, selected: null });
     return () => setNetworkState({ layout: null, lines: null, frame: null, ready: false, selected: null });
-  }, [layout, load]);
+  }, [layout, lines]);
 
   const choose = (stopId: string) => setNetworkState({ selected: stopId === selected ? null : stopId });
 
@@ -89,6 +96,12 @@ export default function NetworkMapSection() {
       <div className="network-map__head">
         <h2 id="network-map-heading">Network map</h2>
         <p>Choose a stop to see the lines that serve it.</p>
+        {trying && (
+          <p className="notice notice--info">
+            This map shows your trial changes to the network. They are not saved and only this browser sees them;
+            discard them in the staff network page.
+          </p>
+        )}
       </div>
 
       <div className="network-map__body">
@@ -121,7 +134,11 @@ export default function NetworkMapSection() {
                   .
                 </p>
               )}
-              <StationDepartures key={stop.stopId} stopId={stop.stopId} colours={colours} />
+              {stop.stopId.startsWith(TRIAL_NEW) ? (
+                <p className="station-card__hint">Trial stop: it is not saved and has no times yet.</p>
+              ) : (
+                <StationDepartures key={stop.stopId} stopId={stop.stopId} colours={colours} />
+              )}
             </div>
           ) : (
             <div key="empty" className="station-card__content station-card__content--today">
