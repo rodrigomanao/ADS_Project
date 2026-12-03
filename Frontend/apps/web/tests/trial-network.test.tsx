@@ -54,7 +54,7 @@ describe("trial network store", () => {
 });
 
 describe("home map with trial changes", () => {
-  it("draws a stop added in trial mode, says the changes are a trial, and asks no times for it", async () => {
+  it("draws a stop added in trial mode with no note on the map, and asks no times for it", async () => {
     writeTrialNetwork({ "line-1|outbound": [{ stopId: "stop-a", name: "Alpha" }, { stopId: "trial-new-1", name: "Echo" }, { stopId: "stop-b", name: "Bravo" }] });
     const fetchMock = vi.fn(async (url: string) =>
       url === "/api/network" ? new Response(JSON.stringify({ lines: LINES }), { status: 200 }) : new Promise<Response>(() => {}),
@@ -64,7 +64,7 @@ describe("home map with trial changes", () => {
 
     const stops = await screen.findByRole("list", { name: "Stops" });
     const echo = within(stops).getByRole("button", { name: "Echo" });
-    expect(screen.getByText(/trial changes/i)).toBeInTheDocument();
+    expect(screen.queryByText(/This map shows your trial changes/)).toBeNull();
 
     await act(async () => echo.click());
     expect(screen.getByText(/Trial stop: it is not saved/)).toBeInTheDocument();

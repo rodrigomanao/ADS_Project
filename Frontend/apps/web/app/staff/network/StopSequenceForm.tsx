@@ -124,7 +124,18 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
           }),
         )
       : [];
-  const [alsoKeys, setAlsoKeys] = useState<string[]>([]);
+  // Offered by line, and only the lines that run between those two stops: this line's other direction, and each
+  // other line with the directions of it that fit (2026-12-03, @hramos08: "only the lines that make sense").
+  const sharingLines = [...new Set(sharing.map((item) => item.key.split("|")[0]))].map((lineOf) => {
+    const owner = lines.find((item) => item.lineId === lineOf);
+    const directions = sharing.filter((item) => item.key.split("|")[0] === lineOf);
+    const labels = directions.map((item) => owner?.directions.find((entry) => entry.directionId === item.key.split("|")[1])?.label ?? item.key);
+    return {
+      lineId: lineOf,
+      text: lineOf === line.lineId ? `This line, the other direction (${labels.join(", ")})` : `${owner?.designation ?? lineOf} (${labels.join(", ")})`,
+    };
+  });
+  const [alsoLines, setAlsoLines] = useState<string[]>([]);
 
   const add = () => {
     const name = choice === NEW ? newName.trim() : (knownStops.get(choice) ?? choice);
@@ -135,7 +146,7 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
         ? { ...(asksToNew && { toNew: Number(toNew.trim()) }), ...(asksToNext && { toNext: Number(toNext.trim()) }) }
         : undefined;
     const base: Row = choice === NEW ? { key: `new-${nextKey()}`, name } : { key: `${choice}-${nextKey()}`, stopId: choice, name, savedName: name };
-    const also = sharing.filter((item) => alsoKeys.includes(item.key));
+    const also = sharing.filter((item) => alsoLines.includes(item.key.split("|")[0]));
     const row: Row = { ...base, ...(travel && { travel }), ...(also.length > 0 && { also }) };
     const next = [...rows];
     next.splice(insertAt, 0, row);
@@ -144,7 +155,7 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
     setPlace(AT_END);
     setToNew("");
     setToNext("");
-    setAlsoKeys([]);
+    setAlsoLines([]);
   };
   const dirty =
     rows.length !== saved.length || rows.some((row, index) => row.stopId !== saved[index].stopId || row.name.trim() !== saved[index].name);
@@ -347,17 +358,13 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
       action={trial ? undefined : formAction}
       onSubmit={trial ? (event) => event.preventDefault() : undefined}
     >
-      {trial && (
-        <p className="notice notice--info">
-          <strong>Trial mode:</strong> changes are not saved. They are kept in this browser only: they are still here
-          when you come back, and the home map on this browser shows them. Passengers, other browsers and the line
-          pages keep the saved network.{" "}
-          {Object.keys(trialStops).length > 0 && (
-            <button type="button" className="btn btn--ghost" onClick={discardTrial}>
-              Discard trial changes
-            </button>
-          )}
-        </p>
+      {/* No trial-mode note (removed 2026-12-03 at @hramos08's request); only the way to discard the trial changes. */}
+      {trial && Object.keys(trialStops).length > 0 && (
+        <div className="maintenance__row">
+          <button type="button" className="btn btn--ghost" onClick={discardTrial}>
+            Discard trial changes
+          </button>
+        </div>
       )}
       {trial && trialApplied?.key === selection && !dirty && (
         <p role="status" className="notice notice--success">
@@ -470,25 +477,28 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
             </div>
           )}
         </div>
-        {sharing.length > 0 && (
+        {sharingLines.length > 0 && (
           <fieldset className="maintenance__also">
-            <legend>Also add it to the other lines between {rows[insertAt - 1].name} and {rows[insertAt].name}</legend>
-            {sharing.map((item) => {
-              const [lineOf, directionOf] = item.key.split("|");
-              return (
-                <label key={item.key} className="maintenance__check">
-                  <input
-                    type="checkbox"
-                    checked={alsoKeys.includes(item.key)}
-                    onChange={(event) =>
-                      setAlsoKeys(event.target.checked ? [...alsoKeys, item.key] : alsoKeys.filter((key) => key !== item.key))
-                    }
-                  />
-                  {label(lineOf, directionOf)}
-                </label>
-              );
-            })}
-            <p className="field__hint">The stop goes between the same two stops there, with the same minutes (swapped in the other direction).</p>
+            <legend>
+              Also add it where other services run between {rows[insertAt - 1].name} and {rows[insertAt].name}?
+            </legend>
+            {sharingLines.map((item) => (
+              <label key={item.lineId} className="maintenance__check">
+                <input
+                  type="checkbox"
+                  checked={alsoLines.includes(item.lineId)}
+                  onChange={(event) =>
+                    setAlsoLines(event.target.checked ? [...alsoLines, item.lineId] : alsoLines.filter((lineOf) => lineOf !== item.lineId))
+                  }
+                />
+                {item.text}
+              </label>
+            ))}
+            <p className="field__hint">
+              Leave them unticked to add the stop to this direction only. A ticked line gets the stop between the same two
+              stops, with the same minutes (swapped in the other direction). Lines that do not run straight between these
+              two stops are not offered.
+            </p>
           </fieldset>
         )}
         {(asksToNew || asksToNext) && (

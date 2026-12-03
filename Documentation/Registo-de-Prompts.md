@@ -2209,6 +2209,30 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 asked for the three changes. The reading of "new trips don't show the new stops" (the copied trip was a short one) is the agent's and is open to the student's check.
 
+### PR-2026-12-03-18 — Trial notes removed; the other lines offered per line, only where they fit; commits as the student (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-17; screenshots of the copy/shift minutes field, the "Trial timetable" note, the "Trial mode" note and the map's trial note
+
+**Prompt:** "Take out what is in the images. You can make commits, but don't put yourself as co-author, so that I am the only author and you are not linked in the contributions. And when I create a new stop you should give the option to join the other lines or not, but only the lines that make sense."
+
+**Effect:**
+- **Notes removed:**
+  - the "Trial timetable" note of the staff timetables page;
+  - the "Trial mode" note of the staff network page (the "Discard trial changes" button stays, on its own);
+  - the trial note of the home map.
+- **Other lines:**
+  - for a new stop, the editor offers one checkbox per line, unticked by default;
+  - only lines with a direction that runs straight between the chosen stop before and stop after are offered, including this line's other direction;
+  - a ticked line gets the stop in each of those directions.
+- **Not done:** the copy/shift minutes field (first screenshot) was kept. FR-003 asks for copying and shifting a trip by N minutes, so it was left for the student to decide.
+- **Commits:** the work of PR-2026-12-03-17 and this one was committed with the student as the only author.
+- **Checks:** 371 tests, lint, typecheck and build pass. `npm run e2e` was not run.
+
+**Human review and intervention:** @hramos08 asked for the removals and the per-line choice. The minutes field is pending the student's decision.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

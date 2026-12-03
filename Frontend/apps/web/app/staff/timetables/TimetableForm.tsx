@@ -200,13 +200,6 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
         does not stop. A trip that passes midnight is marked &quot;next day&quot;.
       </p>
 
-      {trying && (
-        <p className="notice notice--info">
-          <strong>Trial timetable:</strong> this direction has trial stop changes, so the grid shows your trial stops and
-          times. Changes here are applied in this browser only and are not saved; discard the trial changes on the
-          network page to save timetables again.
-        </p>
-      )}
       {!ready && <p role="status">Loading the timetable…</p>}
       {ready && "error" in ready && (
         <p role="alert" className="notice notice--error">

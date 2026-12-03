@@ -34,7 +34,6 @@ export default function NetworkMapSection() {
   const trial = useTrialNetwork();
   const trialTimetables = useTrialTimetables();
   const timesOnTrial = Object.keys(trialTimetables).length > 0;
-  const trying = load.kind === "ready" && Object.keys(trial).length > 0;
   const lines = useMemo(() => (load.kind === "ready" ? withTrialNetwork(load.lines, trial) : null), [load, trial]);
   const layout = useMemo(() => (lines ? layoutNetwork(lines) : null), [lines]);
   // A stop that lines place in different spots has one marker per spot; the card lists every line that serves it.
@@ -98,12 +97,6 @@ export default function NetworkMapSection() {
       <div className="network-map__head">
         <h2 id="network-map-heading">Network map</h2>
         <p>Choose a stop to see the lines that serve it.</p>
-        {trying && (
-          <p className="notice notice--info">
-            This map shows your trial changes to the network. They are not saved and only this browser sees them;
-            discard them in the staff network page.
-          </p>
-        )}
       </div>
 
       <div className="network-map__body">

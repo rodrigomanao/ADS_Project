@@ -626,7 +626,8 @@ describe("stop editor in trial mode", () => {
       }),
     );
     render(<StopSequenceForm lines={TWO_LINES} trial />);
-    expect(screen.getByText(/trial mode/i)).toBeInTheDocument();
+    // No trial-mode note on the page (removed 2026-12-03 at @hramos08's request).
+    expect(screen.queryByText(/Trial mode:/)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Remove Bravo" }));
     fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
@@ -819,7 +820,7 @@ describe("stop editor in trial mode: times of an added stop", () => {
     answerCore([STOPS[0], { stopId: null, name: "Echo" }, STOPS[1], STOPS[2]]);
     render(<StopSequenceForm lines={LINES} trial />);
     add("Echo", "After Alpha");
-    const other = screen.getByRole("checkbox", { name: "Line 1 · Charlie → Alpha" });
+    const other = screen.getByRole("checkbox", { name: "This line, the other direction (Charlie → Alpha)" });
     expect(other).not.toBeChecked();
     fireEvent.click(other);
     fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "3" } });
@@ -897,8 +898,8 @@ describe("staff timetables with trial changes", () => {
     fetchMock.mockImplementation(() => new Promise(() => {}));
     render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
 
-    expect(await screen.findByText(/trial timetable/i)).toBeInTheDocument();
-    expect(screen.getByLabelText("Trip 1, Echo")).toHaveValue("07:03");
+    expect(await screen.findByLabelText("Trip 1, Echo")).toHaveValue("07:03");
+    expect(screen.queryByText(/Trial timetable:/)).toBeNull();
     expect(screen.getByLabelText("Trip 1, Bravo")).toHaveValue("07:07");
 
     // Changes to a trial timetable are applied in the browser, not saved (2026-12-03).

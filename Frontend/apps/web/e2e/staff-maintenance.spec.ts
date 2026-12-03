@@ -63,7 +63,6 @@ test("staff try adding and removing stops on the page only; the saved network do
   const before = await savedNetwork();
   await signIn(page);
   await page.goto("/staff/network");
-  await expect(page.getByText("Trial mode:")).toBeVisible();
   await choose(page, LINE_3, "Coimbra-B → República");
   const saved = await listed(page);
   expect(saved.slice(0, 4)).toEqual(["Coimbra-B", "Casa do Sal", "Açude", "Arnado"]);
@@ -103,7 +102,6 @@ test("staff try adding and removing stops on the page only; the saved network do
   await page.goto("/staff/timetables");
   await page.getByLabel("Line", { exact: true }).selectOption({ label: LINE_3 });
   await page.getByLabel("Direction").selectOption({ label: "Coimbra-B → República" });
-  await expect(page.getByText("Trial timetable:")).toBeVisible();
   await expect(page.getByLabel(`Trip 1, ${NEW_STOP}`, { exact: true })).toHaveValue(later(firstTrip[0].scheduledTime, 2));
   await expect(page.getByLabel("Trip 1, Casa do Sal", { exact: true })).toHaveValue(later(firstTrip[0].scheduledTime, 5));
   // A trial timetable is applied in the browser, never saved.
@@ -117,7 +115,6 @@ test("staff try adding and removing stops on the page only; the saved network do
 
   // The home map on this browser draws the trial stop and says it is a trial; coming back, the editor still has it.
   await expect(await mapMarkers(page, NEW_STOP)).toHaveCount(1);
-  await expect(page.getByText("This map shows your trial changes")).toBeVisible();
   // The timetables page on this browser lists the trial stop (with no note) and plans with the trial times.
   await page.goto("/timetables");
   await expect(page.getByRole("note", { name: "Trial changes" })).toHaveCount(0);
@@ -154,7 +151,6 @@ test("staff try adding and removing stops on the page only; the saved network do
   // Nothing reached core or the line pages, and after discarding the map is the saved one again.
   expect(await savedNetwork()).toEqual(before);
   await expect(await mapMarkers(page, NEW_STOP)).toHaveCount(0);
-  await expect(page.getByText("This map shows your trial changes")).toHaveCount(0);
   await page.goto("/lines/line-2/stops?directionId=outbound");
   await expect(page.locator("main")).toContainText("Açude");
   await expect(page.locator("main")).not.toContainText(NEW_STOP);
