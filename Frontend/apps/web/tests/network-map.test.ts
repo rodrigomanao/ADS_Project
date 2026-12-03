@@ -71,6 +71,72 @@ describe("layoutNetwork after staff changes (feature 003, US3)", () => {
     }
   });
 
+  // D-4 (spec FR-007, 2026-12-03): a new stop has a marker with its name, on its line's shape, between its
+  // neighbours, apart from them; a stop that several lines use has one shared marker.
+  const insertAfter = (names: string[], after: string, added: string) => {
+    const at = names.indexOf(after) + 1;
+    return [...names.slice(0, at), added, ...names.slice(at)];
+  };
+  const onShape = (shapeId: string, point: [number, number]) => {
+    const points = SHAPES.find((shape) => shape.id === shapeId)!.points;
+    const s = along(shapeId, point);
+    let travelled = 0;
+    for (let i = 1; i < points.length; i += 1) {
+      const length = distance(points[i - 1], points[i]);
+      if (s <= travelled + length) {
+        const t = (s - travelled) / length;
+        const p: [number, number] = [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * t, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * t];
+        return distance(p, point);
+      }
+      travelled += length;
+    }
+    return Infinity;
+  };
+
+  it("draws a new stop of one line on that line's shape, between its neighbours and apart from them", () => {
+    const withNew = line("line-1", "República – Serpins", insertAfter([...NORTH, ...TRUNK], "Parque", "Paço do Conde"));
+    const layout = layoutNetwork([withNew, DEMO[1], DEMO[2]]);
+    const red = layout.lines.find((placed) => placed.lineId === "line-1")!;
+    const marker = layout.stops.find((item) => item.name === "Paço do Conde")!;
+    const at = (name: string) => red.stops.find((stop) => stop.name === name)!;
+
+    expect(marker).toBeDefined();
+    expect(marker.lines.map((entry) => entry.lineId)).toEqual(["line-1"]);
+    expect(onShape(red.shapeId, marker.point)).toBeLessThan(1);
+    expect(at("Paço do Conde").s).toBeGreaterThan(at("Parque").s);
+    expect(at("Paço do Conde").s).toBeLessThan(at("Colégios").s);
+    expect(distance(marker.point, at("Parque").point)).toBeGreaterThan(12);
+    expect(distance(marker.point, at("Colégios").point)).toBeGreaterThan(12);
+  });
+
+  it("gives a new stop that two lines use one shared marker", () => {
+    const red = line("line-1", "República – Serpins", insertAfter([...NORTH, ...TRUNK], "Parque", "Paço do Conde"));
+    const blue = line("line-2", "Coimbra-B – Serpins", insertAfter([...WEST, "Aeminium", ...TRUNK], "Parque", "Paço do Conde"));
+    const layout = layoutNetwork([red, blue, DEMO[2]]);
+    const markers = layout.stops.filter((item) => item.name === "Paço do Conde");
+
+    expect(markers).toHaveLength(1);
+    expect(markers[0].lines.map((entry) => entry.lineId).sort()).toEqual(["line-1", "line-2"]);
+  });
+
+  it("draws a reordered stretch in its new order on every line that runs it, with shared markers", () => {
+    const swap = (names: string[]) => names.map((name) => (name === "Parque" ? "Colégios" : name === "Colégios" ? "Parque" : name));
+    const layout = layoutNetwork([
+      line("line-1", "República – Serpins", swap([...NORTH, ...TRUNK])),
+      line("line-2", "Coimbra-B – Serpins", swap([...WEST, "Aeminium", ...TRUNK])),
+      DEMO[2],
+    ]);
+    for (const lineId of ["line-1", "line-2"]) {
+      const placed = layout.lines.find((entry) => entry.lineId === lineId)!;
+      const names = placed.stops.map((stop) => stop.name);
+      expect(names.indexOf("Colégios")).toBeLessThan(names.indexOf("Parque"));
+      const positions = placed.stops.map((stop) => along(placed.shapeId, stop.point));
+      expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    }
+    expect(layout.stops.filter((item) => item.name === "Parque")).toHaveLength(1);
+    expect(layout.stops.filter((item) => item.name === "Colégios")).toHaveLength(1);
+  });
+
   it("places a new stop that only one line serves", () => {
     const withNew = line("line-3", "Coimbra-B – República", [...WEST.slice(0, 3), "Paço Novo", "Arnado", ...[...NORTH].reverse()]);
     const layout = layoutNetwork([DEMO[0], DEMO[1], withNew]);
@@ -207,6 +273,27 @@ describe("GET /api/network", () => {
     const { GET } = await import("../app/api/network/route");
 
     expect((await GET()).status).toBe(503);
+  });
+
+  it("reads the stops from core on every request and forbids caching, so a saved order shows at once (D-3)", async () => {
+    vi.mocked(getLines).mockResolvedValue({
+      kind: "success",
+      data: [{ lineId: "line-1", designation: "Line 1", directions: [{ directionId: "outbound", originLabel: "A", destinationLabel: "C" }] }],
+    });
+    const A = { stopId: "stop-a", name: "A" };
+    const B = { stopId: "stop-b", name: "B" };
+    const C = { stopId: "stop-c", name: "C" };
+    vi.mocked(getLineStops)
+      .mockResolvedValueOnce({ kind: "success", data: { lineId: "line-1", directionId: "outbound", stops: [A, B, C] } })
+      .mockResolvedValueOnce({ kind: "success", data: { lineId: "line-1", directionId: "outbound", stops: [A, C, B] } });
+    const { GET } = await import("../app/api/network/route");
+
+    const before = await GET();
+    const after = await GET();
+
+    expect(before.headers.get("Cache-Control")).toBe("no-store");
+    expect((await before.json()).lines[0].stops.map((stop: { stopId: string }) => stop.stopId)).toEqual(["stop-a", "stop-b", "stop-c"]);
+    expect((await after.json()).lines[0].stops.map((stop: { stopId: string }) => stop.stopId)).toEqual(["stop-a", "stop-c", "stop-b"]);
   });
 
   it("answers 503 when core is unavailable, so the map shows its unavailable state", async () => {

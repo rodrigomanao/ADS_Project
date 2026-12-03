@@ -1,8 +1,18 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
+import { checkTrip, normaliseTime } from "../../../lib/staff-maintenance";
 import type { MaintainedLine } from "../maintenance-data";
-import { saveStopSequence, type StopEntry, type StopSequenceState } from "./actions";
+import {
+  previewStopSequence,
+  saveStopSequence,
+  type StopEntry,
+  type StopSequencePreview,
+  type StopSequenceState,
+  type TripNeedingTimes,
+  type TypedStopTime,
+} from "./actions";
 
 type Props = { lines: MaintainedLine[] };
 
@@ -11,11 +21,23 @@ type Row = { key: string; stopId?: string; name: string; savedName?: string };
 
 const NEW = "__new__";
 
+const DAY_LABELS: Record<string, string> = { WEEKDAY: "Weekdays", SATURDAY: "Saturdays", SUNDAY_OR_HOLIDAY: "Sundays and holidays" };
+
+/** The times of a trip as staff edit them, checked like the timetable grid (FR-010). */
+function checkedTrip(trip: TripNeedingTimes, typed: string[] | undefined) {
+  const times = trip.stops.map((stop, index) => typed?.[index] ?? stop.scheduledTime);
+  const cells = checkTrip(times, trip.stops.map((stop) => stop.name), (trip.stops[0]?.dayOffset ?? 0) > 0);
+  return { times, cells, valid: cells.every((cell) => !cell.error) };
+}
+
 /**
  * Staff editor for a direction's ordered stops (feature 003, US3): pick a line and direction, then add stops
- * (existing or new), rename, move or remove them. Saving replaces the sequence in `core`.
+ * (existing or new), rename, move or remove them. "Review changes" asks `core` what the change does (D-5): the
+ * lines and directions it changes and the trips that need new times, which staff type here. Saving after the
+ * confirmation replaces the sequences in `core`; the map and line pages show them at once (D-3, D-4).
  */
 export function StopSequenceForm({ lines }: Props) {
+  const router = useRouter();
   const [state, formAction, pending] = useActionState(saveStopSequence, { kind: "idle" } as StopSequenceState);
   const [lineId, setLineId] = useState(lines[0].lineId);
   const line = lines.find((item) => item.lineId === lineId) ?? lines[0];
@@ -73,6 +95,48 @@ export function StopSequenceForm({ lines }: Props) {
     return name && name !== row.savedName ? { stopId: row.stopId, name } : { stopId: row.stopId };
   });
 
+  // The review belongs to the exact list it was asked for; any edit of the list closes it.
+  const reviewKey = `${selection}|${JSON.stringify(entries)}`;
+  const [review, setReview] = useState<{ key: string; answer: StopSequencePreview } | null>(null);
+  const [typed, setTyped] = useState<Record<string, string[]>>({});
+  const [reviewing, setReviewing] = useState(false);
+  const current = review?.key === reviewKey ? review.answer : null;
+  const ask = async () => {
+    setReviewing(true);
+    setTyped({});
+    try {
+      setReview({ key: reviewKey, answer: await previewStopSequence(line.lineId, direction.directionId, entries, []) });
+    } catch {
+      setReview({ key: reviewKey, answer: { kind: "refused", message: "The network service is temporarily unavailable. Try again in a moment." } });
+    } finally {
+      setReviewing(false);
+    }
+  };
+
+  // Other directions may have changed with this one: reload the page data after a save (D-5).
+  useEffect(() => {
+    if (state.kind === "saved") router.refresh();
+  }, [state, router]);
+
+  const label = (lineId: string, directionId: string) => {
+    const owner = lines.find((item) => item.lineId === lineId);
+    const target = owner?.directions.find((item) => item.directionId === directionId);
+    return `${owner?.designation ?? lineId} · ${target?.label ?? directionId}`;
+  };
+  const trips = current?.kind === "preview" ? current.tripsNeedingTimes : [];
+  const checkedTrips = trips.map((trip) => ({ trip, ...checkedTrip(trip, typed[trip.tripId]) }));
+  const timesReady = checkedTrips.every((entry) => entry.valid);
+  const stopTimes: TypedStopTime[] = checkedTrips.flatMap(({ trip, times, cells }) =>
+    trip.stops.flatMap((stop, index) => {
+      const time = normaliseTime(times[index]);
+      const dayOffset = cells[index].dayOffset ?? stop.dayOffset;
+      return time && (time !== stop.scheduledTime || dayOffset !== stop.dayOffset)
+        ? [{ tripId: trip.tripId, stopId: stop.stopId, scheduledTime: time, dayOffset }]
+        : [];
+    }),
+  );
+  const savedOthers = savedHere ? state.changedDirections : [];
+
   return (
     <form className="glass glass--card form maintenance" action={formAction}>
       {state.kind === "refused" && (
@@ -82,7 +146,8 @@ export function StopSequenceForm({ lines }: Props) {
       )}
       {savedHere && !dirty && (
         <p role="status" className="notice notice--success">
-          Stop sequence saved. Passengers see it now.
+          Stop sequence saved. Passengers and the network map see it now.
+          {savedOthers.length > 0 && <> Also changed: {savedOthers.map((item) => label(item.lineId, item.directionId)).join("; ")}.</>}
         </p>
       )}
       <div className="maintenance__row">
@@ -168,19 +233,108 @@ export function StopSequenceForm({ lines }: Props) {
 
       <p className="field__hint">
         Times follow their stop when it moves. Removing a stop deletes its times from every trip. Renaming a stop
-        renames it on every line that uses it. A new stop has no times until you add them in Timetables.
+        renames it on every line that uses it. Moving or removing stops that other lines also run one after the other
+        changes those lines too; the review lists them. A new stop has no times until you add them in Timetables.
       </p>
       {dirty && (
         <p role="status" className="notice notice--info">
-          You have changes that are not saved yet. Press &quot;Save stop sequence&quot; to apply them; passengers and the
-          map see them only after saving.
+          You have changes that are not saved yet. Press &quot;Review changes&quot; to see what they change, then confirm;
+          passengers and the map see them only after saving.
         </p>
       )}
+      {current?.kind === "refused" && (
+        <p role="alert" className="notice notice--error">
+          {current.message}
+        </p>
+      )}
+      {current?.kind === "preview" && (
+        <section className="notice notice--info maintenance__preview" aria-label="Changes before saving">
+          <p>
+            <strong>Before saving:</strong>{" "}
+            {current.changes.length === 0 ? "the order of the stops does not change." : "these lines and directions will change."}
+          </p>
+          {current.changes.map((change) => (
+            <div key={`${change.lineId}|${change.directionId}`}>
+              <p>
+                <strong>{label(change.lineId, change.directionId)}</strong>
+                {change.propagated && <span className="badge">Also changes: it shares these stops</span>}
+              </p>
+              <p className="field__hint">Before: {change.before.map((stop) => stop.name).join(" · ")}</p>
+              <p className="field__hint">After: {change.after.map((stop) => stop.name).join(" · ")}</p>
+            </div>
+          ))}
+          {trips.length > 0 && (
+            <p>
+              {trips.length === 1 ? "1 trip needs new times" : `${trips.length} trips need new times`}: with the new order their times
+              would go backwards. Type a time for each stop marked in red; no time is generated for you.
+            </p>
+          )}
+          {checkedTrips.map(({ trip, times, cells }) => {
+            const leaving = trip.stops[0]?.scheduledTime ?? "";
+            return (
+              <fieldset key={trip.tripId} className="maintenance__trip">
+                <legend>
+                  {label(trip.lineId, trip.directionId)} · {DAY_LABELS[trip.serviceDayType] ?? trip.serviceDayType} from {trip.effectiveFrom} · trip
+                  leaving {leaving}
+                </legend>
+                <div className="maintenance__grid">
+                  <table aria-label={`Trip leaving ${leaving}`}>
+                    <tbody>
+                      {trip.stops.map((stop, index) => {
+                        const cell = cells[index];
+                        const note = cell.error ?? (cell.dayOffset ? "Next day" : null);
+                        const noteId = `${trip.tripId}-${index}`;
+                        return (
+                          <tr key={`${stop.stopId}-${index}`}>
+                            <th scope="row">{stop.name}</th>
+                            <td className={cell.error ? "maintenance__cell maintenance__cell--error" : "maintenance__cell"}>
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                placeholder="HH:MM"
+                                maxLength={5}
+                                aria-label={`Trip leaving ${leaving}, ${stop.name}`}
+                                aria-invalid={cell.error ? true : undefined}
+                                aria-describedby={note ? noteId : undefined}
+                                value={times[index]}
+                                onChange={(event) =>
+                                  setTyped({ ...typed, [trip.tripId]: times.map((time, at) => (at === index ? event.target.value : time)) })
+                                }
+                              />
+                              {note && (
+                                <small id={noteId} className={cell.error ? "maintenance__cell-error" : "maintenance__cell-note"}>
+                                  {note}
+                                </small>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </fieldset>
+            );
+          })}
+          <div className="maintenance__row">
+            <button type="button" className="btn btn--ghost" onClick={() => setReview(null)}>
+              Back to editing
+            </button>
+            <button type="submit" className="btn btn--primary" disabled={pending || !timesReady} aria-busy={pending}>
+              {pending && <span className="btn__spinner" aria-hidden="true" />}
+              Confirm and save
+            </button>
+          </div>
+        </section>
+      )}
       <input type="hidden" name="stops" value={JSON.stringify(entries)} />
-      <button type="submit" className="btn btn--primary" disabled={pending || rows.length === 0 || !dirty} aria-busy={pending}>
-        {pending && <span className="btn__spinner" aria-hidden="true" />}
-        Save stop sequence
-      </button>
+      <input type="hidden" name="stopTimes" value={JSON.stringify(stopTimes)} />
+      {current?.kind !== "preview" && (
+        <button type="button" className="btn btn--primary" onClick={ask} disabled={reviewing || rows.length === 0 || !dirty} aria-busy={reviewing}>
+          {reviewing && <span className="btn__spinner" aria-hidden="true" />}
+          Review changes
+        </button>
+      )}
     </form>
   );
 }

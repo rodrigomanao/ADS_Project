@@ -3,6 +3,7 @@
 import { getLineStops, getLineTimetable, isServiceDayType } from "../../../lib/core-api";
 import { callCoreAsUser, isNextRedirect } from "../../../lib/session";
 import { gridFromTimetable, refusalMessage, tripsFromGrid, type GridTrip } from "../../../lib/staff-maintenance";
+import { clearTimetableCache } from "../../../lib/timetable-cache";
 
 export type TimetableSaveState =
   | { kind: "idle" }
@@ -52,6 +53,7 @@ export async function saveTimetable(_previous: TimetableSaveState, formData: For
       { method: "PUT", body: { effectiveFrom: field("effectiveFrom"), trips: parsed.trips } },
     );
     if (response.status === 201 && response.body && "timetableVersionId" in response.body) {
+      clearTimetableCache();
       return {
         kind: "saved",
         timetableVersionId: response.body.timetableVersionId,
@@ -78,5 +80,7 @@ export async function loadCurrentTrips(
     getLineTimetable(lineId, directionId, serviceDayType),
   ]);
   if (stops.kind !== "success" || timetable.kind !== "success") return { kind: "error", message: UNAVAILABLE };
-  return { kind: "ok", trips: gridFromTimetable(timetable.data, stops.data.stops) };
+  // Each trip keeps its identifier, so the preview can tell changed trips from new ones (FR-005).
+  const trips = gridFromTimetable(timetable.data, stops.data.stops).map((row, index) => ({ tripId: timetable.data.trips[index].tripId, ...row }));
+  return { kind: "ok", trips };
 }

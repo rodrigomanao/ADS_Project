@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const redirect = vi.fn((url: string) => {
   throw Object.assign(new Error(`NEXT_REDIRECT ${url}`), { digest: `NEXT_REDIRECT;replace;${url};307;` });
 });
-vi.mock("next/navigation", () => ({ redirect: (url: string) => redirect(url) }));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ redirect: (url: string) => redirect(url), useRouter: () => ({ refresh }) }));
 
 let cookieToken: string | undefined;
 vi.mock("next/headers", () => ({
@@ -15,12 +16,12 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
-import { saveStopSequence } from "../app/staff/network/actions";
+import { previewStopSequence, saveStopSequence } from "../app/staff/network/actions";
 import { StopSequenceForm } from "../app/staff/network/StopSequenceForm";
 import type { MaintainedLine } from "../app/staff/maintenance-data";
 import { saveTimetable } from "../app/staff/timetables/actions";
 import { TimetableForm } from "../app/staff/timetables/TimetableForm";
-import { gridFromTimetable, nextDay, shiftTrip, tripsFromGrid } from "../lib/staff-maintenance";
+import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextDay, shiftTrip, tripsFromGrid } from "../lib/staff-maintenance";
 
 function staffToken(): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -118,8 +119,40 @@ describe("timetable grid", () => {
     expect(tripsFromGrid(grid, STOPS)).toMatchObject({ kind: "ok", trips: [{}, { stops: [{ dayOffset: 1 }] }] });
   });
 
-  it("copies a trip later, wrapping past midnight", () => {
-    expect(shiftTrip({ times: ["23:40", "", "23:55"] }, 30)).toEqual({ times: ["00:10", "", "00:25"] });
+  it("shifts a trip, wrapping past midnight into the next day (D-2: dayOffset, not a refusal)", () => {
+    expect(shiftTrip({ times: ["23:40", "", "23:55"] }, 30)).toEqual({ times: ["00:10", "", "00:25"], startsNextDay: true });
+    expect(shiftTrip({ times: ["23:40", "", "00:05"] }, 10)).toEqual({ times: ["23:50", "", "00:15"] });
+    expect(shiftTrip({ times: ["00:10", "00:20", ""], startsNextDay: true }, -20)).toEqual({ times: ["23:50", "00:00", ""] });
+  });
+
+  it("copies a trip with a shift as a new trip, without the identity of the original", () => {
+    expect(copyTrip({ tripId: "t-1", times: ["07:00", "", "07:20"] }, 15)).toEqual({ times: ["07:15", "", "07:35"] });
+  });
+
+  it("checks every cell: not a time, earlier than the stop before, and next-day cells after midnight", () => {
+    const checked = checkGrid([{ times: ["07:00", "7h", "07:20"] }, { times: ["07:30", "07:10", ""] }, { times: ["23:50", "", "00:10"] }], STOPS);
+    expect(checked.valid).toBe(false);
+    expect(checked.trips[0][1]).toEqual({ error: "Not a time (HH:MM)" });
+    expect(checked.trips[1][1]).toEqual({ error: "Earlier than Alpha (07:30)" });
+    expect(checked.trips[2][0]).toEqual({ dayOffset: 0 });
+    expect(checked.trips[2][2]).toEqual({ dayOffset: 1 });
+    expect(checkGrid([{ times: ["7:05", "07:10", ""] }], STOPS)).toMatchObject({ valid: true, trips: [[{ dayOffset: 0 }, { dayOffset: 0 }, {}]] });
+  });
+
+  it("compares the edited trips with the version in effect for the preview", () => {
+    const before = [
+      { tripId: "t-1", times: ["07:00", "07:10", "07:20"] },
+      { tripId: "t-2", times: ["08:00", "08:10", "08:20"] },
+    ];
+    const after = [
+      { tripId: "t-1", times: ["07:00", "07:12", "07:20"] },
+      { times: ["09:00", "09:10", "09:20"] },
+    ];
+    expect(compareTimetables(before, after, STOPS)).toEqual({
+      added: ["Starts 09:00 at Alpha"],
+      removed: ["Starts 08:00 at Alpha"],
+      changed: ["Starts 07:00 at Alpha: Bravo 07:10 → 07:12"],
+    });
   });
 
   it("gives the day after a date, across a month end", () => {
@@ -140,7 +173,7 @@ describe("saveStopSequence", () => {
       }),
     );
 
-    expect(state).toEqual({ kind: "saved", lineId: "line-1", directionId: "outbound", stops: STOPS });
+    expect(state).toEqual({ kind: "saved", lineId: "line-1", directionId: "outbound", stops: STOPS, changedDirections: [] });
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toMatch(/\/api\/v2\/staff\/lines\/line-1\/directions\/outbound\/stops$/);
     expect(init.method).toBe("PUT");
@@ -261,7 +294,7 @@ describe("staff maintenance forms", () => {
     fireEvent.change(screen.getByLabelText("Direction"), { target: { value: "return" } });
     expect(names()).toEqual(["Charlie", "Bravo", "Alpha"]);
     expect(screen.queryByText(/not saved yet/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Save stop sequence" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Review changes" })).toBeDisabled();
   });
 
   it("adds a new stop at a position, moves and removes stops, and sends them in order", () => {
@@ -273,7 +306,7 @@ describe("staff maintenance forms", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
     expect(sent()).toEqual([{ stopId: "stop-a" }, { name: "Delta" }, { stopId: "stop-b" }, { stopId: "stop-c" }]);
     expect(screen.getByText(/not saved yet/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save stop sequence" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Review changes" })).toBeEnabled();
 
     fireEvent.click(screen.getByRole("button", { name: "Move Charlie up" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove Alpha" }));
@@ -284,34 +317,88 @@ describe("staff maintenance forms", () => {
     expect(sent()).toEqual([{ name: "Delta" }, { stopId: "stop-c" }, { stopId: "stop-b" }, { stopId: "stop-a" }]);
   });
 
-  it("opens today's timetable as a grid, adds a trip later and only allows dates after today", async () => {
+  function answerTimetable(trips: { tripId: string; stops: { stopId: string; name: string; scheduledTime: string; dayOffset: number }[] }[]) {
     fetchMock.mockImplementation(async (url: string) =>
       url.includes("/timetables")
-        ? json(200, {
-            lineId: "line-1",
-            directionId: "outbound",
-            serviceDayType: "WEEKDAY",
-            trips: [{ tripId: "t-1", stops: [{ stopId: "stop-a", name: "Alpha", scheduledTime: "07:00", dayOffset: 0 }, { stopId: "stop-c", name: "Charlie", scheduledTime: "07:20", dayOffset: 0 }] }],
-          })
+        ? json(200, { lineId: "line-1", directionId: "outbound", serviceDayType: "WEEKDAY", trips })
         : json(200, { lineId: "line-1", directionId: "outbound", stops: STOPS }),
     );
-    const { container } = render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-03" />);
+  }
+  const ONE_TRIP = [{ tripId: "t-1", stops: [{ stopId: "stop-a", name: "Alpha", scheduledTime: "07:00", dayOffset: 0 }, { stopId: "stop-c", name: "Charlie", scheduledTime: "07:20", dayOffset: 0 }] }];
+
+  it("shows the timetable with one column per trip and one row per stop, from tomorrow by default (D-2)", async () => {
+    answerTimetable(ONE_TRIP);
+    render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
 
     expect(await screen.findByLabelText("Trip 1, Alpha")).toHaveValue("07:00");
     expect(screen.getByLabelText("Trip 1, Bravo")).toHaveValue("");
-    expect(screen.getByRole("columnheader", { name: "Charlie" })).toBeInTheDocument();
+    const grid = screen.getByRole("table", { name: "Timetable grid" });
+    expect(within(grid).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(expect.arrayContaining([expect.stringContaining("Trip 1")]));
+    expect(within(grid).getAllByRole("rowheader").map((cell) => cell.textContent)).toEqual(["Alpha", "Bravo", "Charlie"]);
     const date = screen.getByLabelText("Applies from") as HTMLInputElement;
-    expect(date.min).toBe("2026-12-03");
+    expect(date.value).toBe("2026-12-04");
+    expect(date.min).toBe("2026-12-04");
     expect(screen.queryByText(/source/i)).toBeNull();
+  });
 
-    fireEvent.change(screen.getByLabelText("New trip: minutes after the last one"), { target: { value: "15" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add trip" }));
+  it("copies a trip with a shift, shifts a whole trip and deletes a trip", async () => {
+    answerTimetable(ONE_TRIP);
+    const { container } = render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+    await screen.findByLabelText("Trip 1, Alpha");
+
+    fireEvent.change(screen.getByLabelText("Minutes for copy and shift"), { target: { value: "15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Copy trip 1 with the shift" }));
+    expect(screen.getByLabelText("Trip 2, Alpha")).toHaveValue("07:15");
     expect(screen.getByLabelText("Trip 2, Charlie")).toHaveValue("07:35");
-    fireEvent.change(screen.getByLabelText("Trip 2, Bravo"), { target: { value: "07:25" } });
+
+    fireEvent.change(screen.getByLabelText("Minutes for copy and shift"), { target: { value: "-5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Shift trip 2" }));
+    expect(screen.getByLabelText("Trip 2, Alpha")).toHaveValue("07:10");
+
     fireEvent.click(screen.getByRole("button", { name: "Remove trip 1" }));
     const sent = JSON.parse((container.querySelector('input[name="trips"]') as HTMLInputElement).value);
-    expect(sent).toEqual([{ times: ["07:15", "07:25", "07:35"] }]);
-    expect(screen.getByRole("button", { name: "Save timetable (1 trips)" })).toBeEnabled();
+    expect(sent).toEqual([{ times: ["07:10", "", "07:30"] }]);
+  });
+
+  it("shows each error in its cell and blocks the preview until it is fixed; a trip past midnight is the next day", async () => {
+    answerTimetable(ONE_TRIP);
+    render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+    await screen.findByLabelText("Trip 1, Alpha");
+
+    fireEvent.change(screen.getByLabelText("Trip 1, Bravo"), { target: { value: "7h" } });
+    expect(screen.getByLabelText("Trip 1, Bravo")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Trip 1, Bravo")).toHaveAccessibleDescription("Not a time (HH:MM)");
+    expect(screen.getByRole("button", { name: "Preview changes" })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText("Trip 1, Bravo"), { target: { value: "06:50" } });
+    expect(screen.getByLabelText("Trip 1, Bravo")).toHaveAccessibleDescription("Earlier than Alpha (07:00)");
+
+    fireEvent.change(screen.getByLabelText("Trip 1, Alpha"), { target: { value: "23:50" } });
+    fireEvent.change(screen.getByLabelText("Trip 1, Bravo"), { target: { value: "23:58" } });
+    fireEvent.change(screen.getByLabelText("Trip 1, Charlie"), { target: { value: "00:10" } });
+    expect(screen.getByLabelText("Trip 1, Charlie")).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Trip 1, Charlie")).toHaveAccessibleDescription("Next day");
+    expect(screen.getByRole("button", { name: "Preview changes" })).toBeEnabled();
+  });
+
+  it("shows a before/after preview and only then offers to save", async () => {
+    answerTimetable(ONE_TRIP);
+    render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+    await screen.findByLabelText("Trip 1, Alpha");
+    expect(screen.queryByRole("button", { name: "Confirm and save" })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Trip 1, Bravo"), { target: { value: "07:10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Copy trip 1 with the shift" }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview changes" }));
+
+    const preview = screen.getByRole("region", { name: "Changes before saving" });
+    expect(within(preview).getByText("Starts 07:30 at Alpha")).toBeInTheDocument();
+    expect(within(preview).getByText("Starts 07:00 at Alpha: Bravo (none) → 07:10")).toBeInTheDocument();
+    expect(within(preview).getByText(/applies from 2026-12-04/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm and save" })).toHaveAttribute("type", "submit");
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
+    expect(screen.queryByRole("region", { name: "Changes before saving" })).toBeNull();
   });
 
   it("renames a stop in the editor and sends the new name with its identifier", () => {
@@ -319,5 +406,105 @@ describe("staff maintenance forms", () => {
     fireEvent.change(screen.getByLabelText("Name of stop 2"), { target: { value: "Bravo Centre" } });
     const sent = JSON.parse((container.querySelector('input[name="stops"]') as HTMLInputElement).value);
     expect(sent).toEqual([{ stopId: "stop-a" }, { stopId: "stop-b", name: "Bravo Centre" }, { stopId: "stop-c" }]);
+  });
+});
+
+const TWO_LINES: MaintainedLine[] = [
+  ...LINES,
+  {
+    lineId: "line-2",
+    designation: "Line 2",
+    directions: [{ directionId: "return", label: "Charlie → Delta", stops: [STOPS[2], STOPS[1], { stopId: "stop-d", name: "Delta" }] }],
+  },
+];
+
+const PREVIEW = {
+  changes: [
+    { lineId: "line-1", directionId: "outbound", propagated: false, before: STOPS, after: [STOPS[0], STOPS[2], STOPS[1]] },
+    {
+      lineId: "line-2",
+      directionId: "return",
+      propagated: true,
+      before: [STOPS[2], STOPS[1], { stopId: "stop-d", name: "Delta" }],
+      after: [STOPS[1], STOPS[2], { stopId: "stop-d", name: "Delta" }],
+    },
+  ],
+  tripsNeedingTimes: [
+    {
+      lineId: "line-1",
+      directionId: "outbound",
+      timetableVersionId: "v-1",
+      serviceDayType: "WEEKDAY",
+      effectiveFrom: "2026-11-28",
+      tripId: "t-1",
+      stops: [
+        { stopId: "stop-a", name: "Alpha", scheduledTime: "07:00", dayOffset: 0 },
+        { stopId: "stop-c", name: "Charlie", scheduledTime: "07:20", dayOffset: 0 },
+        { stopId: "stop-b", name: "Bravo", scheduledTime: "07:10", dayOffset: 0 },
+      ],
+    },
+  ],
+};
+
+describe("stop-sequence preview (D-5)", () => {
+  it("asks core what the change would do, as staff, without saving", async () => {
+    fetchMock.mockResolvedValue(json(200, PREVIEW));
+    const answer = await previewStopSequence("line-1", "outbound", [{ stopId: "stop-a" }, { stopId: "stop-c" }, { stopId: "stop-b" }], []);
+    expect(answer).toEqual({ kind: "preview", ...PREVIEW });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/api\/v2\/staff\/lines\/line-1\/directions\/outbound\/stops\/preview$/);
+    expect(init.method).toBe("POST");
+  });
+
+  it("saves the typed times with the sequence and reports the other directions that changed", async () => {
+    fetchMock.mockResolvedValue(
+      json(200, { lineId: "line-1", directionId: "outbound", stops: STOPS, changedDirections: [{ lineId: "line-2", directionId: "return" }] }),
+    );
+    const typed = [{ tripId: "t-1", stopId: "stop-b", scheduledTime: "07:25", dayOffset: 0 }];
+    const state = await saveStopSequence(
+      { kind: "idle" },
+      form({ lineId: "line-1", directionId: "outbound", stops: JSON.stringify([{ stopId: "stop-a" }]), stopTimes: JSON.stringify(typed) }),
+    );
+    expect(state).toEqual({
+      kind: "saved",
+      lineId: "line-1",
+      directionId: "outbound",
+      stops: STOPS,
+      changedDirections: [{ lineId: "line-2", directionId: "return" }],
+    });
+    expect(JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body))).toEqual({ stops: [{ stopId: "stop-a" }], stopTimes: typed });
+  });
+
+  it("lists the directions that will change, asks for confirmation and takes new times for the listed trips", async () => {
+    fetchMock.mockResolvedValue(json(200, PREVIEW));
+    const { container } = render(<StopSequenceForm lines={TWO_LINES} />);
+    fireEvent.click(screen.getByRole("button", { name: "Move Charlie up" }));
+    expect(screen.queryByRole("button", { name: "Confirm and save" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+    const review = await screen.findByRole("region", { name: "Changes before saving" });
+    expect(within(review).getByText("Line 1 · Alpha → Charlie")).toBeInTheDocument();
+    expect(within(review).getByText("Line 2 · Charlie → Delta")).toBeInTheDocument();
+    expect(within(review).getByText(/also changes/i)).toBeInTheDocument();
+    expect(within(review).getByText(/1 trip needs new times/i)).toBeInTheDocument();
+
+    // Charlie now comes before Bravo but is still 07:20: its cell is flagged until a later time is typed for Bravo.
+    const bravo = within(review).getByLabelText("Trip leaving 07:00, Bravo");
+    expect(bravo).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: "Confirm and save" })).toBeDisabled();
+    fireEvent.change(bravo, { target: { value: "07:25" } });
+    expect(bravo).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: "Confirm and save" })).toBeEnabled();
+    expect(JSON.parse((container.querySelector('input[name="stopTimes"]') as HTMLInputElement).value)).toEqual([
+      { tripId: "t-1", stopId: "stop-b", scheduledTime: "07:25", dayOffset: 0 },
+    ]);
+  });
+
+  it("shows core's refusal of the preview", async () => {
+    fetchMock.mockResolvedValue(json(400, { code: "INVALID_STOP_SEQUENCE", message: "The stop sequence names a stop that does not exist." }));
+    render(<StopSequenceForm lines={LINES} />);
+    fireEvent.click(screen.getByRole("button", { name: "Move Charlie up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The stop sequence names a stop that does not exist.");
   });
 });

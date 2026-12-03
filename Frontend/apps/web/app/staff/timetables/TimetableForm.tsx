@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { shiftTrip, type GridTrip } from "../../../lib/staff-maintenance";
+import { checkGrid, compareTimetables, copyTrip, shiftTrip, type GridTrip } from "../../../lib/staff-maintenance";
 import type { MaintainedLine } from "../maintenance-data";
 import { loadCurrentTrips, saveTimetable, type TimetableSaveState } from "./actions";
 
@@ -16,9 +16,10 @@ const DAYS = [
 type Loaded = { selection: string; trips: GridTrip[] } | { selection: string; error: string };
 
 /**
- * Staff timetable editor (feature 003, US3; Q-06). Choose a line, direction and service day: the timetable in
- * effect today opens as a grid, one row per trip and one column per stop. Edit the times, add or remove trips,
- * and save it as a new version from a later service day.
+ * Staff timetable editor (feature 003, US3; D-1, D-2; Q-06). Choose a line, direction and service day: the
+ * timetable in effect opens as a grid with one column per trip and one row per stop. Copy a trip with a shift,
+ * shift or remove a trip, and fix the cells flagged in red. Saving shows a before/after preview first; the new
+ * version applies from a later service day (tomorrow by default) and needs no source document.
  */
 export function TimetableForm({ lines, firstAllowedDate }: Props) {
   const [state, formAction, pending] = useActionState(saveTimetable, { kind: "idle" } as TimetableSaveState);
@@ -27,11 +28,13 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
   const [directionId, setDirectionId] = useState(line.directions[0].directionId);
   const direction = line.directions.find((item) => item.directionId === directionId) ?? line.directions[0];
   const [serviceDayType, setServiceDayType] = useState(DAYS[0].value);
+  const [effectiveFrom, setEffectiveFrom] = useState(firstAllowedDate);
   const selection = `${line.lineId}|${direction.directionId}|${serviceDayType}`;
 
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [edited, setEdited] = useState<{ selection: string; trips: GridTrip[] } | null>(null);
-  const [gap, setGap] = useState("30");
+  const [shift, setShift] = useState("30");
+  const [previewing, setPreviewing] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -47,18 +50,23 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
   }, [line.lineId, direction.directionId, serviceDayType, selection]);
 
   const ready = loaded?.selection === selection ? loaded : null;
-  const trips: GridTrip[] =
-    edited?.selection === selection ? edited.trips : ready && "trips" in ready ? ready.trips : [];
-  const setTrips = (next: GridTrip[]) => setEdited({ selection, trips: next });
+  const original: GridTrip[] = ready && "trips" in ready ? ready.trips : [];
+  const trips: GridTrip[] = edited?.selection === selection ? edited.trips : original;
+  const setTrips = (next: GridTrip[]) => {
+    setEdited({ selection, trips: next });
+    setPreviewing(false);
+  };
   const stops = direction.stops;
+  const checked = checkGrid(trips, stops);
+  const minutes = Number.parseInt(shift, 10) || 0;
 
   const setTime = (row: number, column: number, value: string) =>
     setTrips(trips.map((trip, index) => (index === row ? { ...trip, times: trip.times.map((time, at) => (at === column ? value : time)) } : trip)));
-  const addTrip = () => {
-    const last = trips[trips.length - 1];
-    const shift = Number(gap) || 0;
-    setTrips([...trips, last ? shiftTrip(last, shift) : { times: stops.map(() => "") }]);
-  };
+  const copy = (row: number) => setTrips([...trips.slice(0, row + 1), copyTrip(trips[row], minutes), ...trips.slice(row + 1)]);
+  const move = (row: number) => setTrips(trips.map((trip, index) => (index === row ? shiftTrip(trip, minutes) : trip)));
+  const remove = (row: number) => setTrips(trips.filter((_, index) => index !== row));
+  const comparison = previewing ? compareTimetables(original, trips, stops) : null;
+  const usable = ready !== null && "trips" in ready;
 
   return (
     <form className="glass glass--card form maintenance" action={formAction}>
@@ -106,12 +114,25 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
         </div>
         <div className="field">
           <label htmlFor="effectiveFrom">Applies from</label>
-          <input id="effectiveFrom" name="effectiveFrom" type="date" className="maintenance__select" min={firstAllowedDate} defaultValue={firstAllowedDate} required />
+          <input
+            id="effectiveFrom"
+            name="effectiveFrom"
+            type="date"
+            className="maintenance__select"
+            min={firstAllowedDate}
+            value={effectiveFrom}
+            onChange={(event) => {
+              setEffectiveFrom(event.target.value);
+              setPreviewing(false);
+            }}
+            required
+          />
         </div>
       </div>
       <p className="field__hint">
-        The grid starts with the timetable in effect today. Changes apply from the chosen day; today&apos;s trips keep
-        their times. Leave a cell empty where a trip does not stop. Times after midnight are recognised.
+        Each column is a trip and each row a stop, in travel order. The grid starts with the timetable in effect today;
+        your changes apply from the chosen day, and today&apos;s trips keep their times. Leave a cell empty where a trip
+        does not stop. A trip that passes midnight is marked &quot;next day&quot;.
       </p>
 
       {!ready && <p role="status">Loading the timetable…</p>}
@@ -120,64 +141,123 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
           {ready.error}
         </p>
       )}
-      {ready && "trips" in ready && (
-        <div className="maintenance__grid">
-          <table aria-label="Trips">
-            <thead>
-              <tr>
-                <th scope="col">Trip</th>
-                {stops.map((stop) => (
-                  <th key={stop.stopId} scope="col">
-                    {stop.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {trips.map((trip, row) => (
-                <tr key={row}>
-                  <th scope="row">
-                    <span>{row + 1}</span>
-                    <button type="button" className="btn btn--ghost" onClick={() => setTrips(trips.filter((_, other) => other !== row))} aria-label={`Remove trip ${row + 1}`}>
-                      ✕
-                    </button>
-                  </th>
-                  {stops.map((stop, column) => (
-                    <td key={stop.stopId}>
-                      <input
-                        type="time"
-                        aria-label={`Trip ${row + 1}, ${stop.name}`}
-                        value={trip.times[column] ?? ""}
-                        onChange={(event) => setTime(row, column, event.target.value)}
-                      />
-                    </td>
+      {usable && (
+        <>
+          <div className="maintenance__row maintenance__toolbar">
+            <div className="field">
+              <label htmlFor="shiftMinutes">Minutes for copy and shift</label>
+              <input id="shiftMinutes" type="number" min={-720} max={720} className="maintenance__select" value={shift} onChange={(event) => setShift(event.target.value)} />
+            </div>
+            <button type="button" className="btn btn--outline" onClick={() => setTrips([...trips, { times: stops.map(() => "") }])}>
+              Add empty trip
+            </button>
+          </div>
+          <div className="maintenance__grid">
+            <table aria-label="Timetable grid">
+              <thead>
+                <tr>
+                  <th scope="col">Stop</th>
+                  {trips.map((_, row) => (
+                    <th key={row} scope="col">
+                      <span>Trip {row + 1}</span>
+                      <span className="maintenance__actions">
+                        <button type="button" className="btn btn--ghost" onClick={() => copy(row)} aria-label={`Copy trip ${row + 1} with the shift`} title="Copy with the shift">
+                          ⧉
+                        </button>
+                        <button type="button" className="btn btn--ghost" onClick={() => move(row)} aria-label={`Shift trip ${row + 1}`} title="Shift by the minutes">
+                          ⇥
+                        </button>
+                        <button type="button" className="btn btn--ghost" onClick={() => remove(row)} aria-label={`Remove trip ${row + 1}`} title="Remove">
+                          ✕
+                        </button>
+                      </span>
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {trips.length === 0 && <p className="field__hint">No trips yet. Add the first one below.</p>}
-        </div>
+              </thead>
+              <tbody>
+                {stops.map((stop, column) => (
+                  <tr key={stop.stopId}>
+                    <th scope="row">{stop.name}</th>
+                    {trips.map((trip, row) => {
+                      const cell = checked.trips[row][column];
+                      const note = cell.error ?? (cell.dayOffset ? "Next day" : null);
+                      const noteId = `cell-${row}-${column}`;
+                      return (
+                        <td key={row} className={cell.error ? "maintenance__cell maintenance__cell--error" : "maintenance__cell"}>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="HH:MM"
+                            maxLength={5}
+                            aria-label={`Trip ${row + 1}, ${stop.name}`}
+                            aria-invalid={cell.error ? true : undefined}
+                            aria-describedby={note ? noteId : undefined}
+                            value={trip.times[column] ?? ""}
+                            onChange={(event) => setTime(row, column, event.target.value)}
+                          />
+                          {note && (
+                            <small id={noteId} className={cell.error ? "maintenance__cell-error" : "maintenance__cell-note"}>
+                              {note}
+                            </small>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {trips.length === 0 && <p className="field__hint">No trips. Add one, or save to publish a day without service.</p>}
+          </div>
+        </>
       )}
 
-      <div className="maintenance__row maintenance__toolbar">
-        <div className="field">
-          <label htmlFor="interval">New trip: minutes after the last one</label>
-          <input id="interval" type="number" min={0} max={720} className="maintenance__select" value={gap} onChange={(event) => setGap(event.target.value)} />
-        </div>
-        <button type="button" className="btn btn--outline" onClick={addTrip} disabled={!ready || "error" in ready}>
-          Add trip
-        </button>
-        <button type="button" className="btn btn--ghost" onClick={() => setTrips([])} disabled={trips.length === 0}>
-          Remove all trips
-        </button>
-      </div>
+      {comparison && (
+        <section className="notice notice--info maintenance__preview" aria-label="Changes before saving">
+          <p>
+            <strong>Before saving:</strong> this is a new version with {trips.length} trips that applies from {effectiveFrom}; earlier
+            days keep the timetable in effect.
+          </p>
+          {comparison.added.length + comparison.removed.length + comparison.changed.length === 0 && <p>No changes against the timetable in effect.</p>}
+          {(
+            [
+              ["Added", comparison.added],
+              ["Removed", comparison.removed],
+              ["Changed", comparison.changed],
+            ] as const
+          ).map(([title, items]) =>
+            items.length ? (
+              <div key={title}>
+                <p>
+                  {title} ({items.length})
+                </p>
+                <ul>
+                  {items.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null,
+          )}
+          <div className="maintenance__row">
+            <button type="button" className="btn btn--ghost" onClick={() => setPreviewing(false)}>
+              Back to editing
+            </button>
+            <button type="submit" className="btn btn--primary" disabled={pending} aria-busy={pending}>
+              {pending && <span className="btn__spinner" aria-hidden="true" />}
+              Confirm and save
+            </button>
+          </div>
+        </section>
+      )}
 
       <input type="hidden" name="trips" value={JSON.stringify(trips)} />
-      <button type="submit" className="btn btn--primary" disabled={pending || !ready || "error" in ready} aria-busy={pending}>
-        {pending && <span className="btn__spinner" aria-hidden="true" />}
-        Save timetable ({trips.length} trips)
-      </button>
+      {!comparison && (
+        <button type="button" className="btn btn--primary" onClick={() => setPreviewing(true)} disabled={!usable || !checked.valid || !effectiveFrom}>
+          Preview changes
+        </button>
+      )}
     </form>
   );
 }

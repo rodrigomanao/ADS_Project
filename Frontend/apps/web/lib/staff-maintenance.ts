@@ -1,6 +1,6 @@
 // Feature 003 US3 (T022): helpers for the staff network and timetable maintenance pages.
-// The timetable editor is a grid: one row per trip, one column per stop of the direction, in order. An empty
-// cell means the trip does not stop there. Times after midnight are detected, so staff only type clock times.
+// The timetable editor is a grid: one column per trip, one row per stop of the direction, in order (D-2). An
+// empty cell means the trip does not stop there. Times after midnight are detected, so staff only type clock times.
 
 import type { ApiError, ServiceResponse } from "./session";
 import type { LineStop, TimetableData } from "./core-api";
@@ -8,47 +8,91 @@ import type { LineStop, TimetableData } from "./core-api";
 export type TripStopTime = { stopId: string; scheduledTime: string; dayOffset: number };
 export type TripInput = { stops: TripStopTime[] };
 
-/** One row of the grid; `startsNextDay` keeps trips that begin after midnight of the service day. */
-export type GridTrip = { times: string[]; startsNextDay?: boolean };
+/**
+ * One trip of the grid: its times by stop of the direction (empty: the trip does not stop there). `tripId` is set
+ * for a trip of the version in effect, so the preview can tell changed trips from new ones; `startsNextDay` keeps
+ * trips that begin after midnight of the service day.
+ */
+export type GridTrip = { tripId?: string; times: string[]; startsNextDay?: boolean };
 
 export type ParsedTrips = { kind: "ok"; trips: TripInput[] } | { kind: "error"; message: string };
 
-const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+/** The check of one cell: an error to show in it, or the day it falls on (0 the service day, 1 the next). */
+export type CellCheck = { error?: string; dayOffset?: number };
+
+const TIME = /^([01]?\d|2[0-3]):([0-5]\d)$/;
 const HALF_DAY = 12 * 60;
+const DAY = 24 * 60;
 
 function minutes(time: string): number {
   const [hours, mins] = time.split(":").map(Number);
   return hours * 60 + mins;
 }
 
+function clock(total: number): string {
+  const inDay = ((total % DAY) + DAY) % DAY;
+  return `${String(Math.floor(inDay / 60)).padStart(2, "0")}:${String(inDay % 60).padStart(2, "0")}`;
+}
+
+/** "7:05" → "07:05"; null when the value is not a time. */
+export function normaliseTime(value: string): string | null {
+  const trimmed = value.trim();
+  return TIME.test(trimmed) ? clock(minutes(trimmed)) : null;
+}
+
 /**
- * Turns the grid into trips for `core`. Within a trip a time earlier than the one before is read as the next day
- * only when it goes back by more than 12 hours (for example 23:50 then 00:10); a smaller step back is a mistake.
+ * Checks one trip's cells in stop order (D-2, FR-004). A time earlier than the stop before it is read as the next
+ * day only when it goes back by more than 12 hours (23:50 then 00:10); a smaller step back is an error in that cell.
  */
+export function checkTrip(times: string[], stopNames: string[], startsNextDay = false): CellCheck[] {
+  let dayOffset = startsNextDay ? 1 : 0;
+  let previous: { at: number; name: string; time: string } | null = null;
+  return times.map((raw, column) => {
+    if (!raw.trim()) return {};
+    const time = normaliseTime(raw);
+    if (!time) return { error: "Not a time (HH:MM)" };
+    const at = minutes(time);
+    if (previous && at < previous.at) {
+      if (previous.at - at <= HALF_DAY) return { error: `Earlier than ${previous.name} (${previous.time})` };
+      dayOffset++;
+    }
+    previous = { at, name: stopNames[column], time };
+    return { dayOffset };
+  });
+}
+
+/** Every cell of the grid checked; `valid` when no cell has an error. */
+export function checkGrid(grid: GridTrip[], stops: LineStop[]): { valid: boolean; trips: CellCheck[][] } {
+  const names = stops.map((stop) => stop.name);
+  const trips = grid.map((trip) => checkTrip(trip.times, names, trip.startsNextDay));
+  return { valid: trips.every((cells) => cells.every((cell) => !cell.error)), trips };
+}
+
+/** Turns the grid into trips for `core`; the first error found is returned as a message. */
 export function tripsFromGrid(grid: GridTrip[], stops: LineStop[]): ParsedTrips {
   const trips: TripInput[] = [];
+  const names = stops.map((stop) => stop.name);
   for (let row = 0; row < grid.length; row++) {
     const where = `Trip ${row + 1}`;
     const times = grid[row].times;
     if (times.length !== stops.length) {
       return { kind: "error", message: `${where} does not match the stops of this direction. Reload the page.` };
     }
-    let dayOffset = grid[row].startsNextDay ? 1 : 0;
-    let previous: number | null = null;
+    const cells = checkTrip(times, names, grid[row].startsNextDay);
     const tripStops: TripStopTime[] = [];
     for (let column = 0; column < stops.length; column++) {
+      const cell = cells[column];
       const value = times[column].trim();
-      if (!value) continue;
-      if (!TIME.test(value)) return { kind: "error", message: `${where}: "${value}" at ${stops[column].name} is not a time.` };
-      const current = minutes(value);
-      if (previous !== null && current < previous) {
-        if (previous - current <= HALF_DAY) {
-          return { kind: "error", message: `${where}: ${stops[column].name} (${value}) is earlier than the stop before it.` };
-        }
-        dayOffset++;
+      if (cell.error) {
+        return {
+          kind: "error",
+          message: cell.error.startsWith("Not a time")
+            ? `${where}: "${value}" at ${stops[column].name} is not a time.`
+            : `${where}: ${stops[column].name} (${value}) is earlier than the stop before it.`,
+        };
       }
-      previous = current;
-      tripStops.push({ stopId: stops[column].stopId, scheduledTime: value, dayOffset });
+      if (cell.dayOffset === undefined) continue;
+      tripStops.push({ stopId: stops[column].stopId, scheduledTime: normaliseTime(value)!, dayOffset: cell.dayOffset });
     }
     if (tripStops.length === 0) continue;
     trips.push({ stops: tripStops });
@@ -56,7 +100,7 @@ export function tripsFromGrid(grid: GridTrip[], stops: LineStop[]): ParsedTrips 
   return { kind: "ok", trips };
 }
 
-/** A published timetable as grid rows, so staff start from the version in effect. */
+/** A published timetable as grid trips, so staff start from the version in effect. */
 export function gridFromTimetable(timetable: TimetableData, stops: LineStop[]): GridTrip[] {
   return timetable.trips.map((trip) => {
     const times = stops.map(() => "");
@@ -71,14 +115,55 @@ export function gridFromTimetable(timetable: TimetableData, stops: LineStop[]): 
   });
 }
 
-/** A copy of a trip `shift` minutes later, wrapping past midnight. */
+/** The trip `shift` minutes later (or earlier), crossing midnight with the next-day flag (FR-003, FR-004). */
 export function shiftTrip(trip: GridTrip, shift: number): GridTrip {
+  const cells = checkTrip(trip.times, trip.times.map(() => ""), trip.startsNextDay);
+  let first: number | null = null;
+  const times = trip.times.map((raw, column) => {
+    const time = normaliseTime(raw);
+    if (!time || cells[column].error) return "";
+    const total = (cells[column].dayOffset ?? 0) * DAY + minutes(time) + shift;
+    if (first === null) first = total;
+    return clock(total);
+  });
+  const shifted: GridTrip = trip.tripId ? { tripId: trip.tripId, times } : { times };
+  if (first !== null && first >= DAY) shifted.startsNextDay = true;
+  return shifted;
+}
+
+/** A new trip copied from `trip`, `shift` minutes later (FR-003). */
+export function copyTrip(trip: GridTrip, shift: number): GridTrip {
+  const { times, startsNextDay } = shiftTrip(trip, shift);
+  return startsNextDay ? { times, startsNextDay } : { times };
+}
+
+/** Trips added, removed and changed against the version in effect, for the preview (FR-005). */
+export function compareTimetables(
+  before: GridTrip[],
+  after: GridTrip[],
+  stops: LineStop[],
+): { added: string[]; removed: string[]; changed: string[] } {
+  const describe = (trip: GridTrip) => {
+    const column = trip.times.findIndex((time) => time.trim());
+    return column < 0 ? "Trip without times" : `Starts ${normaliseTime(trip.times[column]) ?? trip.times[column]} at ${stops[column].name}`;
+  };
+  const kept = new Set(after.map((trip) => trip.tripId).filter(Boolean));
+  const original = new Map(before.filter((trip) => trip.tripId).map((trip) => [trip.tripId, trip]));
+  const changed: string[] = [];
+  for (const trip of after) {
+    const previous = trip.tripId ? original.get(trip.tripId) : undefined;
+    if (!previous) continue;
+    const differences = stops.flatMap((stop, column) => {
+      const from = normaliseTime(previous.times[column] ?? "") ?? "";
+      const to = normaliseTime(trip.times[column] ?? "") ?? trip.times[column]?.trim() ?? "";
+      return from === to ? [] : [`${stop.name} ${from || "(none)"} → ${to || "(none)"}`];
+    });
+    if (differences.length) changed.push(`${describe(previous)}: ${differences.join(", ")}`);
+  }
   return {
-    times: trip.times.map((time) => {
-      if (!TIME.test(time)) return "";
-      const total = (((minutes(time) + shift) % (24 * 60)) + 24 * 60) % (24 * 60);
-      return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-    }),
+    added: after.filter((trip) => !trip.tripId || !original.has(trip.tripId)).map(describe),
+    removed: before.filter((trip) => trip.tripId && !kept.has(trip.tripId)).map(describe),
+    changed,
   };
 }
 
