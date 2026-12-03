@@ -142,7 +142,7 @@ afterwards; 55 notifications made by disruptions recorded in `core`:
 **Not run**: `make verify`, gitleaks, `check-workflows.sh`, CI, staff in the browser, a diversion in the browser (tests
 only), other browsers, the page with animations as seen by a person (the pane was hidden), performance (T034).
 
-## Phase 6 (T032 to T036, 2026-12-03, working tree, not committed)
+## Phase 6 (T032 to T036, 2026-12-03, run before the first commit)
 
 **T033**
 
@@ -181,9 +181,9 @@ of the 503 of the contract. Test seen failing (30 s), then a limit of 4 s; 503 i
 Only 5 to 7 passengers; phase 4 compared many more. In scenario 2 the first try of the script with the staff form
 recorded 7 cancellations (the script chose the wrong button); the rest was repeated with the right types.
 
-**T035, partly**: `origin/main` has nothing new (`948efbf`). `check-workflows.sh`: passes. gitleaks 8.24.3 on the files
-changed, not committed: one finding, line 1331 of `Registo-de-Prompts.md`, already in `main`. **Not done**: gitleaks over
-the commits of the branch, which do not exist yet.
+**T035**: `origin/main` has nothing new (`948efbf`). `check-workflows.sh`: passes. gitleaks 8.24.3 on the files
+changed, not committed: one finding, line 1331 of `Registo-de-Prompts.md`, already in `main`. Over the
+5 commits of the branch (`origin/main..0b48943`, local): no leaks found. To be repeated if `main` moves before the pull request.
 
 **T036, not done**: the messages are the student's to send. **T037**: after the merge.
 
