@@ -79,7 +79,12 @@ export async function GET() {
       stops.length > 0 || disruption.type !== "DIVERSION"
         ? stops.map((stop) => stop.stopId)
         : trips.flatMap((trip) => trip.notServedStopIds).filter((stopId) => !closedByOthers.has(stopId));
-    const delays = trips.map((trip) => trip.delayMinutes).filter((minutes): minutes is number => minutes !== null);
+    // core already applies precedence on each trip (a cancelled trip has no delay), but the trip keeps the ids of
+    // every matching disruption: each notice counts only the effect of its own type.
+    const delays =
+      disruption.type === "DELAY"
+        ? trips.filter((trip) => !trip.cancelled && trip.delayMinutes !== null).map((trip) => trip.delayMinutes as number)
+        : [];
     return {
       disruptionId: disruption.disruptionId,
       type: disruption.type,
@@ -88,16 +93,22 @@ export async function GET() {
       notice: disruption.notice,
       lineIds: [...lineIds].sort(),
       stopIds: [...new Set(stopIds)],
-      cancelledTrips: trips.filter((trip) => trip.cancelled).length,
-      delayedTrips: trips.filter((trip) => !trip.cancelled && trip.delayMinutes !== null).length,
+      cancelledTrips: disruption.type === "CANCELLATION" ? trips.filter((trip) => trip.cancelled).length : 0,
+      delayedTrips: delays.length,
       delayMinutes: delays.length > 0 ? Math.max(...delays) : null,
     };
   });
 
+  // A notice with nothing left for passengers to see (for example a delay whose trips a cancellation replaced) is
+  // left out, rather than shown as a vague "trips run late".
+  const visible = notices.filter(
+    (notice) => notice.cancelledTrips > 0 || notice.delayedTrips > 0 || notice.stopIds.length > 0,
+  );
+
   const answer: NoticesAnswer = {
     serviceDate: now.date,
     // What stops service first (a closed stop, a cancellation, a diversion), then delays; earliest first in each.
-    notices: notices.sort(
+    notices: visible.sort(
       (a, b) => (SEVERITY[a.type] ?? 9) - (SEVERITY[b.type] ?? 9) || a.periodStart.localeCompare(b.periodStart),
     ),
     closed: effects.stops.map(({ stopId, lineId, until }) => ({ stopId, lineId, until })),
