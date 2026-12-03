@@ -1,7 +1,7 @@
 "use client";
 
 import gsap from "gsap";
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
 type Props = {
@@ -12,6 +12,11 @@ type Props = {
   /** Today in Portugal, YYYY-MM-DD: marked in the calendar and offered as "Today". */
   today: string;
   onChange: (value: string) => void;
+  /** Quick choices under the calendar, as days from today (default: today and yesterday). */
+  shortcuts?: { label: string; days: number }[];
+  /** Marks the field invalid and points to its message. */
+  invalid?: boolean;
+  describedBy?: string;
 };
 
 const MONTHS = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -43,9 +48,23 @@ function weeksOf(year: number, month: number): string[] {
  * Down by a month, Home and End to the week's ends, Enter chooses, Escape closes. Motion (GSAP): the calendar opens
  * from its button and a month slides in from the side it comes from; none with reduced motion.
  */
-export default function DatePicker({ label, value, today, onChange }: Props) {
+export default function DatePicker({
+  label,
+  value,
+  today,
+  onChange,
+  shortcuts = [
+    { label: "Today", days: 0 },
+    { label: "Yesterday", days: -1 },
+  ],
+  invalid,
+  describedBy,
+}: Props) {
+  const ids = useId();
+  const labelId = `${ids}-label`;
+  const valueId = `${ids}-value`;
   const [open, setOpen] = useState(false);
-  const [focus, setFocus] = useState(value);
+  const [focus, setFocus] = useState(value || today);
   const [slide, setSlide] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -57,7 +76,7 @@ export default function DatePicker({ label, value, today, onChange }: Props) {
   const days = weeksOf(year, month);
 
   function openPanel() {
-    setFocus(value);
+    setFocus(value || today);
     setSlide(0);
     setOpen(true);
   }
@@ -151,7 +170,7 @@ export default function DatePicker({ label, value, today, onChange }: Props) {
         }
       }}
     >
-      <span className="date-picker__label" id="date-picker-label">
+      <span className="date-picker__label" id={labelId}>
         {label}
       </span>
       <button
@@ -160,11 +179,13 @@ export default function DatePicker({ label, value, today, onChange }: Props) {
         className="date-picker__button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-labelledby="date-picker-label date-picker-value"
+        aria-labelledby={`${labelId} ${valueId}`}
+        data-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         onClick={() => (open ? close() : openPanel())}
       >
         <CalendarIcon />
-        <span id="date-picker-value">{BUTTON.format(toDate(value))}</span>
+        <span id={valueId}>{value ? BUTTON.format(toDate(value)) : "Choose a day"}</span>
         {value === today && <span className="date-picker__today-tag">Today</span>}
       </button>
       {open && (
@@ -207,12 +228,16 @@ export default function DatePicker({ label, value, today, onChange }: Props) {
             })}
           </div>
           <div className="date-picker__foot">
-            <button type="button" className="date-picker__shortcut" onClick={() => choose(today)}>
-              Today
-            </button>
-            <button type="button" className="date-picker__shortcut" onClick={() => choose(addDays(today, -1))}>
-              Yesterday
-            </button>
+            {shortcuts.map((shortcut) => (
+              <button
+                key={shortcut.label}
+                type="button"
+                className="date-picker__shortcut"
+                onClick={() => choose(addDays(today, shortcut.days))}
+              >
+                {shortcut.label}
+              </button>
+            ))}
           </div>
         </div>
       )}

@@ -228,12 +228,28 @@ describe("form", () => {
   const show = () => render(<DisruptionForm lines={lines} today="2026-12-03" requestId={REQUEST_ID} />);
   const choose = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
   const change = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-  const fields = () =>
-    ["Line", "Service day", "Trip", "Stop", "Start", "End", "Delay (minutes)", "Notice"].filter((label) => screen.queryByLabelText(label));
+  // The redesigned form (2026-12-03): lines are radio buttons, days come from the site's calendar and times from
+  // 24-hour fields; the start and end days default to today.
+  const present: Record<string, () => HTMLElement | null> = {
+    Line: () => screen.queryByRole("radiogroup", { name: "Line" }),
+    "Service day": () => screen.queryByRole("button", { name: /^Service day/ }),
+    Trip: () => screen.queryByLabelText("Trip"),
+    Stop: () => screen.queryByLabelText("Stop"),
+    Start: () => screen.queryByLabelText("Start time"),
+    End: () => screen.queryByLabelText("End time"),
+    "Delay (minutes)": () => screen.queryByLabelText("Delay (minutes)"),
+    Notice: () => screen.queryByLabelText("Notice"),
+  };
+  const fields = () => Object.keys(present).filter((label) => present[label]());
+  const pickLine = (designation: string) => fireEvent.click(screen.getByRole("radio", { name: designation }));
+  const pickDay = (field: string, day: string) => {
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${field}`) }));
+    fireEvent.click(screen.getByRole("button", { name: day }));
+  };
   const fillLineDelay = () => {
-    change("Line", "line-1");
-    change("Start", "2026-12-03T10:00");
-    change("End", "2026-12-03T12:00");
+    pickLine("República – Serpins");
+    change("Start time", "10:00");
+    change("End time", "12:00");
     change("Delay (minutes)", "10");
     change("Notice", "Works.");
   };
@@ -253,7 +269,7 @@ describe("form", () => {
     expect(screen.queryByRole("group", { name: "Applies to" })).toBeNull();
     choose("Diversion");
     choose("Line");
-    change("Line", "line-1");
+    pickLine("República – Serpins");
     expect(within(screen.getByRole("group", { name: "Affected stops" })).getAllByRole("checkbox")).toHaveLength(2);
     expect(screen.getByLabelText("Notice")).toHaveAttribute("maxlength", "500");
   });
@@ -265,7 +281,7 @@ describe("form", () => {
     show();
     choose("Cancellation");
     choose("Trip");
-    change("Line", "line-1");
+    pickLine("República – Serpins");
 
     expect(await screen.findByRole("option", { name: /07:10 República → Serpins/ })).toBeInTheDocument();
     expect(fetchMock.mock.calls[0][0]).toBe("/api/staff/trips?lineId=line-1&serviceDate=2026-12-03");
@@ -275,12 +291,12 @@ describe("form", () => {
     expect(within(screen.getByRole("group", { name: "Affected stops" })).getAllByRole("checkbox")).toHaveLength(1);
 
     fetchMock.mockResolvedValueOnce(json(503, {}));
-    change("Service day", "2026-12-04");
+    pickDay("Service day", "Friday, 4 December 2026");
     expect(await screen.findByText(/trips are temporarily unavailable/i)).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /07:10/ })).toBeNull();
 
     fetchMock.mockResolvedValueOnce(json(200, { trips: [] }));
-    change("Service day", "2026-12-05");
+    pickDay("Service day", "Saturday, 5 December 2026");
     expect(await screen.findByText(/no trips on this day/i)).toBeInTheDocument();
   });
 
@@ -293,14 +309,15 @@ describe("form", () => {
     choose("Record disruption");
 
     expect(await screen.findByText("End must be after the start.")).toBeInTheDocument();
-    expect(screen.getByLabelText("End")).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByLabelText("End")).toHaveAccessibleDescription("End must be after the start.");
+    expect(screen.getByLabelText("End time")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("End time")).toHaveAccessibleDescription("End must be after the start.");
     expect(screen.getByRole("alert")).toHaveTextContent(/nothing was recorded/i);
     expect(screen.getByRole("alert")).toHaveTextContent("Request is required.");
-    expect(screen.getByLabelText("Line")).toHaveValue("line-1");
+    expect(screen.getByRole("radio", { name: "República – Serpins" })).toBeChecked();
     expect(screen.getByLabelText("Delay (minutes)")).toHaveValue("10");
     expect(screen.getByLabelText("Notice")).toHaveValue("Works.");
-    expect(screen.getByLabelText("Start")).toHaveValue("2026-12-03T10:00");
+    expect(screen.getByLabelText("Start time")).toHaveValue("10:00");
+    expect(screen.getByRole("button", { name: /^Start day/ })).toHaveTextContent("Thu, 3 Dec 2026");
   });
 
   it("keeps the key after a lost answer, so trying again cannot record twice, and empties after the success", async () => {

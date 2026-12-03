@@ -1813,6 +1813,45 @@ Follow-up prompt (normalized), with a screenshot of the link: "Remove this, I do
 
 **Human review and intervention:** The student accepted PR #98 as it was. Team review pending.
 
+### PR-2026-12-03-06 — Frontend of feature 004 (disruptions), on PR #99
+
+- **Date used:** 2026-12-03
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** branch `004-disruptions` of @Gmoreira346; @rodrigomanao was authorised to change its frontend
+
+**Prompt (normalized):** "Fix this and make it beautiful: GSAP animations, and the choice of day and time like on occupancy, with a nice card. On the home page, before a stop is clicked, the card shows the disruptions and, where it applies, something on the map when a station or a stretch is out of service."
+
+**Effect (web only):**
+- New public route `/api/network/notices`: today's disruptions joined with today's timetables (the lines they touch, the stops, cancelled and delayed trips), and the stops closed now.
+- Home: the map card shows today's notices (or "Good service") before a stop is chosen. On the map, closed stops are struck through and stretches between consecutive closed stops are drawn as a dashed red track (GSAP). A chosen stop that is closed says until when.
+- Staff form: type tiles with icons, lines as rows that bloom from their mark, the period as one card with the site's calendar and 24-hour time fields plus quick durations, a delay stepper, affected stops as chips, and a notice counter. The form follows each change of type with GSAP. Recorded disruptions are cards; a new one arrives lit.
+- Shared pieces: `DatePicker` (unique ids, configurable shortcuts), `TimeField`, the `useBloom` hook.
+- The form tests were adapted to the new controls; what they check is unchanged.
+
+Fixes found by looking at the result:
+- The trip effects add up every disruption, so a delay was first shown with the stop closed by another disruption. Each notice now takes its stops from its own stop effects (a diversion of trips uses its trips' stops, without stops other disruptions close), and a stop closed for every line names no line.
+- Disruptions of the day that had already ended were listed; only those not ended are shown, ordered by severity (closed stops, cancellations, diversions, then delays).
+- The delay box stretched across the form; it now takes its content's width.
+
+New tests (`tests/service-notices.test.tsx`):
+- the notices route (lines from trips, own stops, closures first, ended ones left out, 503 without `core`);
+- closed stretches only for two or more consecutive closed stops of the same line;
+- the card's good-service, unavailable and list states;
+- the 24-hour time field.
+
+Ran:
+- web lint, typecheck, tests (298) and build;
+- `make up` with local test disruptions created through `core` (a closed stop, a three-stop diversion on line 1, a delay on line 2; local data only);
+- Playwright screenshots at 1440 and 390: the home card with notices, the struck-through stops and dashed stretch on the map, the closed stop's card, the staff form (diversion with stop chips, calendar open in the period card) and the recorded list.
+
+Follow-up prompt (normalized), with a screenshot: "When I click a stop I cannot scroll when the information is too long to reach the *See timetables* button." Effect: the chosen stop's content fills the map card's fixed height.
+- The departures scroll inside the card, with no scrollbar and a soft fade at the bottom, and *See all timetables* always stays visible below them.
+- The rows keep their content's height (`grid-auto-rows: max-content`). The first attempt squeezed them on top of each other; the screenshot showed it, and this fixed it.
+- The service notices inside a departure are smaller.
+
+Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão with the local test disruptions: the list scrolls to its last departure and the link stays visible.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

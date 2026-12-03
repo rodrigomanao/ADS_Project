@@ -8,12 +8,15 @@ import { cachedLines } from "../../../lib/timetable-cache";
 import PageIntro from "../../ui/PageIntro";
 import { CloseForm } from "./CloseForm";
 import { DisruptionForm, type FormLine } from "./DisruptionForm";
+import { RecordedList } from "./RecordedList";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Disruptions — MetroIsJustABus",
 };
+
+const COLOURS = ["var(--line-red)", "var(--line-blue)", "var(--line-green)"];
 
 const TYPE_TEXT = { DELAY: "Delay", CANCELLATION: "Cancellation", DIVERSION: "Diversion", STOP: "Stop not served" } as const;
 const STATE_TEXT = { UPCOMING: "Upcoming", ACTIVE: "Active", ENDED: "Ended", CLOSED: "Closed" } as const;
@@ -46,7 +49,9 @@ async function formLines(): Promise<FormLine[] | null> {
       return { lineId, designation, stops: [...stops.values()] };
     }),
   );
-  return found.some((line) => line === null) ? null : (found as FormLine[]);
+  if (found.some((line) => line === null)) return null;
+  // The colours of the lines on the map, in the same order (line 1 red, line 2 blue, line 3 green).
+  return (found as FormLine[]).map((line, index) => ({ ...line, colour: COLOURS[index] }));
 }
 
 /**
@@ -72,7 +77,7 @@ export default async function DisruptionsPage() {
         <Link href="/staff">Staff area</Link>
       </p>
       <div className="disruptions">
-        <section className="glass glass--card disruptions__panel" aria-labelledby="record-title">
+        <section className="glass glass--card disruptions__panel enter" style={{ ["--i" as string]: 2 }} aria-labelledby="record-title">
           <h2 id="record-title">Record a disruption</h2>
           {lines === null || lines.length === 0 ? (
             <p role="status">Lines and stops are temporarily unavailable. Try again in a moment.</p>
@@ -81,29 +86,48 @@ export default async function DisruptionsPage() {
           )}
         </section>
 
-        <section className="glass glass--card disruptions__panel" aria-labelledby="list-title">
-          <h2 id="list-title">Recorded</h2>
+        <section className="disruptions__side enter" style={{ ["--i" as string]: 3 }} aria-labelledby="list-title">
+          <div className="disruptions__side-head">
+            <h2 id="list-title">Recorded</h2>
+            {list.kind === "success" && list.disruptions.length > 0 && (
+              <span className="disruptions__count">
+                {list.disruptions.filter((item) => item.state === "ACTIVE").length} active ·{" "}
+                {list.disruptions.filter((item) => item.state === "UPCOMING").length} upcoming
+              </span>
+            )}
+          </div>
           {list.kind === "forbidden" && <p role="alert">Your profile may not consult the recorded disruptions.</p>}
           {list.kind === "unavailable" && (
             <p role="alert">The recorded disruptions are temporarily unavailable. Try again in a moment.</p>
           )}
-          {list.kind === "success" && list.disruptions.length === 0 && <p>No disruptions recorded.</p>}
+          {list.kind === "success" && list.disruptions.length === 0 && (
+            <p className="glass glass--card disruptions__empty">No disruptions recorded.</p>
+          )}
           {list.kind === "success" && list.disruptions.length > 0 && (
-            <ul className="disruptions__list" aria-label="Recorded disruptions">
+            <RecordedList ids={list.disruptions.map((item) => item.disruptionId)}>
               {list.disruptions.map((item) => {
                 const what = `${TYPE_TEXT[item.type]}, ${target(item)}`;
                 return (
-                  <li key={item.disruptionId} className="disruption" data-state={item.state} aria-label={what}>
+                  <li
+                    key={item.disruptionId}
+                    data-id={item.disruptionId}
+                    className="glass glass--card disruption"
+                    data-state={item.state}
+                    data-type={item.type}
+                    aria-label={what}
+                  >
                     <div className="disruption__head">
-                      <h3>{TYPE_TEXT[item.type]}</h3>
-                      <span className="badge">{STATE_TEXT[item.state]}</span>
+                      <h3 className="disruption__type">{TYPE_TEXT[item.type]}</h3>
+                      <span className="disruption__state">{STATE_TEXT[item.state]}</span>
                     </div>
                     <p className="disruption__target">{target(item)}</p>
-                    <p>
+                    <p className="disruption__period">
                       From {lisbon(item.periodStart)} to {lisbon(item.periodEnd)}
                       {item.delayMinutes !== null && ` · ${item.delayMinutes} ${item.delayMinutes === 1 ? "minute" : "minutes"}`}
                     </p>
-                    {item.affectedStopIds.length > 0 && <p>Affected stops: {item.affectedStopIds.map(stopName).join(", ")}</p>}
+                    {item.affectedStopIds.length > 0 && (
+                      <p className="disruption__stops">Affected stops: {item.affectedStopIds.map(stopName).join(", ")}</p>
+                    )}
                     {item.notice && <p className="disruption__notice">{item.notice}</p>}
                     <p className="disruption__record">
                       Recorded by {item.createdBy} on {lisbon(item.createdAt)}
@@ -113,7 +137,7 @@ export default async function DisruptionsPage() {
                   </li>
                 );
               })}
-            </ul>
+            </RecordedList>
           )}
         </section>
       </div>
