@@ -1280,6 +1280,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** The student merged PR #94. Review of PR #95 pending.
 
+### PR-2026-12-02-13 — Passenger pages of feature 006 (T012 to T014, T016, T018)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow; built-in browser; Docker 28.4.0
+- **Context:** tasks, contracts and research of 006; branch `006-web-passenger`, from `006-implement-backend`
+
+**Prompt (normalized):** "Yes, go ahead." (passenger pages)
+
+**Effect:** Tests first: `tickets-api.test.ts` (30), `tickets.test.tsx` (15) and `my-tickets.test.tsx` (10), all seen failing. Added `lib/tickets-api.ts`, `/tickets`, `/account/tickets` and their links. Lint, typecheck, 132 tests and build pass. The agent tried the pages in the built-in browser on a local stack with throw-away accounts and keys: a purchase whose answer was lost and then finished after a reload gave one ticket and one event; buying worked with `core` stopped. The logs had no password, key or token. The trial found a defect of 005, already on `main`: in the container, `/api/session/expired` redirects to `http://0.0.0.0:3000`, because it builds an absolute address; not fixed. The stack, its volumes and the keys were removed. Committed locally, not pushed.
+
+**Human review and intervention:** Review pending; the student decides on the 005 defect.
+
 ### PR-2026-12-02-14 — Fix the redirect of an expired session (005)
 
 - **Date used:** 2026-12-02
@@ -1293,6 +1306,32 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** The student asked for the fix. Review pending.
 
+### PR-2026-12-02-15 — Staff ticket types of feature 006 (T019 to T022)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5, following the `speckit-implement` workflow; built-in browser; Docker 28.4.0; GitHub CLI
+- **Context:** tasks and contracts of 006; branch `006-staff-types`, from `006-web-passenger`
+
+**Prompt (normalized):** "Yes, open the pull request." (the fix of the expired session, PR #96) Then: "Yes, go ahead." (staff pages)
+
+**Effect:** Opened PR #96. Tests first: `StaffTicketTypesTest` (23) and `staff-ticket-types.test.tsx` (12), seen failing. Added the staff operations of `ticketing` and `/staff/ticket-types`. The first full run failed because the agent's own concurrency test did not restore a text; fixed in that test. Another run failed on a connection timeout to the local PostgreSQL container and passed when repeated. Final: 155 tests in `ticketing`, 144 in `web`, 0 Checkstyle violations. Tried in the built-in browser on a throw-away local stack (removed afterwards): field error, two tabs editing, type off sale, and a price change seen by a passenger. No password, key or token in the logs. Committed locally, not pushed.
+
+**Human review and intervention:** Review pending.
+
+### PR-2026-12-02-16 — Local validation of feature 006 (T023 to T025)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0; GitHub CLI
+- **Context:** quickstart and tasks of 006; branch `006-staff-types`; CI of PR #95
+
+**Prompt (normalized):** "Yes, prepare it." (the local validation)
+
+**Effect:** Ran quickstart scenarios 1 to 4 and 6 to 8 with a script, through the gateway, on a throw-away local stack of seven containers (removed afterwards); all checks passed. Wrote `validation.md`, updated the `ticketing` README and marked T023 to T025. Reported that CI of PR #95 failed only in "Secret scan", on the text `routing_key = 'ticket.purchased.v1'` of a test (false positive); the two ways out were put to the student, and nothing was changed. Committed locally, not pushed.
+
+**Human review and intervention:** The student asked for the validation and has not chosen yet how to solve the secret scan.
+
 ### PR-2026-12-02-17 — Review of PR #95: retry race and secret scan
 
 - **Date used:** 2026-12-02
@@ -1305,6 +1344,45 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 **Effect:** The review found a defect of the agent's design (P-03): a retry that missed the ticket and then locked the type after the first purchase and a staff change answered `PRICE_CHANGED` or `TICKET_TYPE_NOT_ON_SALE` instead of the first ticket. `PurchaseRetryRaceTest` reproduced both answers first; the ticket is now looked for again after the lock. `./mvnw verify`: BUILD SUCCESS, 134 tests, 0 Checkstyle violations. `.gitleaks.toml` gains an exception on `generic-api-key` for commit `8459f38` and `PurchaseFlowTest.java` only; in a throw-away clone, the range of the pull request gives 1 finding without it and 0 with it, and random keys in the same file, in another file and a private key are still found. Committed locally; the student is asked before the push.
 
 **Human review and intervention:** @MikeCelos found the defect. The student chose the exception; @rodrigomanao should review it.
+
+### PR-2026-12-02-18 — Finish feature 006 locally
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker 28.4.0; GitHub CLI
+- **Context:** branches `006-implement-backend` and `006-staff-types`; PR #95
+
+**Prompt (normalized):** "Yes, push." Then: "No need to reply; let us finish the feature, and then let me test the site locally."
+
+**Effect:** Merged `main` into the branch of PR #95 and pushed it; no reply was posted. Merged the fixes into `006-staff-types` (which holds the pages too): 157 tests in `ticketing`, 144 in `web`, lint, typecheck and build pass; the 27 scenario checks passed again and the expired session works through the gateway. Updated `validation.md`. Left a throw-away local stack running for the student. T002, T026 and T027 stay open. Committed locally, not pushed.
+
+**Human review and intervention:** The student tests the site locally; result pending.
+
+### PR-2026-12-02-19 — Registration error at the local gateway
+
+- **Date used:** 2026-12-02 (first prompt); push prompt recorded in the same entry
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0; GitHub CLI
+- **Context:** local stack of 006; a screenshot of `localhost:8000/register` with "A server error occurred"
+
+**Prompt (normalized):** "I cannot create an account." Then, after the agent offered to fix the gateway: "No need; push what is necessary and tell me which branches I have open and with what."
+
+**Effect:** Found in the web log that Next.js refuses server actions at port 8000, because the gateway sends the host without the port; the agent had tested forms only at port 3000. A temporary gateway with `$http_host` accepted the request. `nginx.conf` was not changed. Recorded in `validation.md`. Pushed `006-staff-types`; no pull request opened.
+
+**Human review and intervention:** The student found the problem and decided not to change the gateway.
+
+### PR-2026-12-02-20 — Pull request of the 006 pages and secret scan
+
+- **Date used:** from 2026-12-02; recorded with the commit that adds this entry
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; gitleaks 8.24.3 in Docker (the version of CI); GitHub CLI
+- **Context:** PR #97; CI run 46950742989; `.gitleaks.toml`
+
+**Prompt (normalized):** "I merged #95. Open the pull request." Then: "Look at the pull request, it did not pass the secret scan." Then: "Allow the name." (chosen over rewriting the branch)
+
+**Effect:** Merged `main` and opened PR #97. Its scan reported three times the public event name, which the agent had quoted in `validation.md` and in this log when explaining the earlier false positive, without running the scan before the push. The exception for commit `8459f38` was replaced by one for that exact value in any file. In a throw-away clone of the branch: the ranges of #95 and #97 give no finding; a random key, and the name followed by other text, are still found. Committed locally; the student is asked before the push.
+
+**Human review and intervention:** The student chose the exception; @rodrigomanao should review it.
 
 ### PR-2026-12-02-21 — Specification of feature 004, disruptions
 
@@ -1461,6 +1539,7 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 **Effect:** Phase 5 committed on `004-disruptions` with the authorship of the student, for push after the secret scan of the commits. No pull request opened.
 
 **Human review and intervention:** Pending.
+
 
 ## Adding a new entry
 

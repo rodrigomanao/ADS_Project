@@ -24,16 +24,13 @@ paths = [
   '''^Backend/services/core/src/test/java/metro/core/security/SigningKeysTest\.java$''',
 ]
 
-# Second exception, in ONE commit, 8459f38 (feature 006): PurchaseFlowTest.java compared the column routing_key with
-# the public name of the event TicketPurchased, which the rule reads as an API key. The text was removed afterwards.
-# As above, it applies only when BOTH the commit and the file match.
+# Second exception, ONE exact value: the public name of the event TicketPurchased (feature 006, its contract is in
+# .ai/sdd/specs/006-ticket-types-and-purchase/contracts/). Compared with the column routing_key, in code or in
+# documentation, the rule reads it as an API key. Any other value, also this name followed by more text, is reported.
 [[rules]]
 id = "generic-api-key"
 
 [[rules.allowlists]]
-description = "Event name compared with routing_key in commit 8459f38 (PurchaseFlowTest), feature 006"
-condition = "AND"
-commits = ["8459f38788639adee1281400b11931d8bf01b406"]
-paths = [
-  '''^Backend/services/ticketing/src/test/java/metro/ticketing/tickets/PurchaseFlowTest\.java$''',
-]
+description = "Public name of the event TicketPurchased, feature 006"
+regexTarget = "secret"
+regexes = ['''^ticket\.purchased\.v1$''']

@@ -885,6 +885,83 @@ a:not(.btn, .brand):hover {
   background: var(--tile-colour, var(--stone));
 }
 
+/* ---------- Tickets (feature 006) ---------- */
+
+.tile .ticket-price {
+  color: var(--ink);
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.ticket-facts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.ticket-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+}
+
+.ticket-facts dt {
+  color: var(--ink-muted);
+}
+
+.ticket-facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.ticket-buy {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.tile .notice {
+  margin: 0 0 12px;
+}
+
+.tile .notice--error {
+  color: var(--danger);
+}
+
+.tile .notice--success {
+  color: var(--success);
+}
+
+.notice a {
+  color: inherit;
+}
+
+.tile > .badge {
+  align-self: flex-start;
+}
+
+.input--plain {
+  padding-left: 16px;
+}
+
+textarea.input {
+  min-height: 112px;
+  resize: vertical;
+}
+
+.ticket-check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 700;
+}
+
+.ticket-check input {
+  width: 20px;
+  height: 20px;
+}
+
 /* ---------- Home ---------- */
 
 .hero {
@@ -3133,10 +3210,6 @@ a:not(.btn, .brand):hover {
 }
 
 /* ---------- Staff disruptions (feature 004) ---------- */
-
-.input--plain {
-  padding-left: 16px;
-}
 
 .disruptions {
   display: grid;
