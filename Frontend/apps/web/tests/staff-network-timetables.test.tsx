@@ -21,7 +21,7 @@ import { StopSequenceForm } from "../app/staff/network/StopSequenceForm";
 import type { MaintainedLine } from "../app/staff/maintenance-data";
 import { saveTimetable } from "../app/staff/timetables/actions";
 import { TimetableForm } from "../app/staff/timetables/TimetableForm";
-import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextDay, shiftTrip, tripsFromGrid } from "../lib/staff-maintenance";
+import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextDay, nextTrip, shiftTrip, tripsFromGrid } from "../lib/staff-maintenance";
 
 function staffToken(): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -160,6 +160,18 @@ describe("timetable grid", () => {
       removed: ["Starts 08:00 at Alpha"],
       changed: ["Starts 07:00 at Alpha: Bravo 07:10 → 07:12"],
     });
+  });
+
+  it("gives the next trip from the last two, or from the given minutes when there is one trip", () => {
+    const trips = [{ times: ["07:00", "07:10"] }, { times: ["07:30", "07:40"] }];
+    expect(nextTrip(trips, 15, 2)).toEqual({ times: ["08:00", "08:10"] });
+    // The gap is measured at the first stop both trips serve.
+    expect(nextTrip([{ times: ["", "07:10"] }, { times: ["07:20", "07:30"] }], 15, 2)).toEqual({ times: ["07:40", "07:50"] });
+    expect(nextTrip([{ times: ["07:00", "07:10"] }], 15, 2)).toEqual({ times: ["07:15", "07:25"] });
+    expect(nextTrip([{ times: ["23:20", "23:30"] }, { times: ["23:50", "00:00"] }], 15, 2)).toEqual({ times: ["00:20", "00:30"], startsNextDay: true });
+    expect(nextTrip([], 15, 3)).toEqual({ times: ["", "", ""] });
+    // Two trips at the same time give no gap: the given minutes are used.
+    expect(nextTrip([{ times: ["07:00", "07:10"] }, { times: ["07:00", "07:10"] }], 15, 2)).toEqual({ times: ["07:15", "07:25"] });
   });
 
   it("gives the day after a date, across a month end", () => {
@@ -345,6 +357,21 @@ describe("staff maintenance forms", () => {
     expect(date.value).toBe("2026-12-04");
     expect(date.min).toBe("2026-12-04");
     expect(screen.queryByText(/source/i)).toBeNull();
+  });
+
+  // 2026-12-03, @hramos08: a new trip comes with times that follow the other trips.
+  it("adds a trip with times: the last trip again, as far after it as the last two trips are apart", async () => {
+    answerTimetable([
+      ...ONE_TRIP,
+      { tripId: "t-2", stops: [{ stopId: "stop-a", name: "Alpha", scheduledTime: "07:30", dayOffset: 0 }, { stopId: "stop-c", name: "Charlie", scheduledTime: "07:52", dayOffset: 0 }] },
+    ]);
+    render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+    await screen.findByLabelText("Trip 2, Alpha");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add trip" }));
+    expect(screen.getByLabelText("Trip 3, Alpha")).toHaveValue("08:00");
+    expect(screen.getByLabelText("Trip 3, Bravo")).toHaveValue("");
+    expect(screen.getByLabelText("Trip 3, Charlie")).toHaveValue("08:22");
   });
 
   it("copies a trip with a shift, shifts a whole trip and deletes a trip", async () => {

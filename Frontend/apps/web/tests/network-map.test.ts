@@ -137,6 +137,28 @@ describe("layoutNetwork after staff changes (feature 003, US3)", () => {
     expect(layout.stops.filter((item) => item.name === "Colégios")).toHaveLength(1);
   });
 
+  // 2026-12-03, @hramos08 (screenshot): a stop added before República gave line 1 as many stops as line 2, and the map
+  // then piled the stops from Portagem to Norton de Matos on top of each other.
+  for (const [label, names] of [
+    ["one stop before República", ["Helder", ...NORTH, ...TRUNK]],
+    ["one stop in the middle of the trunk", insertAfter([...NORTH, ...TRUNK], "Parque", "Paço do Conde")],
+    ["two new stops", ["Helder", "Pólo II", ...NORTH, ...TRUNK]],
+  ] as const) {
+    it(`keeps one marker per shared stop and no names on top of each other when line 1 gets ${label}`, () => {
+      const layout = layoutNetwork([line("line-1", "República – Serpins", [...names]), DEMO[1], DEMO[2]]);
+      for (const name of ["Portagem", "Parque", "Norton de Matos", "Serpins"]) {
+        const markers = layout.stops.filter((item) => item.name === name);
+        expect(markers, name).toHaveLength(1);
+        expect(markers[0].lines.map((entry) => entry.lineId).sort(), name).toEqual(["line-1", "line-2"]);
+      }
+      for (const a of layout.stops) {
+        for (const b of layout.stops) {
+          if (a.name < b.name) expect(distance(a.point, b.point), `${a.name} / ${b.name}`).toBeGreaterThan(12);
+        }
+      }
+    });
+  }
+
   it("places a new stop that only one line serves", () => {
     const withNew = line("line-3", "Coimbra-B – República", [...WEST.slice(0, 3), "Paço Novo", "Arnado", ...[...NORTH].reverse()]);
     const layout = layoutNetwork([DEMO[0], DEMO[1], withNew]);

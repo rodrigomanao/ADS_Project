@@ -232,3 +232,32 @@ Ran:
   - an invalid body gave 400.
 
 Not run: the staff pages by hand (only Playwright).
+
+### Map with an added stop, and "Add trip" with times (2026-12-03, @hramos08)
+
+Feedback, with a screenshot:
+- With a stop "Helder" added before República on line 1, the map piled the names from Portagem to Norton de Matos on top of each other, and República had two markers.
+- A new trip in the timetable grid should get times from the other trips.
+
+**Map.**
+
+Cause: `layoutNetwork` places first the line with the most stops and anchors the others on it. With the added stop, line 1 had as many stops as line 2 (32), so it became the first. Line 1's stop groups do not fit the drawing, so it was spread evenly, and line 2's shared stops followed those wrong places. This was reproduced on the live `/api/network` data before the fix.
+
+Fix: among the lines with the most stops, the first placed is the first whose groups fit the drawing. If none fits, the longest is spread evenly, as before.
+
+Tests in `network-map.test.ts`, red first: line 1 with one stop before República, one stop in the trunk, or two new stops. Each case keeps one marker for each shared stop, and no two names are closer than 12 px.
+
+**Add trip.**
+
+"Add empty trip" is now "Add trip" (`nextTrip` in `lib/staff-maintenance.ts`):
+- it repeats the last trip, as far after it as the last two trips are apart at the first stop they both serve;
+- with one trip, or no gap between the last two, it uses the "Minutes for copy and shift";
+- with no trip, it is empty;
+- past midnight, it is marked "next day".
+
+Ran:
+- Web: lint, typecheck, `npm test` (358 tests) and `npm run build`: all pass.
+- `make up`, then `npm run e2e`: 4 passed. The database counts are the same (36, 142, 18, 16162).
+- Built-in browser: with "Helder" before República as a trial in `localStorage`, the home map had 37 markers and no two names closer than 12 px. Portagem, Norton de Matos and República had one marker each. The test entry was removed afterwards.
+
+Not run: "Add trip" by hand in the staff page (unit and component tests only).

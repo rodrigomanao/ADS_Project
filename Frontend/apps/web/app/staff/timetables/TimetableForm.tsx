@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, shiftTrip, type GridTrip } from "../../../lib/staff-maintenance";
+import { checkGrid, compareTimetables, copyTrip, gridFromTimetable, nextTrip, shiftTrip, type GridTrip } from "../../../lib/staff-maintenance";
 import { useTrialNetwork, useTrialTimetables } from "../../../lib/trial-network";
 import type { MaintainedLine } from "../maintenance-data";
 import { loadCurrentTrips, saveTimetable, type TimetableSaveState } from "./actions";
@@ -147,7 +147,8 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
       <p className="field__hint">
         Each column is a trip and each row a stop, in travel order. The grid starts with the timetable in effect today;
         your changes apply from the chosen day, and today&apos;s trips keep their times. Leave a cell empty where a trip
-        does not stop. A trip that passes midnight is marked &quot;next day&quot;.
+        does not stop. A trip that passes midnight is marked &quot;next day&quot;. &quot;Add trip&quot; repeats the last
+        trip as far after it as the last two trips are apart (with one trip, by the minutes for copy and shift).
       </p>
 
       {trying && (
@@ -170,8 +171,13 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
               <label htmlFor="shiftMinutes">Minutes for copy and shift</label>
               <input id="shiftMinutes" type="number" min={-720} max={720} className="maintenance__select" value={shift} onChange={(event) => setShift(event.target.value)} />
             </div>
-            <button type="button" className="btn btn--outline" onClick={() => setTrips([...trips, { times: stops.map(() => "") }])}>
-              Add empty trip
+            <button
+              type="button"
+              className="btn btn--outline"
+              onClick={() => setTrips([...trips, nextTrip(trips, minutes, stops.length)])}
+              title="The last trip again, as far after it as the last two trips are apart"
+            >
+              Add trip
             </button>
           </div>
           <div className="maintenance__grid">

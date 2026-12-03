@@ -2117,6 +2117,23 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 made the two choices above. The student still has to check the pages by hand.
 
+### PR-2026-12-03-13 — Map with an added stop, and new trips with times (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-12; a screenshot of the home map with a trial stop "Helder" before República
+
+**Prompt:** "Could you fix the map when I add a stop? See how it looks in the image. And when I add a new trip, give it times straight away, based on the other trips."
+
+**Effect:**
+- **Cause of the map problem:** reproduced on the live data. The added stop made line 1 as long as line 2, so line 1 was placed first and spread evenly.
+- **Map fix:** `layoutNetwork` now places first the longest line whose stop groups fit the drawing.
+- **Add trip:** it now repeats the last trip at the gap between the last two trips (or the copy-and-shift minutes when there is one trip).
+- **Tests:** written first; 358 tests, lint, typecheck and build pass. `npm run e2e`: 4 passed. Checked on the live map in the browser.
+
+**Human review and intervention:** the rule for the new trip's times is the agent's reading of "based on the other trips". It is recorded in `validation.md` for @hramos08 to confirm.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

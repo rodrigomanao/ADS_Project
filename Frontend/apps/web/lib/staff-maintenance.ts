@@ -137,6 +137,34 @@ export function copyTrip(trip: GridTrip, shift: number): GridTrip {
   return startsNextDay ? { times, startsNextDay } : { times };
 }
 
+/** Each cell of a trip in minutes from the start of its service day; null for an empty or wrong cell. */
+function minutesOfTrip(trip: GridTrip): (number | null)[] {
+  const cells = checkTrip(trip.times, trip.times.map(() => ""), trip.startsNextDay);
+  return trip.times.map((raw, column) => {
+    const time = normaliseTime(raw);
+    return time && !cells[column].error ? (cells[column].dayOffset ?? 0) * DAY + minutes(time) : null;
+  });
+}
+
+/**
+ * A new trip with times that follow the others (2026-12-03, @hramos08): the last trip again, as far after it as the
+ * last two trips are apart at the first stop they both serve. With one trip, or no gap between the last two, it is
+ * `fallback` minutes after the last trip; with no trip, it is empty.
+ */
+export function nextTrip(trips: GridTrip[], fallback: number, columns: number): GridTrip {
+  const last = trips[trips.length - 1];
+  if (!last) return { times: Array.from({ length: columns }, () => "") };
+  const before = trips[trips.length - 2];
+  let gap = fallback;
+  if (before) {
+    const earlier = minutesOfTrip(before);
+    const later = minutesOfTrip(last);
+    const common = earlier.findIndex((value, column) => value !== null && later[column] !== null);
+    if (common >= 0 && later[common]! - earlier[common]! > 0) gap = later[common]! - earlier[common]!;
+  }
+  return copyTrip(last, gap);
+}
+
 /** Trips added, removed and changed against the version in effect, for the preview (FR-005). */
 export function compareTimetables(
   before: GridTrip[],

@@ -231,10 +231,12 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
   const even = (count: number, from: number, to: number) =>
     Array.from({ length: count }, (_, i) => (count === 1 ? (from + to) / 2 : from + (i * (to - from)) / (count - 1)));
 
-  // Step 1: the line with the most stops, by groups of stops shared with the same lines.
-  const order = [...entries].sort((a, b) => b.line.stops.length - a.line.stops.length || a.index - b.index);
-  const first = order[0];
-  if (first) {
+  // Step 1: by groups of stops shared with the same lines, the line with the most stops whose groups fit the
+  // drawing. Staff can add stops (feature 003, trial mode), so a line can catch up with the longest one; a line
+  // whose groups do not fit would be spread evenly and pull the other lines' shared stops away from theirs
+  // (2026-12-03). If no line fits, the longest is spread evenly.
+  const sorted = [...entries].sort((a, b) => b.line.stops.length - a.line.stops.length || a.index - b.index);
+  const fit = (first: (typeof entries)[number]): number[] | null => {
     const others = entries.filter((entry) => entry !== first);
     const key = (set: Iterable<number>) => [...set].sort().join(",");
     // Parts of the shape and the other lines running beside each part.
@@ -275,21 +277,33 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
       before.to = Math.min(before.to, border - half);
       after.from = Math.max(after.from, border + half);
     });
-    if (matched.every(Boolean) && groups.length > 0) {
-      groups.forEach((group, g) => {
-        const part = matched[g]!;
-        const from = g === 0 ? Math.max(part.from, first.start) : part.from;
-        const to = g === groups.length - 1 ? Math.min(part.to, first.end) : part.to;
-        // The first group starts at the start of its part; later groups start one step in, so the stop at
-        // the end of the previous part (the junction) is not repeated.
-        const positions =
-          g === 0 ? (group.count === 1 ? [to] : even(group.count, from, to)) : Array.from({ length: group.count }, (_, i) => from + ((i + 1) * (to - from)) / group.count);
-        first.positions.push(...snapToValley(first.target, positions));
-      });
-    } else {
-      first.positions = even(first.line.stops.length, first.start, first.end);
+    if (!matched.every(Boolean) || groups.length === 0) return null;
+    const placedAt: number[] = [];
+    groups.forEach((group, g) => {
+      const part = matched[g]!;
+      const from = g === 0 ? Math.max(part.from, first.start) : part.from;
+      const to = g === groups.length - 1 ? Math.min(part.to, first.end) : part.to;
+      // The first group starts at the start of its part; later groups start one step in, so the stop at
+      // the end of the previous part (the junction) is not repeated.
+      const positions =
+        g === 0 ? (group.count === 1 ? [to] : even(group.count, from, to)) : Array.from({ length: group.count }, (_, i) => from + ((i + 1) * (to - from)) / group.count);
+      placedAt.push(...snapToValley(first.target, positions));
+    });
+    return placedAt;
+  };
+  let first = sorted[0];
+  if (first) {
+    let positions: number[] | null = null;
+    for (const candidate of sorted) {
+      positions = fit(candidate);
+      if (positions) {
+        first = candidate;
+        break;
+      }
     }
+    first.positions = positions ?? even(first.line.stops.length, first.start, first.end);
   }
+  const order = first ? [first, ...sorted.filter((entry) => entry !== first)] : sorted;
 
   // Step 2: the other lines, anchored on the stops they share with lines already placed.
   const placedPoint = new Map<string, Point[]>();
