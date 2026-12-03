@@ -1567,6 +1567,19 @@ Follow-up prompt (normalized): "Improve these cards [the sign-in form]: I don't 
 
 **Human review and intervention:** Pending.
 
+### PR-2026-12-03-04 — Review and test of PR #98 (006)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Docker 28.4.0
+- **Context:** PR #98 by @rodrigomanao (`0a0dcd2`), in a separate worktree and a throwaway local stack
+
+**Prompts (verbatim):** "Vamos fazer review e teste do 98 primeiro, como faço?"; "Corra os comandos para iniciar"; "Sim, revê o código"; "Tive a testar, e não encontrei os problemas que referiu. Sim, mantemos de 1 a 5."
+
+**Effect:** Findings reported to the student only; nothing published and no file of the PR changed. Run: lint, types, 160 tests and build of the PR, 8 temporary tests, and the purchase findings repeated in the browser through the gateway with the requests delayed by 1.5 s or less. Not run: real failures of services, screen reader, CI.
+
+**Human review and intervention:** The student tested by hand at normal speed and did not see the problems. As owner of 006, decided to keep 1 to 5 tickets per confirmation, each its own purchase (A-05); not yet written in spec 006.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
