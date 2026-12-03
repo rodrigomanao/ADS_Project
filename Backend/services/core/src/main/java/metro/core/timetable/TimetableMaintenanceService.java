@@ -137,6 +137,8 @@ public class TimetableMaintenanceService {
             known.addAll(direction.before());
             known.addAll(direction.after());
         });
+        // Placeholders of new stops never reach the database (PostgreSQL refuses their NUL character).
+        known.removeAll(plan.newStops().keySet());
         Map<String, String> names = repository.findStopNames(known);
         names.putAll(plan.renames());
         java.util.function.Function<List<String>, List<LineStopsV2Response.Stop>> describe = ids -> ids.stream()
