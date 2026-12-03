@@ -141,7 +141,7 @@ describe("timetables page with trial changes", () => {
 
   beforeEach(() => vi.stubGlobal("scrollTo", vi.fn()));
 
-  it("lists the stops added in trial mode, leaves out the removed ones and says what changed", () => {
+  it("lists the stops added in trial mode and leaves out the removed ones, with no note", () => {
     writeTrialNetwork({ "line-1|outbound": [{ stopId: "stop-a", name: "Alpha" }, { stopId: "trial-new-1", name: "Echo" }] });
     planner();
 
@@ -155,9 +155,8 @@ describe("timetables page with trial changes", () => {
       }),
     );
     expect(optionsOf("From")).toEqual(["Choose a stop", "Alpha", "Echo (trial stop)"]);
-    const notice = screen.getByRole("note", { name: "Trial changes" });
-    expect(notice).toHaveTextContent("Line 1: added Echo; removed Bravo.");
-    expect(notice).toHaveTextContent(/kept in this browser only; nothing was saved/);
+    // No note on the page: the trial stops are marked in the lists only.
+    expect(screen.queryByRole("note", { name: "Trial changes" })).toBeNull();
   });
 
   it("starts from a trial stop opened from the map", () => {
@@ -187,7 +186,6 @@ describe("timetables page with trial changes", () => {
     expect(body).toMatchObject({ from: "stop-a", to: "trial-new-1" });
     expect(body.timetables).toHaveLength(1);
     expect(body.timetables[0].serviceDayType).toBe(body.day);
-    expect(screen.getByRole("note", { name: "Trial changes" })).toHaveTextContent(/trips use your trial times/);
   });
 
   it("asks core's trips as before when there are no trial changes", async () => {

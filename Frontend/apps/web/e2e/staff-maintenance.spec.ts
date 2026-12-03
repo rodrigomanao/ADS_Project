@@ -118,11 +118,9 @@ test("staff try adding and removing stops on the page only; the saved network do
   // The home map on this browser draws the trial stop and says it is a trial; coming back, the editor still has it.
   await expect(await mapMarkers(page, NEW_STOP)).toHaveCount(1);
   await expect(page.getByText("This map shows your trial changes")).toBeVisible();
-  // The timetables page on this browser lists the trial stop, says what changed and plans with the trial times.
+  // The timetables page on this browser lists the trial stop (with no note) and plans with the trial times.
   await page.goto("/timetables");
-  const trialNote = page.getByRole("note", { name: "Trial changes" });
-  await expect(trialNote).toContainText(`${LINE_3}: added ${NEW_STOP}.`);
-  await expect(trialNote).toContainText("The trips use your trial times.");
+  await expect(page.getByRole("note", { name: "Trial changes" })).toHaveCount(0);
   await page.locator(".trip__select--from").selectOption({ label: "Coimbra-B" });
   await page.locator(".trip__select--to").selectOption({ label: `${NEW_STOP} (trial stop)` });
   await page.getByRole("group", { name: "Service day" }).getByRole("button", { name: /^Weekdays/ }).click();

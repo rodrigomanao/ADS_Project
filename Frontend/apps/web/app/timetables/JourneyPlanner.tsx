@@ -61,11 +61,11 @@ export function JourneyPlanner({
   const [now] = useState(() => lisbonNow());
   const today = serviceDayOf(now.date);
   // A staff member's trial changes (2026-12-03, @hramos08), kept in this browser only: their stops and times replace
-  // the saved ones on this page, and a note says what changed.
+  // the saved ones on this page. No note on this page (removed 2026-12-03 at @hramos08's request); a trial stop is
+  // marked in the stop lists.
   const trialNetwork = useTrialNetwork();
   const trialTimetables = useTrialTimetables();
-  const trial = trialChanges(lines, directions, trialNetwork);
-  const timesOnTrial = Object.keys(trialTimetables).length > 0;
+  const trial = trialChanges(directions, trialNetwork);
   const stops = trial ? trial.stops : savedStops;
   const quick = trial ? trial.quick : savedQuick;
   const known = (stopId: string) => (stops.some((stop) => stop.stopId === stopId) ? stopId : "");
@@ -156,24 +156,6 @@ export function JourneyPlanner({
       {/* The title and the trip stay in place; only the results scroll. */}
       <div className="planner__side">
         {intro}
-        {(trial || timesOnTrial) && (
-          <div className="notice notice--info planner__trial" role="note" aria-label="Trial changes">
-            <div>
-              <p>
-                These timetables show your trial changes, kept in this browser only; nothing was saved. Discard them in
-                the staff network page.
-              </p>
-              {trial && trial.changes.length > 0 && (
-                <ul>
-                  {trial.changes.map((change) => (
-                    <li key={change}>{change}</li>
-                  ))}
-                </ul>
-              )}
-              {timesOnTrial && <p>The trips use your trial times.</p>}
-            </div>
-          </div>
-        )}
       <form className="trip glass glass--card" onSubmit={(event) => event.preventDefault()}>
         <div className={`trip__route${swaps ? " is-swapped" : ""}`}>
           <span className="trip__rail" aria-hidden="true">
@@ -381,10 +363,10 @@ export function JourneyPlanner({
 }
 
 /**
- * The planner's stops and quick trips with a staff member's trial changes in place of the saved directions, and one
- * line per changed line saying which stops were added and removed. Null without trial changes.
+ * The planner's stops and quick trips with a staff member's trial changes in place of the saved directions. Null
+ * without trial changes.
  */
-function trialChanges(lines: PlannerLine[], directions: PlannerDirection[], network: TrialNetwork) {
+function trialChanges(directions: PlannerDirection[], network: TrialNetwork) {
   const keyOf = (direction: PlannerDirection) => `${direction.lineId}|${direction.directionId}`;
   if (!directions.some((direction) => network[keyOf(direction)])) return null;
   const byId = new Map<string, PlannerStop>();
@@ -402,18 +384,7 @@ function trialChanges(lines: PlannerLine[], directions: PlannerDirection[], netw
     const list = stopsOf(direction);
     return list.length > 1 ? [{ from: list[0].stopId, to: list[list.length - 1].stopId, lineId: direction.lineId }] : [];
   });
-  const changes = lines.flatMap((line) => {
-    const own = directions.filter((direction) => direction.lineId === line.lineId);
-    if (!own.some((direction) => network[keyOf(direction)])) return [];
-    const names = (lists: { stopId: string; name: string }[][]) => new Map(lists.flat().map((stop) => [stop.stopId, stop.name]));
-    const saved = names(own.map((direction) => direction.stops));
-    const now = names(own.map(stopsOf));
-    const added = [...now].filter(([id]) => !saved.has(id)).map(([, name]) => name);
-    const removed = [...saved].filter(([id]) => !now.has(id)).map(([, name]) => name);
-    const parts = [added.length ? `added ${added.join(", ")}` : "", removed.length ? `removed ${removed.join(", ")}` : ""].filter(Boolean);
-    return parts.length ? [`${line.designation}: ${parts.join("; ")}.`] : [];
-  });
-  return { stops, quick, changes };
+  return { stops, quick };
 }
 
 function Empty({ title, text, alert, children }: { title: string; text: string; alert?: boolean; children?: ReactNode }) {

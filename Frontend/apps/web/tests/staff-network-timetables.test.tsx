@@ -181,7 +181,7 @@ describe("timetable grid", () => {
     expect(nextTrip([{ times: ["07:00", "07:10"] }, { times: ["07:00", "07:10"] }], 15, 2)).toEqual({ times: ["07:15", "07:25"] });
   });
 
-  it("places a trip at a departure time with the running times of the trip leaving before it", () => {
+  it("places a trip at a departure time with the running times of the last whole-line trip before it", () => {
     const trips = [{ tripId: "t-1", times: ["07:00", "07:10"] }, { tripId: "t-2", times: ["07:30", "07:42"] }];
     expect(tripAt(trips, "07:15", 2)).toEqual({ index: 1, trip: { times: ["07:15", "07:25"] } });
     expect(tripAt(trips, "08:00", 2)).toEqual({ index: 2, trip: { times: ["08:00", "08:12"] } });
@@ -195,6 +195,13 @@ describe("timetable grid", () => {
     expect(tripAt(evening, "05:00", 2)).toEqual({ index: 0, trip: { times: ["05:00", "05:10"] } });
     expect(tripAt(trips, "7h", 2)).toBeNull();
     expect(tripAt([], "07:00", 2)).toEqual({ index: 0, trip: { times: ["07:00", ""] } });
+    // The trip just before is short: the new trip copies the last trip before it that runs the whole line, so it
+    // has times at every stop (a trial stop at the end included).
+    const mixed = [{ times: ["07:00", "07:10", "07:15"] }, { times: ["07:30", "07:40", ""] }];
+    expect(tripAt(mixed, "08:00", 3)).toEqual({ index: 2, trip: { times: ["08:00", "08:10", "08:15"] } });
+    // Before every whole-line trip: the first of them.
+    const lateFull = [{ times: ["07:00", "07:10", ""] }, { times: ["09:00", "09:12", "09:20"] }];
+    expect(tripAt(lateFull, "08:00", 3)).toEqual({ index: 1, trip: { times: ["08:00", "08:12", "08:20"] } });
   });
 
   it("gives the day after a date, across a month end", () => {
@@ -805,6 +812,39 @@ describe("stop editor in trial mode: times of an added stop", () => {
       "Charlie 07:17",
     ]);
     expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "PUT")).toBe(false);
+  });
+
+  // 2026-12-03, @hramos08: a new stop can also go into the other directions that run between the same two stops.
+  it("offers the other directions between the same two stops and adds the new stop to the ones chosen", async () => {
+    answerCore([STOPS[0], { stopId: null, name: "Echo" }, STOPS[1], STOPS[2]]);
+    render(<StopSequenceForm lines={LINES} trial />);
+    add("Echo", "After Alpha");
+    const other = screen.getByRole("checkbox", { name: "Line 1 · Charlie → Alpha" });
+    expect(other).not.toBeChecked();
+    fireEvent.click(other);
+    fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Minutes to the stop after"), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+    const review = await screen.findByRole("region", { name: "Changes before saving" });
+    expect(within(review).getByText(/Also added on this page: Echo to Line 1 · Charlie → Alpha/)).toBeInTheDocument();
+    fireEvent.click(within(review).getByRole("button", { name: "Apply on this page" }));
+
+    expect(await screen.findByText(/Also changed here: Line 1 · Charlie → Alpha/)).toBeInTheDocument();
+    const network = JSON.parse(window.localStorage.getItem("metro.staff.trialNetwork") ?? "{}");
+    const outbound = network["line-1|outbound"].map((stop: { name: string }) => stop.name);
+    expect(outbound).toEqual(["Alpha", "Echo", "Bravo", "Charlie"]);
+    expect(network["line-1|return"].map((stop: { name: string }) => stop.name)).toEqual(["Charlie", "Bravo", "Echo", "Alpha"]);
+    // The same stop in both directions.
+    expect(network["line-1|return"][2].stopId).toBe(network["line-1|outbound"][1].stopId);
+  });
+
+  it("offers no other direction at the start or the end of the list", () => {
+    render(<StopSequenceForm lines={LINES} trial />);
+    add("Echo", "At the start, before Alpha");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    add("Echo", "After Charlie (at the end)");
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
   it("puts a first stop before the trips' old first stop, earlier by the minutes to it", async () => {

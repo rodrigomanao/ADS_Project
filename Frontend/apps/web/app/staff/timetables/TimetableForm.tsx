@@ -238,8 +238,9 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
             </button>
           </div>
           <p id="leavesAtHint" className="field__hint">
-            &quot;Add trip&quot; puts the new trip in its place by time, with the running times of the trip that leaves
-            just before it. The suggested time follows the gap between the last two trips. &quot;Add empty trip&quot; adds
+            &quot;Add trip&quot; puts the new trip in its place by time, with the running times of the last trip before
+            it that runs the whole line, so it stops at every stop. The suggested time follows the gap between the last
+            two trips. &quot;Add empty trip&quot; adds
             a column at the end to fill by hand.
           </p>
           <div className="maintenance__row maintenance__toolbar">

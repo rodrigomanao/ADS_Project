@@ -2191,6 +2191,24 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 asked for the authorship change. The line pages still show only the saved network.
 
+### PR-2026-12-03-17 — No trial note on the timetables page; a new stop on every line between the same stops; new trips reach every stop (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; the app's browser pane on a local dev server
+- **Context:** PR-2026-12-03-16; screenshots of the trial note on the timetables page, which also sat under the header
+
+**Prompt:** "Take this out of here, fix this thing at the top, and when I add a new stop you could add an option that puts it in both lines that have the same previous and next stops. Also, when I add a new trip I can't get it to show those new stops."
+
+**Effect:**
+- **Timetables page:** the trial-changes note is removed (and with it the overlap at the top). Trial stops are still marked "(trial stop)" in the stop lists, and trips are still planned with the trial times.
+- **Stop editor (trial mode):** when the new stop goes between two stops, it lists the other directions that run straight between them, either way, as checkboxes "Also add it to the other lines between … and …". The ones ticked get the same stop. Their times are recalculated with the same minutes, swapped for the other direction. The review and the applied message list them.
+- **Timetables editor:** "Add trip" copies the last trip before the chosen time that serves the most stops (the whole line), not just the trip before it. So a new trip has times at every stop, trial stops included, even when the trip before is a short one.
+- **Tests:** unit tests for the new option and for the trip template; the planner tests and the staff e2e expect no note.
+- **Checks:** 371 tests, lint, typecheck and build pass. Checked by hand in the browser pane: a stop added after Portagem went into all four directions of lines 1 and 2, with recalculated times, and a trip added at 12:01 had a time at it and showed in the planner. `npm run e2e` was not run. The database is unchanged.
+
+**Human review and intervention:** @hramos08 asked for the three changes. The reading of "new trips don't show the new stops" (the copied trip was a short one) is the agent's and is open to the student's check.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

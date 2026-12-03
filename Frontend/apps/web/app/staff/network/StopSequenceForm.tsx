@@ -24,8 +24,14 @@ import {
  */
 type Props = { lines: MaintainedLine[]; trial?: boolean };
 
-/** A row of the editor: an existing stop, or a new stop to create when saving. */
-type Row = { key: string; stopId?: string; name: string; savedName?: string; travel?: Travel };
+/**
+ * Another direction that runs straight between the same two stops as the place chosen for a new stop; `reverse` when
+ * it runs between them the other way (2026-12-03, @hramos08: add the stop to the other lines there too).
+ */
+type Sharing = { key: string; reverse: boolean };
+
+/** A row of the editor: an existing stop, or a new stop to create when saving; `also`: the other directions to add it to. */
+type Row = { key: string; stopId?: string; name: string; savedName?: string; travel?: Travel; also?: Sharing[] };
 
 const SERVICE_DAYS: ServiceDayType[] = ["WEEKDAY", "SATURDAY", "SUNDAY_OR_HOLIDAY"];
 /** Whole minutes between two stops, as staff type them. */
@@ -54,7 +60,7 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
   const router = useRouter();
   // Keys for rows and trial stops added on this page.
   const counter = useRef(0);
-  const nextId = () => (counter.current += 1);
+  const nextKey = () => (counter.current += 1);
   const [state, formAction, pending] = useActionState(saveStopSequence, { kind: "idle" } as StopSequenceState);
   // Trial mode: the sequences changed on this page, by "line|direction", kept in this browser
   // (`lib/trial-network.ts`), and the last change applied.
@@ -101,6 +107,24 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
   const asksToNew = trial && rows.length > 0 && insertAt > 0;
   const asksToNext = trial && rows.length > 0 && insertAt < rows.length;
   const minutesReady = (!asksToNew || MINUTES.test(toNew.trim())) && (!asksToNext || MINUTES.test(toNext.trim()));
+  // Trial mode: the other directions that run straight from the stop before to the stop after (either way), and do not
+  // have the chosen stop yet; staff may add the new stop to them too.
+  const previousId = insertAt > 0 ? rows[insertAt - 1]?.stopId : undefined;
+  const nextId = rows[insertAt]?.stopId;
+  const sharing: Sharing[] =
+    trial && previousId && nextId
+      ? lines.flatMap((item) =>
+          item.directions.flatMap((entry): Sharing[] => {
+            const key = `${item.lineId}|${entry.directionId}`;
+            if (key === selection || (choice !== NEW && entry.stops.some((stop) => stop.stopId === choice))) return [];
+            const between = (from: string, to: string) => entry.stops.some((stop, index) => stop.stopId === from && entry.stops[index + 1]?.stopId === to);
+            if (between(previousId, nextId)) return [{ key, reverse: false }];
+            if (between(nextId, previousId)) return [{ key, reverse: true }];
+            return [];
+          }),
+        )
+      : [];
+  const [alsoKeys, setAlsoKeys] = useState<string[]>([]);
 
   const add = () => {
     const name = choice === NEW ? newName.trim() : (knownStops.get(choice) ?? choice);
@@ -110,8 +134,9 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
       asksToNew || asksToNext
         ? { ...(asksToNew && { toNew: Number(toNew.trim()) }), ...(asksToNext && { toNext: Number(toNext.trim()) }) }
         : undefined;
-    const base: Row = choice === NEW ? { key: `new-${nextId()}`, name } : { key: `${choice}-${nextId()}`, stopId: choice, name, savedName: name };
-    const row: Row = travel ? { ...base, travel } : base;
+    const base: Row = choice === NEW ? { key: `new-${nextKey()}`, name } : { key: `${choice}-${nextKey()}`, stopId: choice, name, savedName: name };
+    const also = sharing.filter((item) => alsoKeys.includes(item.key));
+    const row: Row = { ...base, ...(travel && { travel }), ...(also.length > 0 && { also }) };
     const next = [...rows];
     next.splice(insertAt, 0, row);
     setRows(next);
@@ -119,6 +144,7 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
     setPlace(AT_END);
     setToNew("");
     setToNext("");
+    setAlsoKeys([]);
   };
   const dirty =
     rows.length !== saved.length || rows.some((row, index) => row.stopId !== saved[index].stopId || row.name.trim() !== saved[index].name);
@@ -180,6 +206,28 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
     if (!current.changes.some((change) => change.lineId === line.lineId && change.directionId === direction.directionId)) {
       next[selection] = rows.map((row) => ({ stopId: row.stopId ?? newId(), name: row.name.trim() }));
     }
+    // A new stop also added to other directions between the same two stops, with the same identifier.
+    const stopsOf = (key: string) => {
+      const [lineOf, directionOf] = key.split("|");
+      return next[key] ?? lines.find((item) => item.lineId === lineOf)?.directions.find((entry) => entry.directionId === directionOf)?.stops ?? [];
+    };
+    const alsoAdded: { key: string; index: number; reverse: boolean }[] = [];
+    const edited = next[selection] ?? [];
+    rows.forEach((row, index) => {
+      const stop = edited.length === rows.length ? edited[index] : undefined;
+      const previous = edited[index - 1]?.stopId;
+      const following = edited[index + 1]?.stopId;
+      if (!row.also || !stop || !previous || !following) return;
+      for (const target of row.also) {
+        const list = stopsOf(target.key);
+        if (list.some((item) => item.stopId === stop.stopId)) continue;
+        const [from, to] = target.reverse ? [following, previous] : [previous, following];
+        const at = list.findIndex((item, position) => item.stopId === from && list[position + 1]?.stopId === to);
+        if (at < 0) continue;
+        next[target.key] = [...list.slice(0, at + 1), { stopId: stop.stopId, name: stop.name }, ...list.slice(at + 1)];
+        alsoAdded.push({ key: target.key, index, reverse: target.reverse });
+      }
+    });
 
     // The times: each changed direction loses the times of its removed stops, and the edited direction gets times
     // for each added stop from the minutes staff gave (`lib/trial-timetables.ts`).
@@ -188,7 +236,9 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
     let recalculated = 0;
     let timesUnknown = false;
     const beforeMidnight: string[] = [];
-    const directions = [...new Set([...current.changes.map((change) => `${change.lineId}|${change.directionId}`), selection])];
+    const directions = [
+      ...new Set([...current.changes.map((change) => `${change.lineId}|${change.directionId}`), selection, ...alsoAdded.map((item) => item.key)]),
+    ];
     try {
       for (const key of directions) {
         const [lineOf, directionOf] = key.split("|");
@@ -215,6 +265,20 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
               beforeMidnight.push(...result.beforeMidnight);
             });
           }
+          // The same minutes in the other directions it was added to; the other way round, they swap.
+          for (const added of alsoAdded.filter((item) => item.key === key)) {
+            const travel = rows[added.index].travel;
+            const stop = edited[added.index];
+            const previous = edited[added.index - 1].stopId;
+            const following = edited[added.index + 1].stopId;
+            if (!travel) continue;
+            const result = added.reverse
+              ? insertStop(timetable, following, previous, stop, { toNew: travel.toNext, toNext: travel.toNew })
+              : insertStop(timetable, previous, following, stop, travel);
+            timetable = result.timetable;
+            recalculated += result.changedTrips;
+            beforeMidnight.push(...result.beforeMidnight);
+          }
           timetables[`${key}|${day}`] = timetable;
         }
       }
@@ -232,7 +296,12 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
     writeTrialNetwork(next, timetables);
     setTrialApplied({
       key: selection,
-      others: current.changes.filter((change) => `${change.lineId}|${change.directionId}` !== selection),
+      others: [
+        ...current.changes.filter((change) => `${change.lineId}|${change.directionId}` !== selection),
+        ...alsoAdded
+          .filter((item) => !current.changes.some((change) => `${change.lineId}|${change.directionId}` === item.key))
+          .map((item) => ({ lineId: item.key.split("|")[0], directionId: item.key.split("|")[1] })),
+      ].filter((item, index, all) => all.findIndex((other) => other.lineId === item.lineId && other.directionId === item.directionId) === index),
       recalculated,
       timesUnknown,
     });
@@ -340,6 +409,7 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
             <span className="maintenance__stop">
               <span className="maintenance__stop-name">{row.name}</span>
               {(!row.stopId || row.stopId.startsWith(TRIAL_NEW)) && <span className="badge">New</span>}
+              {row.also && <span className="badge">Also on {row.also.map((item) => label(...(item.key.split("|") as [string, string]))).join("; ")}</span>}
             </span>
             <span className="maintenance__actions">
               <button type="button" className="btn btn--ghost" onClick={() => setRows(rows.filter((_, other) => other !== index))} aria-label={`Remove ${row.name}`}>
@@ -400,6 +470,27 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
             </div>
           )}
         </div>
+        {sharing.length > 0 && (
+          <fieldset className="maintenance__also">
+            <legend>Also add it to the other lines between {rows[insertAt - 1].name} and {rows[insertAt].name}</legend>
+            {sharing.map((item) => {
+              const [lineOf, directionOf] = item.key.split("|");
+              return (
+                <label key={item.key} className="maintenance__check">
+                  <input
+                    type="checkbox"
+                    checked={alsoKeys.includes(item.key)}
+                    onChange={(event) =>
+                      setAlsoKeys(event.target.checked ? [...alsoKeys, item.key] : alsoKeys.filter((key) => key !== item.key))
+                    }
+                  />
+                  {label(lineOf, directionOf)}
+                </label>
+              );
+            })}
+            <p className="field__hint">The stop goes between the same two stops there, with the same minutes (swapped in the other direction).</p>
+          </fieldset>
+        )}
         {(asksToNew || asksToNext) && (
           <p className="field__hint">
             The times of the trips are recalculated from these minutes: the new stop comes that long after the stop
@@ -449,6 +540,16 @@ export function StopSequenceForm({ lines: savedLines, trial = false }: Props) {
               <p className="field__hint">After: {change.after.map((stop) => stop.name).join(" · ")}</p>
             </div>
           ))}
+          {rows.some((row) => row.also) && (
+            <p>
+              Also added on this page:{" "}
+              {rows
+                .filter((row) => row.also)
+                .map((row) => `${row.name} to ${row.also!.map((item) => label(...(item.key.split("|") as [string, string]))).join(" and ")}`)
+                .join("; ")}
+              .
+            </p>
+          )}
           {trips.length > 0 && (
             <p>
               {trips.length === 1 ? "1 trip needs new times" : `${trips.length} trips need new times`}: with the new order their times
