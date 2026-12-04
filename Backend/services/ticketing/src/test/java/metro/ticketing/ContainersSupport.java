@@ -10,7 +10,12 @@ import org.testcontainers.rabbitmq.RabbitMQContainer;
  */
 public final class ContainersSupport {
 
-    public static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    /**
+     * Every cached Spring test context keeps its own pool of 10 connections; the default limit of 100 is reached once
+     * the test suite has about ten contexts (007 added two), so the limit is raised for tests only.
+     */
+    public static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine")
+            .withCommand("postgres", "-c", "max_connections=300");
     public static final RabbitMQContainer RABBIT = new RabbitMQContainer("rabbitmq:4.1-management-alpine");
 
     static {

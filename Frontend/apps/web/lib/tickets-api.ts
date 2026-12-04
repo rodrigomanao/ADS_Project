@@ -108,7 +108,8 @@ function listOf<T>(check: (value: unknown) => value is T) {
   return (value: unknown): value is T[] => Array.isArray(value) && value.every(check);
 }
 
-async function call<T>(
+/** One call to `ticketing` with the session token; shared by the validation operations of feature 007. */
+export async function call<T>(
   path: string,
   check: (value: unknown) => value is T,
   options: { token?: string; body?: unknown; method?: "PUT" } = {},

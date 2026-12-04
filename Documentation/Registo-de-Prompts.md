@@ -2415,6 +2415,50 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 answered C-01 and C-02 and reviews the spec and plan before the team review. No co-author line in the commit.
 
+### PR-2026-12-04-02 — Does validation change occupancy? (feature 007)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the 007 spec and plan of PR-2026-12-04-01; 008's contracts and `TicketValidatedListener`
+
+**Prompt:** "In the plan, did you say that whenever a ticket is used the occupancy must change, or did you not remember that detail?"
+
+**Effect:** answer only, no file changed. The agent pointed to US2, FR-010, SC-004, the `TicketValidated` contract and quickstart scenarios 6 and 7: every accepted validation is announced and 008 counts one boarding per `validationId`; refused attempts do not count.
+
+**Human review and intervention:** @hramos08 asked the question while reviewing the plan.
+
+### PR-2026-12-04-03 — When is occupancy released? (feature 007)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** TD-04 in `Structure.md` §4.1 and the 008 spec
+
+**Prompt:** "If you thought about occupancy, when does it release the occupancy?"
+
+**Effect:** answer only, no file changed. The agent explained that, by TD-04, occupancy counts boardings only and is never released within a trip (no alighting data, a recorded limitation); each trip of each service day starts at 0. Changing this would need a team decision on TD-04, RF-13 and 008, not a change in 007.
+
+**Human review and intervention:** @hramos08 asked the question; no change was requested.
+
+### PR-2026-12-04-04 — Code of feature 007 ticket validation
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Spec Kit skill `speckit-tasks`; built-in browser
+- **Context:** the 007 spec, plan, research, data model and contracts; the `ticketing` code of 006 and 008; the web pages of 006 and 008
+
+**Prompt:** "Based on the plan you just made, write the code so that feature 007 works."
+
+**Effect:**
+- `tasks.md` generated (T001–T022). Changes to the plan recorded in research.md: `CoreTripCatalogue` extended in place, not moved (V-05); validator page at `/account/validate` (V-11); no metric counter (V-12).
+- **`ticketing`:** migration `V3__validations.sql`; package `metro.ticketing.validation` (`ValidationService`, `ServiceDayResolver`, `ValidationRepository`, two controllers); `TripCatalogue.trip(...)` with stop times; `TicketRepository` lock, mark used, start pass; error codes `TICKET_NOT_FOUND`, `VALIDATION_REQUEST_REUSED`; `TicketValidated` written to the outbox. 33 new tests. Test PostgreSQL now allows 300 connections (the suite hit the limit of 100).
+- **Web:** `lib/validations-api.ts`; validator page `/account/validate` with a "Validate" link on "My tickets"; staff page `/staff/validations`, linked from the staff area; 18 new tests.
+- **Docs:** `validation.md`, specs README, plan, quickstart and contract updated.
+- **Checks:** `./mvnw -o verify` in `ticketing` (195 tests, checkstyle) and web lint, typecheck, 371 tests and build pass. On `make up`, the agent ran the API scenarios through the gateway and the passenger and staff pages in the browser with a test passenger it registered; a wrong trip order on the validator page was found and fixed. Broker-down, `core`-down and the development deployment were not run by hand.
+
+**Human review and intervention:** @hramos08 asked for the code and reviews it before the pull request. No co-author line in the commit.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

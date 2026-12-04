@@ -97,7 +97,6 @@ components:
     ValidationRequest:
       type: object
       required: [validationRequestId, ticketId, lineId, directionId, tripId, stopId]
-      additionalProperties: false
       properties:
         validationRequestId: { type: string, format: uuid, description: Client key (Q-02) }
         ticketId: { type: string, format: uuid }

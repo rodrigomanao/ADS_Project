@@ -12,7 +12,7 @@
 timetable (cached, with timeout, retry and circuit breaker), then, under a lock on the ticket, applies Q-01 and Q-02,
 records the decision once per attempt identifier, updates the ticket (single → `USED`, pass → 24-hour expiry) and
 writes `TicketValidated` to the outbox, all in one transaction. Staff consult the day's activity and one ticket's
-usage. The web adds `/validate` and `/staff/validations`. Decisions and alternatives: [research.md](research.md).
+usage. The web adds `/account/validate` and `/staff/validations`. Decisions and alternatives: [research.md](research.md).
 
 ## Technical Context
 
@@ -31,7 +31,7 @@ Resilience4j). No new dependency.
 moved to a shared package and extended (V-05)
 
 **Testing**: JUnit 5, WebMvc tests, Testcontainers (PostgreSQL 17, RabbitMQ), `core` stubbed over HTTP; Vitest and
-Testing Library for the web; Playwright for the validator page
+Testing Library for the web
 
 **Target Platform**: the Docker Compose stack of `infra/dev/compose.yaml`, development and production VMs
 
@@ -70,14 +70,14 @@ Post-design re-check: no new component, no new dependency, no cross-schema write
 | V-02 | Request carries `lineId` and `directionId` besides Q-02's fields, to find and check the trip |
 | V-03 | A refusal is a recorded decision (`201`/`200`), not an HTTP error; malformed requests are `400` and not recorded |
 | V-04 | Check order of FR-002; `core` asked outside the transaction; ticket row locked while judging |
-| V-05 | `CoreTripCatalogue` moves to `metro.ticketing.core`, gains `trip(...)` with stop times; validation uses a 0.8 s timeout, one attempt |
+| V-05 | `CoreTripCatalogue` gains `trip(...)` with stop times; stays in `occupancy`, same timeout and circuit (changed while building) |
 | V-06 | Current service day in `Europe/Lisbon`; yesterday's after-midnight trip until its last stop time |
 | V-07 | Unique request id per account; partial unique index on accepted (ticket, trip, day) |
 | V-08 | Single → `USED` + state change row; pass → `expires_at` once |
 | V-09 | `TicketValidated` = 008's proposal, through the outbox |
 | V-10 | Staff: day activity (≤ 500 rows + totals) and ticket usage; no account data |
-| V-11 | Pages `/validate` and `/staff/validations`; attempt id kept in `sessionStorage` until decided |
-| V-12 | One log line and `ticketing_validations_total{result,reason}` per decision |
+| V-11 | Pages `/account/validate` and `/staff/validations`; attempt id kept in `sessionStorage` until decided |
+| V-12 | One log line per decision (no counter: no Micrometer in `ticketing`) |
 
 ## Open Points
 
@@ -85,7 +85,7 @@ Post-design re-check: no new component, no new dependency, no cross-schema write
 |---|---|---|---|---|
 | O-01 | Team-Plan.md names @Paulo71092 as owner of 007; @hramos08 is building it | Update Team-Plan.md in the PR of this plan | team | nothing |
 | O-02 | U4 / 008 T032: does the team accept `TicketValidated` as 008 proposed it? | Yes (A-03) | team (U4), @rodrigomanao | freezing the event |
-| O-03 | V-05 moves and extends 008's `CoreTripCatalogue` | Accept; `exists` and 008's tests unchanged | @rodrigomanao | the move only (a copy would also work) |
+| O-03 | V-05 extends 008's `TripCatalogue` and `CoreTripCatalogue` (not moved) | Accept; `exists` and 008's tests unchanged | @rodrigomanao | nothing |
 | O-04 | 011 Q3: may staff see which account a ticket belongs to? | No here (A-04); 011 decides for its own pages | team | nothing in 007 |
 | O-05 | Will 012 measure SC-005 (validations under 1 s) under TD-05? | Yes | @hramos08 (012) | SC-005 |
 
@@ -114,7 +114,7 @@ Backend/services/ticketing/src/
 ├── main/java/metro/ticketing/
 │   ├── validation/      # ValidationController, StaffValidationController, ValidationService,
 │   │                    # ValidationRepository, ServiceDayResolver, Reason, request/response records
-│   ├── core/            # CoreTripCatalogue, TripCatalogue, CoreCallPolicy, ServiceDays (moved from occupancy/)
+│   ├── occupancy/       # (008) TripCatalogue and CoreTripCatalogue extended with trip(...)
 │   ├── tickets/         # TicketRepository: lock, mark used, set expiry (006)
 │   ├── events/          # (008) unchanged; TICKET_VALIDATED already declared
 │   └── security/        # + VALIDATION_REQUEST_REUSED, TICKET_NOT_FOUND error codes
@@ -122,12 +122,11 @@ Backend/services/ticketing/src/
 └── test/java/metro/ticketing/validation/
 
 Frontend/apps/web/
-├── app/validate/               # validator page (passenger)
+├── app/account/validate/       # validator page (passenger)
 ├── app/staff/validations/      # activity and ticket lookup, linked from app/staff/page.tsx
 ├── app/account/tickets/        # link "Validate" next to an ACTIVE ticket
 ├── lib/validations-api.ts      # server calls to ticketing with the session token
-├── tests/                      # Vitest
-└── e2e/                        # Playwright: buy → validate → see USED
+└── tests/                      # Vitest
 ```
 
 **Structure Decision**: existing `ticketing` and `web`; no new component, no gateway change (`/api/ticketing/` is

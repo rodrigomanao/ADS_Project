@@ -22,7 +22,7 @@ and a seeded staff account (005). A trip of today: any line, direction and trip 
 
 `make up`, then the web address it prints. On the VMs, the gateway address.
 
-1. **Accept a single ticket** (US1.1): as the passenger, at `/validate`, choose the single ticket, a line, direction,
+1. **Accept a single ticket** (US1.1): as the passenger, at `/account/validate`, choose the single ticket, a line, direction,
    trip and stop of today → accepted; `/account/tickets` shows it `USED`.
 2. **Refusals** (US1.2, US1.7, SC-001): validate the same single ticket again → "already used"; validate the pass
    twice on the same trip → second "already validated on this trip"; on another trip → accepted.
@@ -40,7 +40,7 @@ and a seeded staff account (005). A trip of today: any line, direction and trip 
    accepted.
 9. **Staff activity** (US3, SC-007): as staff, open `/staff/validations` for today → every attempt once, with
    totals; filter by line, trip and result; look up the single ticket → its attempts.
-10. **`ticketing` down** (FR-013): stop `ticketing` → `/validate` and `/staff/validations` say it is unavailable; lines
+10. **`ticketing` down** (FR-013): stop `ticketing` → `/account/validate` and `/staff/validations` say it is unavailable; lines
     and timetables work.
 11. **Time** (SC-005): measured by 012 under the load of TD-05.
 

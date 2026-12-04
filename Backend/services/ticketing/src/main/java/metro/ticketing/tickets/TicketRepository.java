@@ -16,6 +16,11 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class TicketRepository {
 
+    private static final String SELECT = """
+            SELECT id, account_id, purchase_request_id, type_code, type_name, conditions,
+                price_paid_cents, status, purchased_at, expires_at
+            FROM ticket""";
+
     private final JdbcClient jdbc;
 
     public TicketRepository(JdbcClient jdbc) {
@@ -43,6 +48,48 @@ public class TicketRepository {
                         """)
                 .param("accountId", accountId)
                 .query(TicketRepository::ticket).list();
+    }
+
+    /** A ticket of an account, or empty when it does not exist or belongs to another account (007 A-08). */
+    public Optional<Ticket> findOwned(UUID ticketId, UUID accountId) {
+        return jdbc.sql(SELECT + " WHERE id = :id AND account_id = :accountId")
+                .param("id", ticketId)
+                .param("accountId", accountId)
+                .query(TicketRepository::ticket).optional();
+    }
+
+    /** A ticket by its identifier, whoever owns it (staff look-up, 007 FR-012). */
+    public Optional<Ticket> findById(UUID ticketId) {
+        return jdbc.sql(SELECT + " WHERE id = :id").param("id", ticketId).query(TicketRepository::ticket).optional();
+    }
+
+    /**
+     * Reads a ticket and locks its row until the transaction ends, so that concurrent validations of it are judged
+     * one after the other (007 FR-007, research V-04). Must run inside a transaction.
+     */
+    public Optional<Ticket> lock(UUID ticketId) {
+        return jdbc.sql(SELECT + " WHERE id = :id FOR UPDATE")
+                .param("id", ticketId)
+                .query(TicketRepository::ticket).optional();
+    }
+
+    /** A single ticket is used up by its accepted validation; its state change is kept (007 FR-006, TD-06). */
+    public void markUsed(UUID ticketId, Instant at) {
+        jdbc.sql("UPDATE ticket SET status = 'USED' WHERE id = :id AND status = 'ACTIVE'")
+                .param("id", ticketId)
+                .update();
+        jdbc.sql("INSERT INTO ticket_state_change (ticket_id, status, changed_at) VALUES (:id, 'USED', :at)")
+                .param("id", ticketId)
+                .param("at", utc(at))
+                .update();
+    }
+
+    /** The 24 hours of a pass start at its first accepted validation; later ones change nothing (Q-01). */
+    public void startPass(UUID ticketId, Instant expiresAt) {
+        jdbc.sql("UPDATE ticket SET expires_at = :expiresAt WHERE id = :id AND expires_at IS NULL")
+                .param("id", ticketId)
+                .param("expiresAt", utc(expiresAt))
+                .update();
     }
 
     /** Stores a new active ticket and its first state change; false when the request already has a ticket. */

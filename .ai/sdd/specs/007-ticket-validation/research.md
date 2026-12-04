@@ -50,8 +50,10 @@ Each item: decision, rationale, alternatives. Ids `V-xx` are local to this plan.
 
 - **Decision**: extend `occupancy.TripCatalogue`/`CoreTripCatalogue` with `Optional<ScheduledTrip> trip(lineId,
   directionId, serviceDate, tripId)` returning the trip's stops with `scheduledTime` and `dayOffset`; `exists(...)`
-  becomes a call to it. Same cache (10 min), timeout, retry and circuit breaker (`CoreCallPolicy`). The class moves to
-  a shared package `metro.ticketing.core` so neither feature imports the other's package.
+  becomes a call to it. Same cache (10 min), timeout, retry and circuit breaker (`CoreCallPolicy`).
+  **Changed while building (2026-12-04)**: the class stays in `metro.ticketing.occupancy` (no move, so 008's code
+  and tests keep their package) and validation uses the same instance and settings (2 s timeout, 2 attempts); the
+  separate 0.8 s timeout below was not built.
 - **Rationale**: one client, one circuit, one cache for `core`'s timetables (tech-stack.md: timeout, retry, circuit
   breaker). With the cache warm, the check costs no network call (SC-005).
 - **Alternatives**: a second client in `validation` — rejected: two circuits on the same dependency.
@@ -98,7 +100,8 @@ Each item: decision, rationale, alternatives. Ids `V-xx` are local to this plan.
 
 ## V-11 Web pages
 
-- **Decision**: `/validate` (passenger): own `ACTIVE` tickets from 006, then line, direction, a trip of today from
+- **Decision** (path changed while building to `/account/validate`, so `proxy.ts` guards it for passengers):
+  `/validate` (passenger): own `ACTIVE` tickets from 006, then line, direction, a trip of today from
   `core`'s timetable, and a stop of that trip; shows the decision and its reason in words. The attempt identifier is
   created when the form opens and kept in `sessionStorage` until a decision is shown, as 006's purchase key (P-09).
   `/staff/validations`: day, line, trip, result filters, totals, and a ticket lookup box; linked from `app/staff/page.tsx`.
@@ -106,6 +109,7 @@ Each item: decision, rationale, alternatives. Ids `V-xx` are local to this plan.
 
 ## V-12 Observability
 
-- **Decision**: one log line per decision (attempt id, result, reason, correlation id; no account id) and a counter
-  `ticketing_validations_total{result,reason}`; the existing correlation id filter.
+- **Decision**: one log line per decision (attempt id, result, reason, correlation id; no account id); the existing
+  correlation id filter. **Changed while building**: no counter, because `ticketing` has no Micrometer dependency and
+  the plan adds none; 013 can count the log lines.
 - **Rationale**: principles VII; 013 can alert on a rise of `TRIP_CHECK_UNAVAILABLE`.
