@@ -2528,6 +2528,25 @@ The agent asked two questions:
 
 **Human review and intervention:** @rodrigomanao reported it and reviews the change before committing.
 
+### PR-2026-12-04-08 — Feature 010 web foundation: specification and common states
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright for screenshots
+- **Context:** `Documentation/Team-Plan.md` (010), `Documentation/Structure.md` (RNF-18, Q-05), the 005 plan (O-02), the 008 spec as the format, and the web code
+
+**Prompt:** "On this same branch, let's do 010 now."
+
+**Effect:**
+- Questions asked first, answered by @rodrigomanao: record the hand-written clients as a decision instead of generating clients from OpenAPI; build the not-found and error pages now; record that 010 owns `proxy.ts` and the session code without moving files. Running Playwright in CI was not chosen and stays open (O-01).
+- New `.ai/sdd/specs/010-web-foundation/` with `spec.md` (4 user stories, FR-001 to FR-012, SC-001 to SC-004, decisions D-1 to D-3, open O-01 and O-02), `plan.md`, `tasks.md` (T001 to T009 record what was built with other features; T010 to T015 done; T016 to T018 open) and `validation.md`.
+- New `app/not-found.tsx`, `app/error.tsx`, `app/loading.tsx` and `app/ui/LostLine.tsx` (a line that runs out, drawn in CSS, with a reduced-motion path); `tests/common-states.test.tsx`. The error page shows the error reference and never its message.
+- `proxy.ts` comment: owned by 010 (D-2). `Team-Plan.md`: 010 Spec, Plan and Built ticked, Dev not. Specs `README.md`: row for 010.
+- While writing, one statement was corrected against the code: a body of the wrong shape is reported as an error, not as "unavailable".
+- **Checks:** web lint, typecheck, 365 tests and build pass; on `make up` an unknown address answers 404 with the new page at 1440 and 390 px. Not run: the error page on the stack, SC-001 and SC-003 route by route, `npm run e2e`.
+
+**Human review and intervention:** @rodrigomanao chose the scope and reviews the documents and code before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

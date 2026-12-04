@@ -59,7 +59,8 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
 
 #### Web foundation
 - **010 web-foundation** [@rodrigomanao] | Start after: none
-  - [ ] Spec  - [ ] Plan  - [ ] Built  - [ ] Dev
+  - [x] Spec  - [x] Plan  - [x] Built  - [ ] Dev
+  - 2026-12-04: spec written after the code (`.ai/sdd/specs/010-web-foundation/`). Hand-written clients instead of generated ones (D-1); 010 owns `proxy.ts` and the session code from 005 (D-2); common not-found, error and loading pages added (D-3). Open: check on the development deployment, Playwright in CI (O-01), server actions behind the gateway (O-02).
   - Layout and navigation for the passenger area and the staff area, TypeScript clients generated from each service's OpenAPI, login state and route guard by profile (Q-05), common error and "service unavailable" states (RNF-03, RNF-18). Each feature owner adds their pages on top.
 
 #### Network and history (`core` + web) — @hramos08

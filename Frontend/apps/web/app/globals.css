@@ -7225,3 +7225,144 @@ textarea.input {
   font-size: 0.88rem;
   font-weight: 700;
 }
+
+/* ---------- Common states (010): not found, page error, loading ---------- */
+.state-card {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  max-width: 640px;
+  padding: 28px;
+  border-radius: var(--radius-lg);
+}
+
+.state-card__text {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 1.05rem;
+}
+
+.state-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.state-card__reference {
+  margin: 0;
+  color: var(--ink-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+}
+
+.lost-line {
+  width: min(320px, 100%);
+  height: auto;
+  overflow: visible;
+}
+
+.lost-line__track {
+  fill: none;
+  stroke: var(--line);
+  stroke-linecap: round;
+  stroke-width: 6;
+  stroke-dasharray: 190;
+  stroke-dashoffset: 190;
+  animation: lost-line-draw 900ms var(--ease-out) 200ms forwards;
+}
+
+.lost-line__gap {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-dasharray: 2 10;
+  stroke-linecap: round;
+  stroke-width: 4;
+}
+
+.lost-line__stop {
+  fill: #ffffff;
+  stroke: var(--line);
+  stroke-width: 4;
+  opacity: 0;
+  animation: lost-line-stop 300ms var(--ease-out) forwards;
+  animation-delay: calc(200ms + var(--n) * 220ms);
+}
+
+.lost-line__missing {
+  fill: #ffffff;
+  stroke: var(--border-strong);
+  stroke-dasharray: 3 4;
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lost-line-pulse 2.4s ease-in-out 1.3s infinite;
+}
+
+@keyframes lost-line-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes lost-line-stop {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lost-line-pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+}
+
+.page-loading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  min-height: 40vh;
+  color: var(--ink-muted);
+  font-weight: 700;
+  opacity: 0;
+  animation: lost-line-stop 200ms var(--ease-out) 400ms forwards;
+}
+
+.page-loading__dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.page-loading__dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line-red);
+  animation: lost-line-pulse 1s ease-in-out infinite;
+}
+
+.page-loading__dots span:nth-child(2) {
+  background: var(--line-blue);
+  animation-delay: 150ms;
+}
+
+.page-loading__dots span:nth-child(3) {
+  background: var(--line-green);
+  animation-delay: 300ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lost-line__track,
+  .lost-line__stop,
+  .page-loading {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  .lost-line__missing,
+  .page-loading__dots span {
+    animation: none;
+  }
+}
