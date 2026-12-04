@@ -23,7 +23,7 @@ public class PreferenceRepository {
         this.clock = clock;
     }
 
-    /** The four types, always, in the order of {@link ChangeType}. */
+    /** The five types, always, in the order of {@link ChangeType}. */
     public List<Preference> of(UUID accountId) {
         Set<ChangeType> off = jdbc.sql("""
                         SELECT change_type FROM preference WHERE account_id = :accountId AND NOT enabled

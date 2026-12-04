@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -37,6 +38,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class CoreNetwork implements Network {
 
+    private static final ZoneId ZONE = ZoneId.of("Europe/Lisbon");
     private static final int LABEL_LENGTH = 500;
     private static final Pattern TIME = Pattern.compile("([01]\\d|2[0-3]):[0-5]\\d");
     private static final Map<String, String> DAY_NAMES = Map.of(
@@ -58,7 +60,13 @@ public class CoreNetwork implements Network {
         }
     }
 
-    private record Kept(CompletableFuture<?> answer, Instant until) {
+    private record Kept(CompletableFuture<?> answer, Instant asked, Instant until) {
+
+        /** Not on another day: core answers with the timetable of its day (P-11). */
+        boolean usable(Instant now) {
+            return now.isBefore(until)
+                    && now.atZone(ZONE).toLocalDate().equals(asked.atZone(ZONE).toLocalDate());
+        }
     }
 
     /** The time left for all the calls of one search. */
@@ -262,7 +270,7 @@ public class CoreNetwork implements Network {
         Instant now = clock.instant();
         CompletableFuture<T> mine = new CompletableFuture<>();
         Kept entry = kept.compute(path, (key, old) ->
-                old != null && now.isBefore(old.until()) ? old : new Kept(mine, now.plus(keep)));
+                old != null && old.usable(now) ? old : new Kept(mine, now, now.plus(keep)));
         if (entry.answer() == mine) {
             call(path, read).whenComplete((value, failure) -> {
                 if (failure == null) {

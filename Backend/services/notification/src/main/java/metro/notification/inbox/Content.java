@@ -7,19 +7,31 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import metro.notification.inbox.Disruption.Scope;
 import metro.notification.inbox.Matching.Followed;
 import metro.notification.network.TargetCopy;
+import metro.notification.network.TargetKind;
 import metro.notification.subscriptions.ChangeType;
 
 /**
  * What a notification keeps, as it was when processed (P-07): the disruption, the names known from the copies of the
- * subscriptions that matched, and their labels. Fields without a value are left out.
+ * subscriptions that matched, and their labels; or the timetable change, with the trips that end. Fields without a
+ * value are left out.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Content(ChangeType type, Scope scope, Named line, String tripId, Named direction, LocalDate serviceDate,
         Instant departureAt, List<Named> stops, Instant periodStart, Instant periodEnd, Integer delayMinutes,
-        String notice, List<String> because) {
+        String notice, List<String> because, String serviceDayType, LocalDate effectiveFrom,
+        List<String> endingTrips) {
+
+    /** Of a disruption. */
+    public Content(ChangeType type, Scope scope, Named line, String tripId, Named direction, LocalDate serviceDate,
+            Instant departureAt, List<Named> stops, Instant periodStart, Instant periodEnd, Integer delayMinutes,
+            String notice, List<String> because) {
+        this(type, scope, line, tripId, direction, serviceDate, departureAt, stops, periodStart, periodEnd,
+                delayMinutes, notice, because, null, null, null);
+    }
 
     /** An identifier with its name, or with itself when no name is known. */
     public record Named(String id, String name) {
@@ -33,21 +45,32 @@ public record Content(ChangeType type, Scope scope, Named line, String tripId, N
         return new Content(disruption.type(), disruption.scope(),
                 disruption.lineId() == null ? null : named(disruption.lineId(), matched),
                 disruption.tripId(),
-                trip ? direction(disruption, matched) : null,
+                trip ? direction(disruption.lineId(), disruption.directionId(), matched) : null,
                 disruption.serviceDate(),
                 trip ? disruption.periodStart() : null,
                 stops, disruption.periodStart(), disruption.periodEnd(), disruption.delayMinutes(),
-                disruption.notice(), matched.stream().map(followed -> followed.target().label()).toList());
+                disruption.notice(), labels(matched.stream()));
+    }
+
+    /** A trip that matched is one that ends (P-11). */
+    static Content of(ScheduleChange change, List<Followed> matched) {
+        return new Content(ChangeType.SCHEDULE, null, named(change.lineId(), matched), null,
+                direction(change.lineId(), change.directionId(), matched), null, null, null, null, null, null, null,
+                labels(matched.stream()), change.serviceDayType(), change.effectiveFrom(),
+                labels(matched.stream().filter(followed -> followed.kind() == TargetKind.TRIP)));
+    }
+
+    private static List<String> labels(Stream<Followed> followed) {
+        return followed.map(one -> one.target().label()).toList();
     }
 
     private static Named named(String id, List<Followed> matched) {
         return new Named(id, firstKnown(id, matched, copy -> copy.names().get(id)));
     }
 
-    private static Named direction(Disruption disruption, List<Followed> matched) {
-        String id = disruption.directionId();
+    private static Named direction(String lineId, String id, List<Followed> matched) {
         return new Named(id, firstKnown(id, matched, copy -> copy.directionNames().stream()
-                .filter(name -> name.lineId().equals(disruption.lineId()) && name.directionId().equals(id))
+                .filter(name -> name.lineId().equals(lineId) && name.directionId().equals(id))
                 .map(TargetCopy.DirectionName::name).findFirst().orElse(null)));
     }
 

@@ -103,6 +103,9 @@ class InboxTest {
     private Processing processing;
 
     @Autowired
+    private ScheduleProcessing schedules;
+
+    @Autowired
     private SubscriptionRepository subscriptions;
 
     @MockitoSpyBean
@@ -446,6 +449,33 @@ class InboxTest {
             as(account, operation).andExpect(status().isServiceUnavailable())
                     .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"));
         }
+    }
+
+    /** 009 T049, FR-024: a timetable change and a disruption, each with its own fields only. */
+    @Test
+    void bothShapesOfNotification() throws Exception {
+        String line = "l-" + UUID.randomUUID();
+        follow(line, Map.of(line, "Line 1"));
+        Disruption disruption = new Disruption(UUID.randomUUID(), ChangeType.DELAY, Scope.LINE, line, null, null, null,
+                List.of(), NOW, NOW.plusSeconds(60), 10, null);
+        ScheduleChange change = new ScheduleChange(line, line, "out", "SATURDAY", LocalDate.parse("2026-12-12"));
+        processing.process(UUID.randomUUID(), disruption);
+        schedules.process(UUID.randomUUID(), change);
+        List<Long> ids = ids(account);
+
+        as(account, get(LIST)).andExpect(status().isOk()).andExpect(content().json("""
+                {"more":false,"notifications":[
+                 {"id":%d,"changeId":"%s","type":"SCHEDULE","line":{"id":"%s","name":"Line 1"},
+                  "direction":{"id":"out","name":"A → B"},"serviceDayType":"SATURDAY","effectiveFrom":"2026-12-12",
+                  "because":["My line"],"endingTrips":[],"receivedAt":"%s","read":false},
+                 {"id":%d,"changeId":"%s","type":"DELAY","scope":"LINE","line":{"id":"%s","name":"Line 1"},"stops":[],
+                  "periodStart":"%s","periodEnd":"%s","delayMinutes":10,"because":["My line"],"receivedAt":"%s",
+                  "read":false}]}
+                """.formatted(ids.get(1), change.id(), line, NOW, ids.get(0), disruption.id(), line, NOW,
+                NOW.plusSeconds(60), NOW), JsonCompareMode.STRICT));
+
+        mark(account, ids.get(1)).andExpect(status().isOk());
+        unread(account, 1);
     }
 
     private void follow(String line, Map<String, String> names) {

@@ -222,6 +222,23 @@ class CoreNetworkTest {
         assertThat(core.asked()).hasSize(2 * first);
     }
 
+    /** Core answers by its own day, in Lisbon: after midnight another timetable may be the current one (009 P-11). */
+    @Test
+    void doesNotUseAnAnswerOnAnotherDayInLisbon() {
+        for (String midnight : new String[] {"2026-12-04T00:00:00Z", "2027-06-04T23:00:00Z"}) {
+            clock.move(Duration.between(clock.instant(), Instant.parse(midnight).minusSeconds(60)));
+            network.find(TargetKind.TRIP, "full");
+            int asked = core.asked().size();
+            clock.move(Duration.ofSeconds(59));
+            network.find(TargetKind.TRIP, "full");
+            assertThat(core.asked()).hasSize(asked);
+
+            clock.move(Duration.ofSeconds(1));
+            network.find(TargetKind.TRIP, "full");
+            assertThat(core.asked()).hasSizeGreaterThan(asked);
+        }
+    }
+
     @Test
     void askingTheSameTenTimesAtOnceAsksCoreOnce() throws Exception {
         core.delay(200);

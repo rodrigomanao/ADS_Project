@@ -166,7 +166,7 @@ class SubscriptionControllerTest {
     }
 
     @Test
-    void givesTheFourPreferences() throws Exception {
+    void givesThePreferences() throws Exception {
         when(preferences.of(ACCOUNT)).thenReturn(List.of(new Preference(ChangeType.DELAY, true),
                 new Preference(ChangeType.STOP, false)));
 
@@ -183,6 +183,17 @@ class SubscriptionControllerTest {
 
         as(body(put("/api/v1/preferences/DIVERSION"), "{\"enabled\":" + enabled + "}")).andExpect(status().isOk())
                 .andExpect(content().json("{\"changeType\":\"DIVERSION\",\"enabled\":" + enabled + "}",
+                        JsonCompareMode.STRICT));
+    }
+
+    /** 009 T049, C-16: timetable changes have a preference too. */
+    @Test
+    void savesThePreferenceOfTimetableChanges() throws Exception {
+        when(preferences.set(ACCOUNT, ChangeType.SCHEDULE, false))
+                .thenReturn(new Preference(ChangeType.SCHEDULE, false));
+
+        as(body(put("/api/v1/preferences/SCHEDULE"), "{\"enabled\":false}")).andExpect(status().isOk())
+                .andExpect(content().json("{\"changeType\":\"SCHEDULE\",\"enabled\":false}",
                         JsonCompareMode.STRICT));
     }
 

@@ -21,8 +21,12 @@ final class Matching {
     /** Contains every kind of day and every date of the calendar (P-06). */
     private static final int MAX_DAYS = 400;
 
-    /** A subscription and what is known of its target. */
-    record Followed(TargetKind kind, String targetId, TargetCopy target) {
+    /** A subscription, what is known of its target, and the day on which a trip stops being followed, if known. */
+    record Followed(TargetKind kind, String targetId, TargetCopy target, LocalDate endsOn) {
+
+        Followed(TargetKind kind, String targetId, TargetCopy target) {
+            this(kind, targetId, target, null);
+        }
     }
 
     private Matching() {
@@ -33,6 +37,21 @@ final class Matching {
             case LINE -> matchesLine(disruption, followed);
             case STOP -> matchesStop(disruption, followed);
             case TRIP -> matchesTrip(disruption, followed);
+        };
+    }
+
+    /** Whether a new timetable concerns a subscription (FR-025; P-11). */
+    static boolean matches(ScheduleChange change, Followed followed) {
+        if (!followed.target().lineIds().contains(change.lineId())) {
+            return false;
+        }
+        TargetCopy.Copy copy = followed.target().copy();
+        return switch (followed.kind()) {
+            case LINE -> true;
+            case STOP -> copy.directions().contains(new TargetCopy.Direction(change.lineId(), change.directionId()));
+            case TRIP -> change.directionId().equals(copy.directionId())
+                    && change.serviceDayType().equals(copy.serviceDayType())
+                    && change.effectiveFrom().equals(followed.endsOn());
         };
     }
 
@@ -54,7 +73,8 @@ final class Matching {
 
     private static boolean matchesTrip(Disruption disruption, Followed trip) {
         if (disruption.scope() == Scope.TRIP) {
-            return trip.targetId().equals(disruption.tripId());
+            return trip.targetId().equals(disruption.tripId())
+                    && (trip.endsOn() == null || disruption.serviceDate().isBefore(trip.endsOn()));
         }
         TargetCopy.Copy copy = trip.target().copy();
         if (disruption.scope() == Scope.LINE && !copy.lineId().equals(disruption.lineId())) {
@@ -63,14 +83,18 @@ final class Matching {
         List<TargetCopy.Call> calls = hasStops(disruption)
                 ? copy.calls().stream().filter(call -> disruption.stopIds().contains(call.stopId())).toList()
                 : copy.calls().stream().limit(1).toList();
-        return !calls.isEmpty() && anyInPeriod(disruption, copy.serviceDayType(), calls);
+        return !calls.isEmpty() && anyInPeriod(disruption, copy.serviceDayType(), calls, trip.endsOn());
     }
 
     /** Over the service days that can have a call in the period, each with the calls of the trip on it. */
-    private static boolean anyInPeriod(Disruption disruption, String dayType, List<TargetCopy.Call> calls) {
+    private static boolean anyInPeriod(Disruption disruption, String dayType, List<TargetCopy.Call> calls,
+            LocalDate endsOn) {
         LocalDate first = disruption.periodStart().atZone(ZONE).toLocalDate().minusDays(1);
         LocalDate last = disruption.periodEnd().atZone(ZONE).toLocalDate();
         LocalDate limit = first.plusDays(MAX_DAYS);
+        if (endsOn != null && endsOn.isBefore(limit)) {
+            limit = endsOn; // a trip is followed until the day before (FR-026)
+        }
         for (LocalDate day = first; !day.isAfter(last) && day.isBefore(limit); day = day.plusDays(1)) {
             LocalDate date = day;
             if (ServiceDayCalendar.categoryOf(date).equals(dayType)

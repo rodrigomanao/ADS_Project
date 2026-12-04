@@ -43,7 +43,8 @@ class PreferencesTest {
     void allStartOnWithoutRows() {
         assertThat(preferences.of(account)).containsExactly(
                 new Preference(ChangeType.DELAY, true), new Preference(ChangeType.CANCELLATION, true),
-                new Preference(ChangeType.DIVERSION, true), new Preference(ChangeType.STOP, true));
+                new Preference(ChangeType.DIVERSION, true), new Preference(ChangeType.STOP, true),
+                new Preference(ChangeType.SCHEDULE, true));
         assertThat(rows(account)).isZero();
     }
 
@@ -52,7 +53,7 @@ class PreferencesTest {
     void changesRepeatsAndChangesBack(ChangeType type) {
         preferences.set(account, type, false);
         preferences.set(account, type, false);
-        assertThat(preferences.of(account)).hasSize(4)
+        assertThat(preferences.of(account)).hasSize(5)
                 .allSatisfy(one -> assertThat(one.enabled()).isEqualTo(one.changeType() != type));
 
         preferences.set(account, type, true);
@@ -62,14 +63,14 @@ class PreferencesTest {
 
     @RepeatedTest(10)
     void tenAtOnceOfAllTypesLeaveOneRowEach() throws Exception {
-        CyclicBarrier start = new CyclicBarrier(40);
+        CyclicBarrier start = new CyclicBarrier(50);
         List<Future<?>> results = new ArrayList<>();
-        try (ExecutorService threads = Executors.newFixedThreadPool(40)) {
-            for (int i = 0; i < 40; i++) {
+        try (ExecutorService threads = Executors.newFixedThreadPool(50)) {
+            for (int i = 0; i < 50; i++) {
                 int number = i;
                 results.add(threads.submit(() -> {
                     start.await();
-                    preferences.set(account, ChangeType.values()[number % 4], number % 8 < 4);
+                    preferences.set(account, ChangeType.values()[number % 5], number % 10 < 5);
                     return null;
                 }));
             }
@@ -77,7 +78,7 @@ class PreferencesTest {
         for (Future<?> result : results) {
             result.get();
         }
-        assertThat(rows(account)).isEqualTo(4);
+        assertThat(rows(account)).isEqualTo(5);
         Arrays.stream(ChangeType.values()).forEach(type -> preferences.set(account, type, false));
         assertThat(preferences.of(account)).noneMatch(Preference::enabled);
     }

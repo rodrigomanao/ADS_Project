@@ -17,8 +17,8 @@ import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.TransactionSystemException;
 
 /**
- * Broker objects of this service (contracts/disruption-consumer.md): its queue on the shared {@code metro.events}
- * exchange and its dead letters, declared when it connects, whether or not anybody is subscribed.
+ * Broker objects of this service (contracts/disruption-consumer.md and schedule-consumer.md): its queues on the shared
+ * {@code metro.events} exchange and their dead letters, declared when it connects, whether or not anybody subscribed.
  */
 @Configuration(proxyBeanMethods = false)
 public class EventsConfig {
@@ -27,6 +27,9 @@ public class EventsConfig {
     static final String DISRUPTION_CREATED = "disruption.created.v1";
     static final String QUEUE = "notification.disruption-created";
     static final String DEAD_LETTERS = QUEUE + ".dlq";
+    static final String SCHEDULE_CHANGED = "schedule.changed.v1";
+    static final String SCHEDULE_QUEUE = "notification.schedule-changed";
+    static final String SCHEDULE_DEAD_LETTERS = SCHEDULE_QUEUE + ".dlq";
 
     /** Failures of the database are tried again without limit; the message stays unacknowledged (P-08). */
     @Bean
@@ -82,5 +85,21 @@ public class EventsConfig {
     @Bean
     Binding disruptionBinding(Queue disruptionQueue, TopicExchange eventsExchange) {
         return BindingBuilder.bind(disruptionQueue).to(eventsExchange).with(DISRUPTION_CREATED);
+    }
+
+    @Bean
+    Queue scheduleQueue() {
+        return QueueBuilder.durable(SCHEDULE_QUEUE).deadLetterExchange("").deadLetterRoutingKey(SCHEDULE_DEAD_LETTERS)
+                .build();
+    }
+
+    @Bean
+    Queue scheduleDeadLetters() {
+        return QueueBuilder.durable(SCHEDULE_DEAD_LETTERS).build();
+    }
+
+    @Bean
+    Binding scheduleBinding(Queue scheduleQueue, TopicExchange eventsExchange) {
+        return BindingBuilder.bind(scheduleQueue).to(eventsExchange).with(SCHEDULE_CHANGED);
     }
 }

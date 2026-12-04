@@ -279,6 +279,91 @@ class MatchingTest {
         assertMatch(ofTrip(ChangeType.DELAY, "l1", "t1"), empty);
     }
 
+    /** 009 T047, FR-026: a disruption of the trip itself, on service days before, at and after the end. */
+    @ParameterizedTest
+    @CsvSource({"2026-12-04, true", "2026-12-03, false", "2026-12-02, false", "2027-12-03, true"})
+    void tripThatEndsAndADisruptionOfIt(LocalDate endsOn, boolean matches) {
+        assertThat(matches(ofTrip(ChangeType.DELAY, "l1", "t1"), ending(TRIP, endsOn))).isEqualTo(matches);
+        assertThat(matches(ofTrip(ChangeType.DIVERSION, "l1", "t1", "a"), ending(TRIP, endsOn))).isEqualTo(matches);
+    }
+
+    /** The same for a disruption of the line, with and without stops, and of a stop. */
+    @ParameterizedTest
+    @CsvSource({
+        "2026-12-04, 2026-12-03T00:00:00Z, 2026-12-04T00:00:00Z, true",
+        "2026-12-03, 2026-12-03T00:00:00Z, 2026-12-04T00:00:00Z, false",
+        "2026-12-02, 2026-12-03T00:00:00Z, 2026-12-04T00:00:00Z, false",
+        "2026-12-04, 2026-12-03T00:00:00Z, 2026-12-05T00:00:00Z, true",
+        "2026-12-04, 2026-12-04T00:00:00Z, 2026-12-31T00:00:00Z, false",
+        "2026-12-07, 2026-12-04T11:00:00Z, 2026-12-31T00:00:00Z, false",
+        "2026-12-08, 2026-12-04T11:00:00Z, 2026-12-31T00:00:00Z, true"
+    })
+    void tripThatEndsAndADisruptionOfItsLineOrStop(LocalDate endsOn, String from, String to, boolean matches) {
+        Matching.Followed trip = ending(TRIP, endsOn);
+        assertThat(matches(ofLine(ChangeType.DELAY, "l1", from, to), trip)).isEqualTo(matches);
+        assertThat(matches(ofLine(ChangeType.DIVERSION, "l1", from, to, "a"), trip)).isEqualTo(matches);
+        assertThat(matches(ofStop("a", from, to), trip)).isEqualTo(matches);
+    }
+
+    /** Run on the last day, after midnight: it is of the service day before. */
+    @Test
+    void tripOfTheLastDayThatRunsAfterMidnight() {
+        Matching.Followed night = trip("n", "WEEKDAY", "a 23:50", "b 00:10+1");
+        Disruption disruption = ofStop("b", "2026-12-04T00:00:00Z", "2026-12-04T01:00:00Z");
+
+        assertMatch(disruption, ending(night, LocalDate.parse("2026-12-04")));
+        assertNoMatch(disruption, ending(night, LocalDate.parse("2026-12-03")));
+    }
+
+    /** 009 T047, FR-025: each cell of the matching table of the timetable changes. */
+    @ParameterizedTest
+    @CsvSource({
+        "l1, out, WEEKDAY, 2026-12-14, true, true, true",
+        "l2, out, WEEKDAY, 2026-12-14, false, false, false",
+        "l1, back, WEEKDAY, 2026-12-14, true, false, false",
+        "l1, out, SATURDAY, 2026-12-14, true, true, false",
+        "l1, out, SUNDAY_OR_HOLIDAY, 2026-12-14, true, true, false",
+        "l1, out, WEEKDAY, 2026-12-15, true, true, false", // after the timetable that ends the trip
+        "l1, out, WEEKDAY, 2026-12-11, true, true, false", // before the trip was subscribed
+        "L1, out, WEEKDAY, 2026-12-14, false, false, false"
+    })
+    void timetableChange(String line, String direction, String day, LocalDate from, boolean ofLine, boolean ofStop,
+            boolean ofTrip) {
+        ScheduleChange change = new ScheduleChange("v1", line, direction, day, from);
+        Matching.Followed stop = stopOf(new TargetCopy.Direction("l9", "back"), new TargetCopy.Direction("l1", "out"));
+        Matching.Followed trip = ending(tripOf("l1", "t1", "out", "WEEKDAY", "a 10:00"), LocalDate.parse("2026-12-14"));
+
+        assertThat(Matching.matches(change, LINE)).isEqualTo(ofLine);
+        assertThat(Matching.matches(change, stop)).isEqualTo(ofStop);
+        assertThat(Matching.matches(change, trip)).isEqualTo(ofTrip);
+    }
+
+    /** The line and the direction are of the same pair, not one of each. */
+    @Test
+    void timetableChangeOfAStopServedByOthers() {
+        ScheduleChange change = new ScheduleChange("v1", "l1", "out", "WEEKDAY", LocalDate.parse("2026-12-14"));
+
+        assertThat(Matching.matches(change, stopOf(new TargetCopy.Direction("l1", "back"),
+                new TargetCopy.Direction("l2", "out")))).isFalse();
+        assertThat(Matching.matches(change, stopOf())).isFalse();
+    }
+
+    /** A trip subscribed on the first day or after it does not end. */
+    @Test
+    void timetableChangeOfATripThatDoesNotEnd() {
+        assertThat(Matching.matches(
+                new ScheduleChange("v1", "l1", "outbound", "WEEKDAY", LocalDate.parse("2026-12-14")), TRIP)).isFalse();
+    }
+
+    private static Matching.Followed ending(Matching.Followed trip, LocalDate endsOn) {
+        return new Matching.Followed(trip.kind(), trip.targetId(), trip.target(), endsOn);
+    }
+
+    private static Matching.Followed stopOf(TargetCopy.Direction... directions) {
+        return new Matching.Followed(TargetKind.STOP, "a", new TargetCopy("a", List.of("l1"), List.of("a"), List.of(),
+                new TargetCopy.Copy(Map.of(), List.of(), List.of(directions), null, null, null, null)));
+    }
+
     private static void assertMatch(Disruption disruption, Matching.Followed... followed) {
         for (Matching.Followed one : followed) {
             assertThat(matches(disruption, one)).as(one.kind() + " " + one.targetId()).isTrue();

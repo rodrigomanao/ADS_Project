@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -18,7 +19,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 009 T004: V1 in schema notification of PostgreSQL (data-model.md). Every test is rolled back. */
+/** 009 T004 and T044: V1 and V2 in schema notification of PostgreSQL (data-model.md). Every test is rolled back. */
 @SpringBootTest
 @Transactional
 class MigrationTest {
@@ -40,7 +41,7 @@ class MigrationTest {
         assertThat(jdbc.sql("""
                         SELECT table_name FROM information_schema.tables WHERE table_schema = 'notification'
                         """).query(String.class).list())
-                .contains("subscription", "preference", "processed_change", "notification");
+                .contains("subscription", "preference", "processed_change", "notification", "schedule_change");
     }
 
     @ParameterizedTest
@@ -112,14 +113,15 @@ class MigrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"DELAY", "CANCELLATION", "DIVERSION", "STOP"})
+    @ValueSource(strings = {"DELAY", "CANCELLATION", "DIVERSION", "STOP", "SCHEDULE"})
     void acceptsEachPreference(String type) {
         assertThat(prefer(type)).isEqualTo(1);
     }
 
-    @Test
-    void refusesAnotherChangeType() {
-        assertThrows(DataIntegrityViolationException.class, () -> prefer("SCHEDULE"));
+    @ParameterizedTest
+    @ValueSource(strings = {"TIMETABLE", "schedule", ""})
+    void refusesAnotherChangeType(String type) {
+        assertThrows(DataIntegrityViolationException.class, () -> prefer(type));
     }
 
     @Test
@@ -176,6 +178,89 @@ class MigrationTest {
         notify(ACCOUNT, claim(), null);
         assertThrows(DataIntegrityViolationException.class,
                 () -> jdbc.sql("UPDATE notification SET " + column + " = NULL").update());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"WEEKDAY", "SATURDAY", "SUNDAY_OR_HOLIDAY"})
+    void acceptsAScheduleChangeOfEachKindOfDay(String dayType) {
+        assertThat(change(claim(), "version-1", dayType)).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SUNDAY", "weekday", ""})
+    void refusesAnotherKindOfDay(String dayType) {
+        UUID change = claim();
+        assertThrows(DataIntegrityViolationException.class, () -> change(change, "version-1", dayType));
+    }
+
+    @Test
+    void refusesAScheduleChangeThatWasNotClaimed() {
+        assertThrows(DataIntegrityViolationException.class, () -> change(UUID.randomUUID(), "version-1", "WEEKDAY"));
+    }
+
+    @Test
+    void refusesASecondScheduleChangeOfOneClaim() {
+        UUID change = claim();
+        change(change, "version-1", "WEEKDAY");
+        assertThrows(DuplicateKeyException.class, () -> change(change, "version-2", "WEEKDAY"));
+    }
+
+    @Test
+    void refusesASecondScheduleChangeOfOneVersion() {
+        change(claim(), "version-1", "WEEKDAY");
+        UUID another = claim();
+        assertThrows(DuplicateKeyException.class, () -> change(another, "version-1", "WEEKDAY"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"timetable_version_id", "line_id", "direction_id", "service_day_type", "effective_from"})
+    void refusesAScheduleChangeWithoutARequiredColumn(String column) {
+        change(claim(), "version-1", "WEEKDAY");
+        assertThrows(DataIntegrityViolationException.class,
+                () -> jdbc.sql("UPDATE schedule_change SET " + column + " = NULL").update());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"timetable_version_id", "line_id", "direction_id"})
+    void boundsTheTextsOfAScheduleChange(String column) {
+        change(claim(), "version-1", "WEEKDAY");
+        String update = "UPDATE schedule_change SET " + column + " = :value WHERE timetable_version_id = 'version-1'";
+        assertThrows(DataIntegrityViolationException.class,
+                () -> jdbc.sql(update).param("value", "x".repeat(256)).update());
+    }
+
+    /** V1 with rows of passengers, then V2, in a schema of its own. */
+    @Test
+    void keepsTheRowsOfTheFirstVersion() {
+        var flyway = Flyway.configure()
+                .dataSource(ContainersSupport.POSTGRES.getJdbcUrl().replace("//localhost:", "//127.0.0.1:"),
+                        ContainersSupport.POSTGRES.getUsername(), ContainersSupport.POSTGRES.getPassword())
+                .schemas("upgrade_test").cleanDisabled(false);
+        flyway.load().clean();
+        flyway.target("1").load().migrate();
+        JdbcClient direct = JdbcClient.create(flyway.getDataSource());
+        direct.sql("""
+                INSERT INTO upgrade_test.subscription (id, account_id, kind, target_id, label, line_ids, stop_ids,
+                    trip_ids, copy, created_at)
+                VALUES (gen_random_uuid(), gen_random_uuid(), 'LINE', 'l', 'L', '{l}', '{}', '{}', '{}', now())
+                """).update();
+        direct.sql("INSERT INTO upgrade_test.preference VALUES (gen_random_uuid(), 'DELAY', false, now())").update();
+        flyway.target("latest").load().migrate();
+
+        assertThat(direct.sql("""
+                SELECT (SELECT count(*) FROM upgrade_test.active_subscription WHERE ends_on IS NULL)
+                    + (SELECT count(*) FROM upgrade_test.preference WHERE NOT enabled)
+                """).query(Integer.class).single()).isEqualTo(2);
+        flyway.load().clean();
+    }
+
+    private int change(UUID change, String version, String dayType) {
+        return jdbc.sql("""
+                        INSERT INTO schedule_change (change_id, timetable_version_id, line_id, direction_id,
+                            service_day_type, effective_from)
+                        VALUES (:change, :version, 'line-1', 'outbound', :dayType, DATE '2026-12-14')
+                        """)
+                .param("change", change).param("version", version).param("dayType", dayType).update();
     }
 
     private int subscribe(UUID account, String kind, String target, OffsetDateTime created, OffsetDateTime cancelled) {
