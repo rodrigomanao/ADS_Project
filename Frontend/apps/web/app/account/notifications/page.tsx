@@ -37,6 +37,16 @@ const DAYS = { WEEKDAY: "weekdays", SATURDAY: "Saturdays", SUNDAY_OR_HOLIDAY: "S
 const DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", day: "numeric", month: "short", year: "numeric" });
 const CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", hour: "2-digit", minute: "2-digit" });
 
+/** "Today", "Yesterday" or the day, in Lisbon time, to group the list (2026-12-04, @rodrigomanao). */
+function dayLabel(instant: string): string {
+  const key = (date: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon" }).format(date);
+  const now = new Date();
+  const day = key(new Date(instant));
+  if (day === key(now)) return "Today";
+  if (day === key(new Date(now.getTime() - 86_400_000))) return "Yesterday";
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", weekday: "long", day: "numeric", month: "long" }).format(new Date(instant));
+}
+
 /** A service day, which has no hour. */
 function dayOf(date: string): string {
   return DAY.format(new Date(`${date}T12:00:00Z`));
@@ -144,62 +154,94 @@ export default async function NotificationsPage({ searchParams }: Props) {
   const found = inbox.kind === "success" ? inbox.data.notifications : [];
   const unread = found.filter(({ read }) => !read).map(({ id }) => id);
 
+  // Kinds of change on this page, for the summary card.
+  const kinds = (Object.keys(TYPE) as (keyof typeof TYPE)[])
+    .map((kind) => ({ kind, count: found.filter((item) => item.type === kind).length }))
+    .filter(({ count }) => count > 0);
+  // The list, with a label before the first notification of each day (Lisbon time).
+  const rows: ({ day: string } | { item: Notification })[] = [];
+  let lastDay = "";
+  for (const item of found) {
+    const day = dayLabel(item.receivedAt);
+    if (day !== lastDay) rows.push({ day });
+    lastDay = day;
+    rows.push({ item });
+  }
+
   return (
     <>
       <PageIntro title="Notifications">Changes to the lines, stops and trips you follow.</PageIntro>
       <p className="occupancy-back enter" style={{ "--i": 1 } as CSSProperties}>
         <Link href="/account">My account</Link>
       </p>
-      <section className="glass glass--card inbox enter" style={{ "--i": 2 } as CSSProperties} aria-label="Inbox">
-        {inbox.kind !== "success" ? (
-          <p role="alert" className="notice notice--error">
-            Your notifications are temporarily unavailable. Try again in a moment.
+      <div className="inbox-layout">
+        <aside className="glass glass--card inbox-side enter" style={{ "--i": 2 } as CSSProperties} aria-label="Summary">
+          <span className={`inbox-side__bell${unread.length > 0 ? " has-unread" : ""}`} aria-hidden="true">
+            <BellIcon />
+          </span>
+          <p className="inbox-side__count">
+            <strong>{unread.length}</strong> {unread.length === 1 ? "unread notification" : "unread notifications"}
           </p>
-        ) : found.length === 0 ? (
-          <p className="follows__empty">
-            {before === undefined ? "You have no notifications yet." : "There are no older notifications."}
-          </p>
-        ) : (
-          <>
-            <div className="inbox__bar">
-              <p className="inbox__summary">
-                {unread.length > 0 ? (
-                  <>
-                    <span className="inbox__dot" aria-hidden="true" />
-                    {unread.length} unread
-                  </>
-                ) : (
-                  "All read"
-                )}
-              </p>
-              {unread.length > 0 && <MarkForm ids={unread} text="Mark all on this page as read" />}
-            </div>
-            <InboxMotion>
+          {kinds.length > 0 && (
+            <ul className="inbox-side__kinds" aria-label="On this page">
+              {kinds.map(({ kind, count }) => (
+                <li key={kind} data-type={kind}>
+                  <span className="inbox-side__swatch" aria-hidden="true" />
+                  {TYPE[kind]}
+                  <span className="inbox-side__number">{count}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {unread.length > 0 && <MarkForm ids={unread} text="Mark all on this page as read" />}
+          <Link href="/account/subscriptions" className="inbox-side__follow">
+            What I follow
+          </Link>
+        </aside>
+
+        <section className="inbox enter" style={{ "--i": 3 } as CSSProperties} aria-label="Inbox">
+          {inbox.kind !== "success" ? (
+            <p role="alert" className="notice notice--error">
+              Your notifications are temporarily unavailable. Try again in a moment.
+            </p>
+          ) : found.length === 0 ? (
+            <p className="glass glass--card follows__empty inbox__empty">
+              {before === undefined ? "You have no notifications yet." : "There are no older notifications."}
+            </p>
+          ) : (
+            <InboxMotion unread={unread.length}>
               <ul className="inbox__list" aria-label="Notifications">
-                {found.map((item) => (
-                  <li key={item.id}>
-                    <Item item={item} />
-                  </li>
-                ))}
+                {rows.map((row) =>
+                  "day" in row ? (
+                    <li key={`day-${row.day}`} className="inbox__day">
+                      {row.day}
+                    </li>
+                  ) : (
+                    <li key={row.item.id} className="inbox__entry" data-id={row.item.id} data-type={row.item.type} data-read={row.item.read}>
+                      <span className="inbox__node" aria-hidden="true" />
+                      <Item item={row.item} />
+                    </li>
+                  ),
+                )}
               </ul>
             </InboxMotion>
-          </>
-        )}
-        {(before !== undefined || (inbox.kind === "success" && inbox.data.more)) && (
-          <nav className="inbox__pages" aria-label="Pages of notifications">
-            {before !== undefined && (
-              <Link href={PAGE} className="btn btn--outline">
-                Newest
-              </Link>
-            )}
-            {inbox.kind === "success" && inbox.data.more && found.length > 0 && (
-              <Link href={`${PAGE}?before=${found[found.length - 1].id}`} className="btn btn--outline">
-                Older
-              </Link>
-            )}
-          </nav>
-        )}
-      </section>
+          )}
+          {(before !== undefined || (inbox.kind === "success" && inbox.data.more)) && (
+            <nav className="inbox__pages" aria-label="Pages of notifications">
+              {before !== undefined && (
+                <Link href={PAGE} className="btn btn--outline">
+                  Newest
+                </Link>
+              )}
+              {inbox.kind === "success" && inbox.data.more && found.length > 0 && (
+                <Link href={`${PAGE}?before=${found[found.length - 1].id}`} className="btn btn--outline">
+                  Older
+                </Link>
+              )}
+            </nav>
+          )}
+        </section>
+      </div>
     </>
   );
 }

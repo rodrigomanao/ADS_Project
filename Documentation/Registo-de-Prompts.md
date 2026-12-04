@@ -3167,6 +3167,24 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; the page belongs to feature 009 (@Gmoreira346).
 
+### PR-2026-12-04-25 — Notifications page as a timeline, with GSAP (feature 009, web)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** a screenshot of the first redesign (PR-2026-12-04-24): a card inside a card, centred, with a red outline
+
+**Prompt:** "I am not sure I liked it much; use the GSAP animations."
+
+**Effect:**
+- `app/account/notifications/page.tsx`: the layout of the other pages: a sticky summary card on the left (bell, unread number, notifications of the page by kind, "Mark all on this page as read", "What I follow"); on the right the notifications as a timeline grouped by day ("Today", "Yesterday", or the day, Lisbon time), with a node per notification in its kind's colour (full when unread, empty when read). Every text, heading, link and button name of 009 is unchanged; the day labels are items of the same list but not articles.
+- `InboxMotion.tsx` (GSAP): the timeline draws from the top, the day labels and nodes appear and the cards slide out from it one after another; the summary's bell rings once when there are unread ones. `MarkForm.tsx`: while marking, the "Unread" label fades and the node pulses and empties. None of it with reduced motion.
+- `globals.css`: summary card, timeline, nodes, cards without the coloured outline (a thin bar in the kind's colour when unread), phone layout.
+- Local test data only: the test passenger follows line 1, and two disruptions (a delay and a diversion on line 1) were created as staff through `core`, so the page had several kinds.
+- **Checks:** web lint, typecheck, 606 tests (28 inbox tests of 009 unchanged) and build pass; on `make up` at 1440 and 390 px with three notifications.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; the page belongs to feature 009 (@Gmoreira346).
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
