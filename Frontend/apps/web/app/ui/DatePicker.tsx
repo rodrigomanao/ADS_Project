@@ -17,6 +17,8 @@ type Props = {
   /** Marks the field invalid and points to its message. */
   invalid?: boolean;
   describedBy?: string;
+  /** The earliest day that may be chosen, YYYY-MM-DD; earlier days are shown but disabled. */
+  min?: string;
 };
 
 const MONTHS = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -59,6 +61,7 @@ export default function DatePicker({
   ],
   invalid,
   describedBy,
+  min,
 }: Props) {
   const ids = useId();
   const labelId = `${ids}-label`;
@@ -87,6 +90,7 @@ export default function DatePicker({
   }
 
   function choose(day: string) {
+    if (min && day < min) return;
     onChange(day);
     close();
   }
@@ -219,6 +223,7 @@ export default function DatePicker({
                   aria-label={FULL.format(date)}
                   aria-pressed={day === value}
                   aria-current={day === today ? "date" : undefined}
+                  disabled={Boolean(min && day < min)}
                   tabIndex={day === focus ? 0 : -1}
                   onClick={() => choose(day)}
                 >
@@ -228,7 +233,9 @@ export default function DatePicker({
             })}
           </div>
           <div className="date-picker__foot">
-            {shortcuts.map((shortcut) => (
+            {shortcuts
+              .filter((shortcut) => !min || addDays(today, shortcut.days) >= min)
+              .map((shortcut) => (
               <button
                 key={shortcut.label}
                 type="button"

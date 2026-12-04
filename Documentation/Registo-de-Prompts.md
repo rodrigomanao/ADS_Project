@@ -2397,6 +2397,81 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 asked for the pull request and reviews it before merging.
 
+### PR-2026-12-04-01 — Staff network and timetable pages redesign (feature 003)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright for screenshots
+- **Context:** screenshot of `/staff/timetables`; `TimetableForm.tsx`, `StopSequenceForm.tsx`, their tests, and the occupancy and disruption pages as the visual reference
+
+**Prompt:** "My colleague built the staff part of 003 but the UI is very bad; use the GSAP skills and make it intuitive and beautiful like you did for the others."
+
+**Effect:**
+- Both pages use the occupancy board layout: a sticky card on the left with the line and direction as coloured rows that bloom (new shared `app/ui/ChoiceList.tsx`), the service day as a segmented control, the day it applies from in the site calendar (`DatePicker` gained `min`), and the long help folded into "How the grid works" / "How changes work".
+- Timetables: a heading with the line colour and live facts (trips, first and last departure, cells to fix, edited); a tools card (time field, add buttons, a minutes stepper); the grid with a sticky stop column and header, SVG icon buttons instead of ⧉ ⇥ ✕, next-day and error states; a preview card with added, removed and changed groups; a sticky action bar.
+- Network: the stops drawn as a route in the line colour; the add-a-stop card; the review card; the same action bar.
+- Motion (GSAP, none with reduced motion): rows settle in when a timetable or direction loads, a new or copied trip column and an added stop light up, a removed stop fades out, the preview and review cards slide in.
+- Behaviour, server actions and `lib/staff-maintenance` are unchanged.
+- **Tests changed because the controls changed** (not to make code pass): the direction is picked as a radio row; "Applies from" is checked through the hidden field and the calendar's disabled days; the minutes field label is now "Minutes for copy and shift".
+- **Checks:** web lint, typecheck and the 353 tests pass; both pages checked in the browser at 1440 and 390 px on `make up`. `npm run build` passes too. `npm run e2e` and saving through the pages were not run.
+
+**Human review and intervention:** @rodrigomanao asked for the redesign and reviews it before committing.
+
+### PR-2026-12-04-02 — Discard changes and drag to move a trip (feature 003)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright to drag a trip in the browser
+- **Context:** the redesigned `/staff/timetables` from PR-2026-12-04-01 and a screenshot of it
+
+**Prompt:** "I need to be able to forget the changes before saving. Those 3 buttons are not very intuitive; there should only be two, copy and delete, and moving trips should be done by dragging with the mouse."
+
+**Effect:**
+- Timetables: each trip keeps only copy and remove. A trip is moved by dragging its header sideways (one minute for every 6 px): the column follows the pointer, a chip shows the new departure, and releasing shifts the trip and the trips it reaches, as the old shift button did (`shiftTrips`, unchanged). The header is focusable, and the arrow keys move it by one minute (five with Shift). The minutes field now serves only the copy ("Minutes for the copy").
+- "Discard changes" in the action bar and in the preview of both pages goes back to what is in effect (timetables) or saved (stops).
+- The number field no longer shows the browser's spin arrows.
+- **Tests changed because the requirement changed:** the shift button test now moves the trip with the keyboard; new tests for dragging and for discarding on both pages.
+- **Checks:** web lint, typecheck, 356 tests and build pass; dragging and discarding checked in the browser on `make up`. `npm run e2e` was not run.
+
+**Human review and intervention:** @rodrigomanao asked for the change after trying the page and reviews it before committing.
+
+### PR-2026-12-04-03 — Short timetable preview with details on request (feature 003)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright for screenshots
+- **Context:** a screenshot of the preview's "Changed (62)" list, each item a long line of every stop's times
+
+**Prompt:** "This isn't good either. Say that something changed, like trip 1 and trip 2, and have a button to see the details; that is where it shows this."
+
+**Effect:**
+- New `app/staff/timetables/TimetableChanges.tsx`: the preview shows the counts (Added, Changed, Removed), then one row per trip: its number (and the number it had, when it moved), when it left and leaves now, and "+60 min" when every stop moved the same, or how many stops changed. "Details" opens that trip's stops with the times before and after. The first 8 rows show until "Show all".
+- `compareTimetables` in `lib/staff-maintenance` is unchanged; the preview no longer uses it.
+- The preview's entrance animation runs only when it opens, not again on every change inside it.
+- **Tests changed because the requirement changed:** the preview test reads the rows and opens the details; a new test checks the minutes moved and "Show all".
+- **Checks:** web lint, typecheck, 357 tests and build pass; the preview checked in the browser at 1440 and 390 px on `make up`. `npm run e2e` was not run (its check for "Added (1)" still matches the counts).
+
+**Human review and intervention:** @rodrigomanao asked for it after trying the preview and reviews it before committing.
+
+### PR-2026-12-04-04 — Saved card after a timetable or stop change (feature 003)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright to save a change on the local stack
+- **Context:** a screenshot of the timetable preview; after "Confirm and save" nothing seemed to happen
+
+**Prompt:** "I pressed confirm and nothing appeared. I want an animation like the one for buying tickets, and then everything shows up already updated."
+
+**Effect:**
+- Cause: the "saved" message was shown at the top of the column, out of view, and the preview stayed open.
+- New shared `app/ui/SavedCard.tsx`: where the preview was, a card slides in, takes the focus, and draws the same tick as a confirmed ticket purchase, with "Keep editing" to close it. Used on both pages; a refusal now shows inside the preview, next to its buttons.
+- Timetables: after a save the grid shows the version just saved and settles in again after the tick; the heading says "Saved · from <day>", and the next preview compares with that version. `core` returns no ids for the new trips, so they get ids of this page only (saving reads the times alone).
+- Open question for the 003 owner: when the page is opened again, it shows the timetable in effect today (FR-003), not a version saved for a later day.
+- **Tests:** a new test saves through the page and checks the card and the grid.
+- **Checks:** web lint, typecheck, 358 tests and build pass; a change saved through the page on `make up` showed the card and the saved grid. `npm run e2e` was not run.
+
+**Human review and intervention:** @rodrigomanao asked for it after trying the save and reviews it before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
