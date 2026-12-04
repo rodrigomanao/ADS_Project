@@ -41,7 +41,7 @@ paths:
       operationId: getPreferences
       x-access: passenger
       responses:
-        "200": { description: "The four types, always", content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Preference" } } } } }
+        "200": { description: "The five types, always", content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Preference" } } } } }
   /api/v1/preferences/{changeType}:
     put:
       operationId: setPreference
@@ -100,7 +100,7 @@ components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
   schemas:
-    ChangeType: { type: string, enum: [DELAY, CANCELLATION, DIVERSION, STOP] }
+    ChangeType: { type: string, enum: [DELAY, CANCELLATION, DIVERSION, STOP, SCHEDULE], description: "SCHEDULE: timetable change (US4)" }
     Subscription:
       type: object
       required: [kind, targetId, label, createdAt]
@@ -128,7 +128,10 @@ components:
         name: { type: string, description: "The identifier when no name is known" }
     Notification:
       type: object
-      required: [id, changeId, type, scope, stops, periodStart, periodEnd, because, receivedAt, read]
+      required: [id, changeId, type, because, receivedAt, read]
+      description: >
+        Disruptions also always have scope, stops, periodStart and periodEnd. SCHEDULE has none of these; it always has
+        line, direction, serviceDayType, effectiveFrom and endingTrips. Fields without a value are left out.
       properties:
         id: { type: integer, format: int64 }
         changeId: { type: string, format: uuid }
@@ -136,7 +139,10 @@ components:
         scope: { type: string, enum: [LINE, TRIP, STOP] }
         line: { $ref: "#/components/schemas/Named" }
         tripId: { type: string, description: With scope TRIP }
-        direction: { allOf: [{ $ref: "#/components/schemas/Named" }], description: With scope TRIP }
+        direction: { allOf: [{ $ref: "#/components/schemas/Named" }], description: With scope TRIP and with SCHEDULE }
+        serviceDayType: { type: string, enum: [WEEKDAY, SATURDAY, SUNDAY_OR_HOLIDAY], description: With SCHEDULE }
+        effectiveFrom: { type: string, format: date, description: "With SCHEDULE: first service day" }
+        endingTrips: { type: array, description: "With SCHEDULE: labels of the trip subscriptions that end then", items: { type: string } }
         serviceDate: { type: string, format: date, description: With scope TRIP }
         departureAt: { type: string, format: date-time, description: "With scope TRIP: first scheduled time of the trip" }
         stops: { type: array, description: Stops not served, items: { $ref: "#/components/schemas/Named" } }
@@ -147,4 +153,3 @@ components:
         because: { type: array, description: Labels of the subscriptions that matched, items: { type: string } }
         receivedAt: { type: string, format: date-time }
         read: { type: boolean }
-      description: Fields without a value are left out.

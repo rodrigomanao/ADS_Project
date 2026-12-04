@@ -35,6 +35,9 @@ name, opened through the gateway on port 80.
 10. **Session ended** in each form → asked to sign in again; nothing changed.
 11. **Closed early** (C-06): the notification keeps the planned period and leads to the timetables.
 12. **Time** (SC-008): measured by 012 under the load of TD-05.
+13. **Timetable change** (US4): as staff, save a timetable for tomorrow with the form of 003 → exactly the passengers of
+    FR-025, once each; the form works with `notification` and the broker stopped, and the notification arrives after. The
+    trip subscription is listed until that day and not from it on (clock of the test, not of the machine).
 
 Contracts: [notification-api.yaml](contracts/notification-api.yaml),
-[disruption-consumer.md](contracts/disruption-consumer.md). Tables: [data-model.md](data-model.md).
+[disruption-consumer.md](contracts/disruption-consumer.md), [schedule-consumer.md](contracts/schedule-consumer.md). Tables: [data-model.md](data-model.md).

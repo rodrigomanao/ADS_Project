@@ -55,10 +55,25 @@ serve it); `TRIP`: `lineId`, `directionId`, `serviceDayType`, `calls` (`stopId`,
 
 Unique (`account_id`, `change_id`). Index (`account_id`, `id` descending), and the same where `read_at` is empty.
 
+## `schedule_change` (US4, migration `V2__schedule_changes.sql`)
+
+| Column | Type | Rules |
+|---|---|---|
+| `change_id` | UUID, primary key | references `processed_change`; made from `timetable_version_id` (P-11) |
+| `timetable_version_id` | varchar(255), required, unique | |
+| `line_id`, `direction_id` | varchar(255), required | |
+| `service_day_type` | varchar(32), required | `WEEKDAY`, `SATURDAY` or `SUNDAY_OR_HOLIDAY` |
+| `effective_from` | date, required | First service day, Lisbon |
+
+Index (`line_id`, `direction_id`, `service_day_type`, `effective_from`). `V2` also lets `preference.change_type` be
+`SCHEDULE`. The end of a `TRIP` subscription is calculated (P-11), not stored: column `ends_on` of the view
+`active_subscription`, which has the subscriptions not cancelled.
+
 ## States
 
 ```text
 subscription: ACTIVE --(cancelled by its owner)--> CANCELLED   (subscribing again is a new row)
+              ACTIVE --(trip, first service day of the next timetable)--> ENDED   (US4; calculated)
 notification: UNREAD --(marked by its owner)--> READ
 ```
 
@@ -72,4 +87,8 @@ notification: UNREAD --(marked by its owner)--> READ
 | Diversion, `TRIP` | trip's line | stop affected | same trip |
 | Stop | stop of the line | same stop | scheduled there in the period |
 
-Start included, end excluded.
+Start included, end excluded. A `TRIP` subscription matches only service days before its end (US4).
+
+| Timetable change (FR-025) | `LINE` subscription | `STOP` subscription | `TRIP` subscription |
+|---|---|---|---|
+| line, direction, kind of day | same line | its copy has the line and direction | same three, and it ends on this `effectiveFrom` |

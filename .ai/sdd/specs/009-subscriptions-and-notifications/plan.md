@@ -4,8 +4,8 @@
 
 **Input**: Feature specification from `.ai/sdd/specs/009-subscriptions-and-notifications/spec.md`
 
-**Status**: Draft, awaiting review by the student and the affected owners. Covers US1 to US3; US4 waits for the contract
-of `ScheduleChanged` (P-11).
+**Status**: Draft, awaiting review by the student and the affected owners. US1 to US3 are built. US4 is planned for the
+proposal of `ScheduleChanged` (P-11, P-12); its code waits for the merge of pull request 101 and for the agreement of @hramos08.
 
 ## Summary
 
@@ -66,7 +66,8 @@ without the broker and without `core`; `core` unchanged; no password or token in
 | P-08 | Database failures tried again without limit; the rest to dead letters |
 | P-09 | Pages of 50; marking by the identifiers shown |
 | P-10 | Two passenger pages; unread number only in the passenger area |
-| P-11 | Nothing for US4 until its contract exists |
+| P-11 | US4: own queue, migration `V2`, ends of trip subscriptions calculated from first service days |
+| P-12 | 003 T023: published through the outbox of `core`, with a lock between staff changes; own branch |
 
 ## Open Questions
 
@@ -81,8 +82,8 @@ O-01 to O-06, and O-09 (staff consultation, 011), are in the [spec](spec.md#open
 ## Deviation from the team process
 
 As in 004 (C-11): code starts before the reviewed specification, the approved plan and U4, because of the freeze of
-2026-12-04. **Risk**: rework. Nothing is merged without the reviews. Playwright does not exist in the web; journeys are run
-through the gateway and the Playwright test is left to 012, reported as not done here.
+2026-12-04. **Risk**: rework. Nothing is merged without the reviews. Playwright did not exist in the web when this was planned (pull request
+101 adds it); journeys are run through the gateway and the Playwright test is left to 012, reported as not done here.
 
 **Deployment risk**: the deployment checks `/health` of `notification`; a migration or start that fails returns the whole
 environment to the previous version.
@@ -101,12 +102,13 @@ and reported as not delivered.
 .ai/sdd/specs/009-subscriptions-and-notifications/
 ├── spec.md
 ├── plan.md              # this file
-├── research.md          # P-01 to P-11
+├── research.md          # P-01 to P-12
 ├── data-model.md
 ├── quickstart.md
 ├── contracts/
 │   ├── notification-api.yaml
-│   └── disruption-consumer.md
+│   ├── disruption-consumer.md
+│   └── schedule-consumer.md
 ├── checklists/requirements.md
 └── tasks.md
 ```
@@ -134,7 +136,8 @@ Frontend/apps/web/
 infra/dev/compose.yaml  infra/local/compose.override.yaml   # web: one variable (O-05)
 ```
 
-**Structure Decision**: existing `notification` and `web`; `core`, the gateway and the workflows are not changed. The work
+**Structure Decision**: existing `notification` and `web`; `core`, the gateway and the workflows are not changed on this
+branch (T023 of 003 is another one). The work
 on 003 may change `globals.css` and the prompt log; `main` is merged into this branch when it lands.
 
 ## Complexity Tracking

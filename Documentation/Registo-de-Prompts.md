@@ -2034,6 +2034,227 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
+### PR-2026-12-03-21 — Analysis of PR 100 for feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** open pull request 100 of @rodrigomanao, head `7b14793`, read only
+
+**Prompt (verbatim):** "Analize o pr que está aberto de rodrigomanao. Isto afeta algo no nosso trabalho?"
+
+**Effect:** answer only, nothing written on GitHub. Found: one text conflict, in this file, and the same identifier (07) used twice; the calls of `notification` to `core` have a timeout but no retry or circuit breaker, which `tech-stack.md` asks for; the pull request leaves the events published before the queue of 009 exists (009 O-03) for the owners of 004 and 009 to decide.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-22 — Retry and circuit breaker in notification: requested, then questioned
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** answer to PR-2026-12-03-21
+
+**Prompts (verbatim):** "Sim, acrescenta" (interrupted by the student before any change); "Mas isso é necessário? Nos tinhamos tomado uma decisao diferente ou foi apenas esquecimento?"
+
+**Effect:** answer only, no code changed. Correction of PR-2026-12-03-21: `tech-stack.md` asks for retry and circuit breaker only in `ticketing`, not in `notification`. 009 neither decided against them nor considered them; RNF-04 asks for timeouts and controlled retries in general.
+
+**Human review and intervention:** The student stopped the change and asked whether it is needed.
+
+### PR-2026-12-03-23 — Reason recorded in P-03 of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** question whether to leave the code as it is and record why in P-03
+
+**Prompt (verbatim):** "Sim, regista na P-03"
+
+**Effect:** `research.md` of 009, P-03: no retry or circuit breaker in the calls of `notification` to `core`, and why. No code changed.
+
+**Human review and intervention:** The student chose not to change the code.
+
+### PR-2026-12-03-24 — What T002 and T036 of feature 009 need
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** T002 and T036 are open and depend on the team
+
+**Prompt (verbatim):** "O que é preciso para o T002? e para a T036?"
+
+**Effect:** answer only, with messages for the student to send; no other artifact changed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-25 — No draft pull request for feature 009 yet
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** question whether to push and open a draft pull request for the team to review
+
+**Prompt (verbatim):** "Ainda não"
+
+**Effect:** none; nothing pushed, no pull request.
+
+**Human review and intervention:** The student decided to wait.
+
+### PR-2026-12-03-26 — Local stack for the student to test feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** feature 009, US1 to US3, committed locally
+
+**Prompt (verbatim):** "Inicie para eu testar localmente e diga-me o que posso testar"
+
+**Effect:** local stack (project `metro-009`) started with the working tree and test accounts, and a list of what to test; no code changed.
+
+**Human review and intervention:** Pending: the student tests.
+
+### PR-2026-12-03-27 — End of the student's local test of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** local stack of PR-2026-12-03-26
+
+**Prompt (verbatim):** "Ok, ja testei, pode parar de correr"
+
+**Effect:** stack, images, data and test accounts removed. No result of the test was given, so none is recorded.
+
+**Human review and intervention:** The student tested locally; results not stated.
+
+### PR-2026-12-03-28 — Result of the student's local test of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** question whether the local test went well
+
+**Prompt (verbatim):** "Sim, tudo bem"
+
+**Effect:** result recorded in `validation.md` of 009.
+
+**Human review and intervention:** The student tested locally and found no problem.
+
+### PR-2026-12-03-29 — Check of the pull request of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the student says the pull request of 009 was created
+
+**Prompt (verbatim):** "Ok, criei o PR, esta tudo em ordem="
+
+**Effect:** answer only: neither the branch nor an open pull request was found on GitHub; pull request 100 is merged in `main`.
+
+**Human review and intervention:** The student then said it was meant for another conversation ("Esqueça, enganeime na conversa").
+
+### PR-2026-12-03-30 — Whether pull request 101 (003) unblocks US4 of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** open pull request 101 of @hramos08, head `39105aa`, read only
+
+**Prompt (verbatim):** "Já abriram o PR da 003, verifique se podemos entao avançar com o que falta"
+
+**Effect:** answer only, nothing written on GitHub. The pull request does not publish `ScheduleChanged` (T023 of 003 waits for U4), so T038 stays blocked; it also changes stop sequences, against what O-04 presumed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-31 — Whether the team member of 009 can do the ScheduleChanged part
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** pull request 101 of @hramos08, head `39105aa`, read only; `Team-Plan.md` (U4) and tasks of 003
+
+**Prompt (verbatim):** "Podemos ser nos a fazer a parte do ScheduleChanged?"
+
+**Effect:** answer only: possible, but T023 and the contract belong to @hramos08, so it needs their agreement; nothing implemented.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-32 — Whether pull request 101 (003) can be approved
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** pull request 101 of @hramos08, head `39105aa`, in a separate clone and a throwaway stack
+
+**Prompt (verbatim):** "O helder deu-me permissão para fazer, verifique primeiro se posso dar aprove no PR dele"
+
+**Effect:** answer only: review of pull request 101; nothing written on GitHub. The student says that @hramos08 allows 009 to do T023 (`ScheduleChanged`). Found: a timetable saved during a stop change loses its trips; a stop change changes the times of the current day, against Q-06 (O-01, not confirmed); a stale second stop save removes the first; deleting a trip with a disruption fails.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-33 — Start of the missing part of feature 009 (ScheduleChanged)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** review of PR-2026-12-03-32; pull request 101 approved by the student, not merged yet
+
+**Prompt (verbatim):** "Aprovei, vamos avançar para a nossa parte que falta"
+
+**Effect:** proposal of the `ScheduleChanged` contract in `.ai/sdd/specs/003-network-and-timetables/contracts/schedule-changed.md`. No code: it waits for the merge of pull request 101 and for the decisions asked.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-34 — Decisions on ScheduleChanged, and plan and tasks of US4 of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the four recommendations of PR-2026-12-03-33; pull request 101 approved and not merged
+
+**Prompt (verbatim):** "Sim, aceito todas"
+
+**Effect:** C-14 to C-17 in the spec; P-11 and P-12, data model, contracts and tasks T039 to T051 of US4; T038 done. The list of replaced trips accepted in the first decision was replaced by first service days, because it fails when a timetable is saved later for an earlier day; left for the student to confirm. No code.
+
+**Human review and intervention:** The student accepted the four recommendations. Confirmation of C-14: pending.
+
+### PR-2026-12-03-35 — US4 of feature 009 in `notification`
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to confirm C-14 (first service days) and to go ahead with T044 to T049
+
+**Prompt (verbatim):** "Sim, avança"
+
+**Effect:** C-14 confirmed. T044 to T049 done in `Backend/services/notification`: migration V2, reading of `ScheduleChanged`, end of trip subscriptions, matching, processing, content, own queue, five preferences. `./mvnw clean verify`: 725 tests pass in the third run; the first two failed, as told in `validation.md`. Nothing committed.
+
+**Human review and intervention:** The student confirmed C-14. Review of the code: pending.
+
+### PR-2026-12-04-01 — Web part of US4 of feature 009
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to go ahead with T050
+
+**Prompt (verbatim):** "Sim, avança. O PR 101 ja foi merged. Tente ser mais rapido nos testes."
+
+**Effect:** T050 done: timetable changes in the inbox, the trips that end with the way to choose another, the fifth preference, notifications of an unknown type; tests and a browser check through the gateway. Nothing committed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-04-02 — Commit of US4, and the `core` part (T040 to T042)
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to commit locally and go ahead with T040 to T042 in `core`
+
+**Prompt (verbatim):** "Sim, commit e core"
+
+**Effect:** Local commits of US4 in this branch; T040 to T042 in their own branch from `main`.
+
+**Human review and intervention:** Pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

@@ -268,19 +268,29 @@ in the team review.
 - **C-12** Q: Who builds what is missing of 003? → A: first this work, then, the same day, a colleague. (Scope, O-04)
 - **C-13** Q: Is a stop told of a delay or cancellation of one trip that does not call there? → A: No (changes C-03, which
   said line and direction). (FR-010)
+- **C-14** Q: How are the replaced trips known? → A: from the event, without asking `core`. The student accepted a list
+  of them in the event; the plan replaces it by the first service days (P-11), confirmed by the student on 2026-12-03. (FR-025,
+  FR-026)
+- **C-15** Q: Does a change of stops notify? → A: No, for now; a limitation. (O-04)
+- **C-16** Q: Which preference? → A: one, "timetable changes", on at first. (FR-025)
+- **C-17** Q: Who corrects the loss of trips found in the review of pull request 101 (a timetable saved during a stop
+  change loses its trips)? → A: this work, in its own commit, with T023, if @hramos08 agrees. (O-04)
 
 ## Open Questions
 
 - **O-01 (U4)**: the event envelope of [008](../008-occupancy/contracts/events.md) is not agreed. It is presumed here, as
-  004 did. `ScheduleChanged` has no contract at all.
+  004 did. `ScheduleChanged` has a proposal of contract
+  ([003](../003-network-and-timetables/contracts/schedule-changed.md)), not accepted by its owner yet.
 - **O-02 (ownership)**: `Team-Plan.md` and issues #31, #32 and #35 give 009 to @MikeCelos; the handover to @Gmoreira346
   is stated by the student and not recorded by the team. No branch, pull request or commit of @MikeCelos was found on
   GitHub on 2026-12-03.
 - **O-03 (004 O-08)**: disruptions announced before this feature first runs in an environment reach nobody. Accepted as
   a limitation.
 - **O-04 (owner of 003)**: the contract of `ScheduleChanged` must let US4 find the line, direction, kind of day, first
-  service day and replaced timetable, and give a unique identifier. To be agreed with who builds it. Presumed also that
-  stop orders do not change; if they do, C-10 gives old results until the passenger subscribes again.
+  service day and replaced timetable, and give a unique identifier. Proposed by this feature; @hramos08 lets 009 build
+  it (003 T023), as stated by the student on 2026-12-03. Presumed at first that stop orders do not change. Pull request
+  101 lets staff change them at once: C-10 then gives old results until the passenger subscribes again, and nobody is
+  told (C-15). Whether Q-06 asks for an event there is for the team, with 003 O-01 and O-02.
 - **O-05 (@rodrigomanao)**: the web application needs the address of the notification component in the environments.
 - **O-06 (team)**: code before the reviews is a deviation from `Team-Plan.md` (C-11); the team has not accepted it.
 - **O-09 (owner of 011)**: TD-06 says staff can consult subscriptions and notifications. They are kept here (FR-023), but no

@@ -84,11 +84,33 @@ with Testcontainers on `127.0.0.1`.
 - [ ] T036 Hand SC-008 and the Playwright test to @hramos08 (012), O-09 to the owner of 011, and the needs of US4 (O-04) to the owner of 003 — recorded in `F/validation.md` with the date and where it was said. [SC-008; O-04]
 - [ ] T037 After the merge, verify scenarios 1, 2 and 5 on the development deployment, with run and commit — recorded in `F/validation.md`; the boxes of `Documentation/Team-Plan.md` are ticked only then. Depends on T035 and the merge. [constitution II, VI]
 
-## Phase 7 — US4: Timetable changes (P3), blocked
+## Phase 7 — US4: Timetable changes (P3)
 
-**Blocked by**: the contract of `ScheduleChanged`, of the owner of 003. Not divided into tasks until it exists.
+**Goal**: passengers learn of a new timetable before it applies, and follow no trip that no longer exists.
+**Independent test**: as staff, change a future timetable and compare who was notified with FR-025.
+**Blocked by**: the merge of pull request 101 for T040 to T043; T039 (agreement) for T043 and for any merge; T043 in `main` for T051. T044 to T050 need only the student's answer to C-14 (C-11, risk of rework).
+**Paths**: `C/` = `Backend/services/core/`. T040 to T043 are T023 of 003, on their own branch from `main`.
 
-- [ ] T038 [US4] When the contract exists, extend `F/plan.md`, `F/data-model.md` and `F/tasks.md` with the consumer, the preference and the end of trip subscriptions — the new tasks cover FR-024 to FR-026. If it does not arrive in time, reported as not delivered in `F/validation.md`. [FR-024 to FR-027; C-09; C-10; A-04; P-11]
+- [X] T038 [US4] Extend `F/plan.md`, `F/data-model.md` and `F/tasks.md` with the consumer, the preference and the end of trip subscriptions, for the proposal of contract — the tasks below cover FR-024 to FR-027. [FR-024 to FR-027; C-09; C-10; A-04; P-11]
+- [ ] T039 [US4] Show `schedule-changed.md`, P-11, P-12 and C-14 to C-17 to @hramos08 and @MikeCelos, and the question of stop changes to the team — answers recorded in `F/plan.md`, with date and where. [O-01; O-04; C-14; C-15; C-17]
+
+### Producer (003 T023, other branch)
+
+- [ ] T040 [US4] Write in `C/src/test/java/metro/core/timetable/` the **interleaved** tests (PostgreSQL): a timetable saved during a stop change keeps its trips; a stop change during a timetable save; two stop changes; a change that propagates to another direction — seen failing before T041. [C-17; P-12]
+- [ ] T041 [US4] Lock in `TimetableMaintenanceService` as P-12, in its own commit — T040 and the tests of 003 pass, unchanged. Depends on T040. [C-17; P-12]
+- [ ] T042 [US4] Write the publication tests: envelope and `data` as `schedule-changed.md`; version without trips; refused, conflicting and failed saves publish nothing; failure of the outbox undoes the version; 10 saves of one version at once → one event; broker down → saved, and published after; stop changes and the preview publish nothing; no personal data — seen failing before T043. [003 T023; Q-06; RNF-04; RNF-05]
+- [ ] T043 [US4] Publish in `TimetableMaintenanceService.replaceTimetable` through the outbox — T042 and `./mvnw verify` pass; 003 `tasks.md` and `validation.md` updated with what was run. Depends on T039, T041, T042. [003 T023]
+
+### Consumer (this branch)
+
+- [X] T044 [US4] Extend `NT/MigrationTest.java` (every rule of `schedule_change`; `SCHEDULE` accepted as a preference, other values refused; rows of `V1` kept by `V2`), then create `N/src/main/resources/db/migration/V2__schedule_changes.sql`: `timetable_version_id` "varchar(255), required, unique"; `service_day_type` "`WEEKDAY`, `SATURDAY` or `SUNDAY_OR_HOLIDAY`"; `effective_from` "date, required"; `change_id` "references `processed_change`" — seen failing first, then passes. [FR-024; TD-06]
+- [X] T045 [US4] Write in `NT/events/` the reading tests of `schedule-consumer.md` (valid, unknown fields, each field missing or wrong, wrong type or version) and that `DisruptionCreated` with `SCHEDULE` is still not accepted; then the reading in `NJ/events/` — seen failing first, then passes. [FR-014; FR-024]
+- [X] T046 [US4] Write and pass the tests of the end of trip subscriptions in `NT/subscriptions/`: day before, the day, after midnight, clock changes; subscribed before, on and after the first service day; other line, direction or kind of day; two changes in both orders; subscribed after the announcement; not listed, not found and subscribed again after the end, 10 at once; cancelled then ended; the answer of `core` not used on another day; nothing deleted — seen failing first. Then `NJ/subscriptions/` and `NJ/network/`. Depends on T044. [FR-006; FR-026; FR-027; C-09; P-11]
+- [X] T047 [US4] Extend `NT/inbox/MatchingTest.java` (each cell of the table; disruptions on service days before, at and after the end, for the three scopes), then `NJ/inbox/Matching.java` — seen failing first, then passes. Depends on T046. [FR-025; FR-026; P-11]
+- [X] T048 [US4] Write `NT/inbox/ScheduleProcessingTest.java` as T023 (repeated 2 and 10 times, at once, another `eventId`, **interleaved** with cancelling, the preference and subscribing; failure half way; content), then the processing and the content — seen failing first, then passes. Depends on T045 to T047. [FR-008; FR-011 to FR-013; FR-024 to FR-026; SC-002]
+- [X] T049 [US4] Write `NT/events/ScheduleConsumerTest.java` (own queue and dead letters; a bad event of one queue does not stop the other; database and broker down and back; under 10 seconds), `NT/inbox/InboxTest.java` and `NT/subscriptions/` controllers (five preferences; both shapes of notification), then the listener and controllers — seen failing first; `./mvnw verify` passes. Depends on T048. [FR-014; FR-015; FR-022; FR-024; SC-003; SC-007]
+- [X] T050 [US4] Extend `W/tests/` (`SCHEDULE` with line, direction, kind of day and first day in Lisbon; trips that end and the way to choose another; five preferences; markup as text; a notification of an unknown type does not break the page), then `W/lib/notifications-api.ts` and the pages — seen failing first; lint, types, tests and build pass; forms used through the gateway on port 80. Depends on T049. [FR-016; FR-024 to FR-026; RNF-18]
+- [ ] T051 [US4] Merge `main` with T043, run T033 again and scenarios 1 to 11 and 13 on a throwaway stack, with gitleaks and `check-workflows.sh` — results, and what was not run, in `F/validation.md`. Depends on T043, T050. [FR-024 to FR-027; SC-001 to SC-007]
 
 ## Dependencies and execution order
 

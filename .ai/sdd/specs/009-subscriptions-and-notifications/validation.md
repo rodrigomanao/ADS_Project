@@ -188,3 +188,48 @@ changed, not committed: one finding, line 1331 of `Registo-de-Prompts.md`, alrea
 **T036, not done**: the messages are the student's to send. **T037**: after the merge.
 
 **Not run**: `make verify`, CI, the development deployment, other browsers, performance.
+
+## Test by the student (2026-12-03)
+
+@Gmoreira346 used the local stack (`http://localhost`, code of the branch) and reported that everything went well. Which of
+the suggested steps were done was not stated. The log of `notification` and `web` had no error.
+
+## US4 in `notification` (T044 to T049, 2026-12-04)
+
+Local, working tree, not committed. Each test was seen failing before its code (compile error for T045 and T048;
+T047 was seen failing with stubs), except `SCHEDULE` in the preference operation and in the inbox answer, which already worked when their tests were written.
+
+| Task | Result |
+|---|---|
+| T044 | `MigrationTest` 64 |
+| T045 | `ScheduleChangedTest` 34, `DisruptionCreatedTest` 112 |
+| T046 | `TripEndTest` 26, `CoreNetworkTest` 38 |
+| T047 | `MatchingTest` 77 |
+| T048 | `ScheduleProcessingTest` 36, `ProcessingTest` 42 |
+| T049 | `ScheduleConsumerTest` 19, `ConsumerTest` 35, `InboxTest` 71, `SubscriptionControllerTest` 49, `PreferencesTest` 17 |
+
+**`./mvnw clean verify`**: third run, 725 tests, no failure, Checkstyle passes. The first two failed. First: nearly every
+test that uses a container, with PostgreSQL idle after answering and the client still waiting for the answer (thread dump);
+stopped by us. Second: 1 of 725, `ConsumerTest.startsAndAnswersWithNoBroker`, where a connection to RabbitMQ
+was stuck for 22 s and then reset, and the test waits 30 s; alone it passed 4 of 4. Both look like the
+port forwarding of Docker Desktop; that was not proved.
+
+**Tests changed because the requirement changed** (C-16): `SCHEDULE` is now accepted as a preference (`MigrationTest`), and
+there are five preferences (`PreferencesTest`). `@EnumSource(ChangeType.class)` in `MatchingTest` and `ProcessingTest` now includes
+`SCHEDULE` as a type of disruption, which no event can have.
+
+**Not run**: with `core` (T043) or the web (T050); gateway, `make verify`, CI.
+
+## US4 in `web` (T050, 2026-12-04)
+
+Local, working tree, not committed, without the merge of `main` (which has pull request 101 since `2c1dbd9`).
+
+- Tests: 16 of 233 failed before the code; after it, 531 pass in 28 files. Lint, types and build pass.
+- Changed because of C-16 and T050: five preferences in `subscriptions.test.tsx` and `notifications-api.test.ts`; a notification of an
+  unknown type is now shown as "Change" instead of making the page unavailable.
+- Throwaway stack from the working tree, Chrome through `http://localhost` (port 80), events published by hand in RabbitMQ:
+  preference off (nothing arrives) and on; the same change twice, one notification with line, direction, kind of day, first
+  day and the trip that ends; link to choose another; marked as read; still followed until that day; no sideways scroll at
+  1280 and 375 px; preference and marking with an ended session show "session has expired" and change nothing. No
+  error in the page or in the log of `notification`.
+- **Not run**: with the real `core` event (T043), other browsers, `make verify`, CI.

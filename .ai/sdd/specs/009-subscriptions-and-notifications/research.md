@@ -32,6 +32,9 @@ the code were read on `main` (`948efbf`).
 - **Rejected**: new fields in `DisruptionCreated` (changes 004), asking `core` per event (couples them).
 - **Measured** (T034, 2026-12-03, local stack): the first subscription after a start took 0.58 to 0.92 s in 5 starts, the
   next about 0.1 s. It fits in 4 s, so nothing is filled in the background.
+- **No retry or circuit breaker** (decided 2026-12-03, after the implementation; not considered before): `tech-stack.md` asks
+  for them in `ticketing`, not here. The passenger waits at most 4 s, is told that nothing was saved, and may safely try
+  again; nothing else of 009 depends on `core`. That this is enough for RNF-04 is our reading.
 - **Limitation**: the timetable copied is the one in force when subscribing (kept up to 10 minutes).
 
 ## P-04 — One active subscription
@@ -116,5 +119,43 @@ the code were read on `main` (`948efbf`).
 
 ## P-11 — Timetable changes (US4)
 
-- **Decision**: nothing is built or created for it now: no queue, preference or column. A queue without a consumer would
-  only grow. When the contract exists: own queue, migration `V2`, same claim.
+Until 2026-12-03 nothing was built for it, as there was no contract. Designed on that day for the proposal
+[schedule-changed.md](../003-network-and-timetables/contracts/schedule-changed.md), read against pull request 101
+(`39105aa`, not merged).
+
+- **Consumer**: own queue, same listener rules as P-08. The claim is the one of P-05; `change_id` is a UUID made from
+  `timetableVersionId`, so the same change under another `eventId` is the same change.
+- **What is stored**: `schedule_change` (V2): line, direction, kind of day, first service day. Kept (TD-06).
+- **When a trip subscription ends**: on the smallest first service day, after the day it was made (Lisbon), of its line,
+  direction and kind of day. `core` only offers the trips of the timetable of today, so that is the next timetable. It
+  is calculated on reading: nothing has to run on that day, and the order of events does not matter. It also ends the
+  subscriptions made after the announcement.
+- **Found**: a list of replaced trips in the event fails when a timetable is saved later for an earlier day. Its own trips
+  end when the older change applies, and no event would list them.
+- **Until then** (FR-026): a trip subscription matches a disruption only on service days before its end. A trip of the
+  last day that runs after midnight still matches.
+- **Ended**: not listed, not matched, not returned when subscribing. The row stays, not cancelled. If it is subscribed
+  again while `core` still offers it, the old row is closed first (`cancelled_at`), in the same transaction, or the unique
+  index would refuse the new one.
+- **Cache** (P-03): an answer of `core` is not used on another Lisbon day than the one it was asked on.
+- **Matching** (FR-025): `LINE`, same line; `STOP`, the line and direction are in its copy; `TRIP`, same line, direction
+  and kind of day, and the subscription ends on this first service day. A change that comes after an earlier one for an
+  earlier day does not match that trip.
+- **Out of order**: if the later of two changes is processed first, the passenger of a trip is told of both. Accepted:
+  both are true when told, and each is told once.
+- **Content**: `type` `SCHEDULE`, line, direction, `serviceDayType`, `effectiveFrom`, `because`, and `endingTrips` (labels
+  of the trip subscriptions that end). No scope, stops or period.
+- **Type**: `SCHEDULE` is a preference, not a type of disruption: a `DisruptionCreated` with it is still not accepted.
+- **Limitation**: a subscription checked just before midnight and stored just after it does not end with a timetable that
+  starts on that day. A trip removed by a change of stops is not noticed (C-15).
+- **Announced before the queue exists**: reaches nobody (O-03), and does not end subscriptions.
+
+## P-12 — Publishing `ScheduleChanged` in `core` (003 T023)
+
+- **Decision**: in `replaceTimetable`, the outbox of 004 in the same transaction; no migration. On its own branch from
+  `main` after pull request 101, reviewed by @hramos08.
+- **Correction** (C-17): `replaceTimetable` and `replaceStopSequence` first lock the rows of `network_direction`, all of them
+  and in order, because a change of stops may reach any direction. Staff changes then run one at a time. Reproduced on
+  2026-12-03 with PostgreSQL, 5 of 5: both saves succeed and the new timetable has no trips.
+- **Not corrected here**: two pages open at once, where the second save removes the stop added by the first; it needs a
+  decision of the owner.
