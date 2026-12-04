@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { ServiceDayType } from "../../lib/core-api";
 import { delayAt } from "../../lib/disruption-effects";
@@ -10,10 +11,14 @@ import { waitText } from "../StationDepartures";
 import { Cancelled, ExpectedTime, NotServed, Notices, ServiceChangesUnknown } from "../ui/DisruptionMarks";
 import { OccupancyTag } from "../ui/OccupancyTag";
 import { Segmented } from "../ui/Segmented";
+import { useValidation } from "../account/validate/useValidation";
+import type { Viewer } from "../account/validate/attempt";
+import { UseTicket, type Rider } from "./UseTicket";
 
 export type PlannerStop = { stopId: string; name: string; lineIds: string[] };
 export type PlannerLine = { lineId: string; designation: string; colour: string };
 export type QuickTrip = { from: string; to: string; lineId: string };
+export type { Viewer } from "../account/validate/attempt";
 
 type Load = { kind: "idle" } | { kind: "ready"; answer: JourneysAnswer } | { kind: "unavailable" };
 
@@ -45,6 +50,7 @@ export function JourneyPlanner({
   quick,
   initialFrom,
   initialTo,
+  viewer = { kind: "staff" },
 }: {
   intro: ReactNode;
   lines: PlannerLine[];
@@ -52,6 +58,7 @@ export function JourneyPlanner({
   quick: QuickTrip[];
   initialFrom: string | null;
   initialTo: string | null;
+  viewer?: Viewer;
 }) {
   const [now] = useState(() => lisbonNow());
   const today = serviceDayOf(now.date);
@@ -66,6 +73,8 @@ export function JourneyPlanner({
   const [paging, setPaging] = useState<"later" | "earlier" | "new">("new");
   const colour = (lineId: string) => lines.find((line) => line.lineId === lineId)?.colour ?? "var(--ink)";
   const nameOf = (stopId: string) => stops.find((stop) => stop.stopId === stopId)?.name ?? "";
+  const passenger = viewer.kind === "passenger" ? viewer : null;
+  const sender = useValidation(passenger?.accountId ?? "", passenger?.firstRequestId ?? "");
   const ready = Boolean(from && to && from !== to && /^\d{2}:\d{2}$/.test(after));
 
   // Arriving from another page (the map's stop card), start at the top of the planner, not at the scroll
@@ -108,6 +117,15 @@ export function JourneyPlanner({
     load.kind === "ready" && load.answer.from === from && load.answer.to === to && load.answer.serviceDay === day && load.answer.after === after;
   const journeys = current && load.kind === "ready" ? load.answer.journeys : null;
   const live = day === today;
+  // Tickets are used on today's trips that have not ended yet (C-01: the validator checks today's timetable).
+  const rider = (journey: Journey): Rider | "sign-in" | null =>
+    !live || journey.arrives < now.minutes
+      ? null
+      : passenger
+        ? { tickets: passenger.tickets, sender }
+        : viewer.kind === "visitor"
+          ? "sign-in"
+          : null;
   const dayLabel = DAYS.find((item) => item.value === day)?.label ?? "";
 
   const change = (update: () => void, how: "later" | "earlier" | "new" = "new") => {
@@ -288,6 +306,14 @@ export function JourneyPlanner({
               </p>
             </header>
             {current && load.kind === "ready" && load.answer.changesUnknown && <ServiceChangesUnknown />}
+            {passenger && sender.pending && (
+              <div className="notice notice--info" role="alert">
+                <p>The answer to your last validation was lost. Send the same validation again to see its result.</p>
+                <button type="button" className="btn btn--outline" disabled={sender.busy} onClick={() => sender.pending && void sender.send(sender.pending)}>
+                  Send it again
+                </button>
+              </div>
+            )}
             {!journeys ? (
               <ol className="journeys" aria-busy="true" aria-label="Looking for trips">
                 {[0, 1, 2].map((n) => (
@@ -314,6 +340,7 @@ export function JourneyPlanner({
                         wait={live ? journey.departs - now.minutes : null}
                         open={open === id}
                         onToggle={() => setOpen(open === id ? null : id)}
+                        rider={rider(journey)}
                       />
                     );
                   })}
@@ -352,6 +379,7 @@ function JourneyCard({
   wait,
   open,
   onToggle,
+  rider,
 }: {
   journey: Journey;
   n: number;
@@ -359,6 +387,7 @@ function JourneyCard({
   wait: number | null;
   open: boolean;
   onToggle: () => void;
+  rider: Rider | "sign-in" | null;
 }) {
   const changeAt = journey.legs.length > 1 ? journey.legs[0].stops[journey.legs[0].stops.length - 1].name : null;
   // The bar: each leg and each wait at its share of the journey's time.
@@ -473,6 +502,7 @@ function JourneyCard({
                     );
                   })}
                 </ol>
+                {rider && rider !== "sign-in" && <UseTicket leg={leg} rider={rider} />}
                 {next && (
                   <p className="journey__change">
                     Change here · {span(leg.stops[leg.stops.length - 1].time, next.stops[0].time)} min
@@ -481,6 +511,14 @@ function JourneyCard({
               </div>
             );
           })}
+          {rider === "sign-in" && (
+            <p className="use-ticket__none">
+              <Link href="/login">Sign in</Link> to use one of your tickets on this trip.
+            </p>
+          )}
+          {rider && rider !== "sign-in" && journey.legs.length > 1 && (
+            <p className="use-ticket__note">A single ticket is for one trip only; for the second bus use another ticket or a 24-hour pass.</p>
+          )}
         </div>
       </div>
     </li>

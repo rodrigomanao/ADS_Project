@@ -6136,3 +6136,182 @@ textarea.input {
     padding: 18px;
   }
 }
+
+/* Feature 007: validator page and staff validation activity. */
+.validator {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+}
+
+.validator > .glass,
+.validator > .form {
+  padding: 24px;
+}
+
+.validator__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.validator__decision {
+  font-size: 1.05rem;
+}
+
+.owned__validate {
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.validations {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.validations__title {
+  font-size: 1.15rem;
+  margin: 0;
+}
+
+.validations__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.validations__filters .field {
+  flex: 1 1 180px;
+}
+
+.validations__totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin: 0;
+}
+
+.validations__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 0;
+}
+
+.validations__facts dt,
+.validations__muted {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.validations__facts dd {
+  margin: 0;
+  font-weight: 800;
+}
+
+.validations__table-wrap {
+  overflow-x: auto;
+}
+
+.validations__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.validations__table th,
+.validations__table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.validations__table tr[data-result="REFUSED"] strong {
+  color: var(--line-red);
+}
+
+.validations__table tr[data-result="ACCEPTED"] strong {
+  color: var(--line-green);
+}
+
+/* Feature 007: use a ticket from an open trip card of the timetables. */
+.use-ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 2px;
+}
+
+.use-ticket__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+
+.use-ticket__form label {
+  flex: 1 0 100%;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.use-ticket__form select {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.use-ticket__none,
+.use-ticket__note {
+  margin: 4px 0 0;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+}
+
+/* Feature 007: quick use of a ticket on the next departure, in the map's stop card. */
+.quick-use {
+  display: grid;
+  gap: 6px;
+  flex: none;
+  min-width: 0;
+}
+
+.quick-use__form {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.quick-use__form select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* The card is narrow: the button may wrap instead of widening the card. */
+.quick-use__go {
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+}
+
+.quick-use__hint {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.quick-use .validator__decision {
+  display: block;
+  font-size: 0.9rem;
+}

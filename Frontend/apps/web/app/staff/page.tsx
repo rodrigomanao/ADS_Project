@@ -51,6 +51,7 @@ const TASKS: Task[] = [
     colour: "var(--line-green)",
     requirement: "RF-12 · feature 007",
     icon: <CheckSquareIcon />,
+    href: "/staff/validations",
   },
   {
     title: "Occupancy",
