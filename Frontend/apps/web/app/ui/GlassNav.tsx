@@ -4,7 +4,7 @@ import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
 
 /**
  * The header's bar of liquid glass, the whole width of the window (2026-12-04, @rodrigomanao: no longer a floating
- * box). The content keeps the page's width inside it. At the top of the page the glass is light; once the page
+ * box). The brand sits in the left corner and the actions in the right one. At the top of the page the glass is light; once the page
  * scrolls under it, it thickens and casts a soft shadow (`data-scrolled`). A soft light follows the pointer across
  * the glass (fine pointers only, set in CSS); everything inside is rendered by the server.
  */

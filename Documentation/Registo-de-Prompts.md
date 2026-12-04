@@ -3198,6 +3198,7 @@ student did not say what was tested or the result.
 **Effect:**
 - `app/ui/GlassNav.tsx`: the glass is a bar the whole width of the window at the top, with the content inside at the page's width. At the top of the page the glass is light; once the page scrolls under it (`data-scrolled`), it thickens (more blur and fill) and casts a soft shadow. The light that follows the pointer stays.
 - `globals.css`: the bar has no radius and no side margins, a light highlight on top and a hairline below; phone padding; a plain fill where backdrop filters are not supported.
+- Follow-up ("put the things in each corner, it looks odd like this"): the content is no longer held to the page's width; the brand sits in the left corner and the actions in the right one, with the same margin (16 to 40 px, by window width).
 - **Checks:** web lint, typecheck, 606 tests and build pass; on `make up` at 1440 and 390 px, at the top of a page and scrolled (`data-scrolled` true, the content blurred under the glass).
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.

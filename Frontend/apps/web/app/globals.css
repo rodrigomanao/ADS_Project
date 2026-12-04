@@ -8548,3 +8548,10 @@ textarea.input {
     background: rgb(255 255 255 / 95%);
   }
 }
+
+/* The header's content reaches the corners of the window (2026-12-04): the brand on the left, the actions on the
+   right, with the same margin on both sides. */
+.site-header .site-header__inner {
+  max-width: none;
+  padding: 12px clamp(16px, 3vw, 40px);
+}
