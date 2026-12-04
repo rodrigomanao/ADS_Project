@@ -2843,6 +2843,32 @@ branch renumbered from 07–35 to 27–55, because `main` had used those numbers
 
 **Human review and intervention:** Pending.
 
+### PR-2026-12-04-06 — T051, the answers of T039 and the co-author line
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to go ahead with T051; T039 open; nine local commits with a co-author line
+
+**Prompt (verbatim):** "Avança com o 051. Para a 039 responderam no whatsapp e manteram o contrato atual (nao) Se for simples, pode tirar a linha de co-authored, se nao, ignore."
+
+**Effect:** T051 run and T039 recorded. The co-author line was removed from the local commits (only messages changed).
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-04-07 — Commit of T051 and local stack for the student's test
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to commit the documents of T051
+
+**Prompt (verbatim):** "Sim, faz o commit e inicie localmente para eu testar. Diga-me o que devo testar"
+
+**Effect:** Local commit of the documents; a throwaway stack started from this branch, with a list of what to test.
+
+**Human review and intervention:** Pending the student's test.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

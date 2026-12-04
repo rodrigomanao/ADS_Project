@@ -183,7 +183,7 @@ recorded 7 cancellations (the script chose the wrong button); the rest was repea
 
 **T035**: `origin/main` has nothing new (`948efbf`). `check-workflows.sh`: passes. gitleaks 8.24.3 on the files
 changed, not committed: one finding, line 1331 of `Registo-de-Prompts.md`, already in `main`. Over the
-5 commits of the branch (`origin/main..0b48943`, local): no leaks found. To be repeated if `main` moves before the pull request.
+5 commits of the branch (`origin/main..a901c12`, local): no leaks found. To be repeated if `main` moves before the pull request.
 
 **T036, not done**: the messages are the student's to send. **T037**: after the merge.
 
@@ -252,13 +252,39 @@ Branch `003-schedule-changed`, from `main` `2c1dbd9`; local commit `e746401` wit
 
 Commit `3108ef6`, written on the local branch `003-schedule-changed`. `ScheduleChangedPublicationTest` 15 of 15, unchanged since it failed; `./mvnw verify`
 of `core`, 534 tests and Checkstyle, no failure. **Not run**: `notification` with the real event (T051), gateway, `make verify`, CI.
-T039: the student said on 2026-12-04 that @hramos08 and @MikeCelos agreed. It stays open: where they answered is not recorded,
-and the question of stop changes to the team (SC-1) has no answer.
+T039: answered by WhatsApp, as stated by the student on 2026-12-04 (`plan.md`).
 
 ## `main` and `core` joined in this branch (2026-12-04)
 
-At the student's request, `main` (`2c1dbd9`) and `003-schedule-changed` were merged here (`adb2d51`, `c27a84f`), instead of a
+At the student's request, `main` (`2c1dbd9`) and `003-schedule-changed` were merged here (`61abb74`, `18fc64b`), instead of a
 pull request of its own for `core` (P-12); @hramos08 still reviews that part. Conflicts only in the prompt log (entries of
 2026-12-03 renumbered) and `globals.css` (both sides kept). After it: `core` is the same as verified in T043 and `notification`
 is the same as in T049 (compared, not run again); web lint, types, 586 tests and build pass; gitleaks and `check-workflows.sh`
 pass. **Not run**: the stack and the scenarios of T051.
+
+## T051, with `main` and the real `ScheduleChanged` (2026-12-04)
+
+**T033 again**: `notification` `./mvnw clean verify` 725 tests, `core` `./mvnw verify` 534 (before the merge, same code), web lint,
+types, 586 tests and build: all pass. gitleaks over `origin/main..HEAD` and `check-workflows.sh`: pass.
+
+Throwaway project `metro-009`, built from this branch, gateway on port 80, API and forms (Chrome, Playwright script), removed
+afterwards. No check failed.
+
+| # | Result |
+|---|---|
+| 1 | API and forms: line, again, stop, trip, stop following, preference; 10 at once, one created |
+| 2 | API: the 7 type and scope pairs, 6 passengers, exactly FR-010, once each, 0.5 to 1.2 s; staff form: the same 7, 0.4 to 0.8 s |
+| 3 | delays off: only the cancellation |
+| 4 | one event of each kind sent 2 and 10 times at once: one notification each |
+| 5 | the one that arrives in between stays unread, repeated; forms: one, all; notice with markup as text |
+| 6 | 8 operations: visitor and altered token 401, staff 403; another passenger's notifications cannot be marked |
+| 7 | `core` stopped: all works; new subscription 503 `NETWORK_UNAVAILABLE` in 2.0 s |
+| 8 | `notification` stopped: disruption, timetable and purchase work; its pages say so; notified after the start |
+| 9 | broker stopped more than 33 s and database more than 34 s: disruption and timetable notified once; database down 503 in 3.9 s |
+| 10 | follow, stop following, preference, mark one, mark all: "session has expired", nothing changed |
+| 11 | closed early: the same notification, planned period kept |
+| 13 | API: exactly FR-025, once each, in 0.3 to 0.5 s; refused as existing: nothing; 10 saves at once: one 201, nine 409, one notification; preference off: nothing; saving the same stops again notifies nobody. Staff form for tomorrow: text, link and ending trip; form with `notification` and broker stopped: saved, notified once 9.3 s after the start; 375 px |
+| Logs | no token, key or password; no error in the pages |
+
+**Not run**: 12 (feature 012); the end of a trip subscription on its day in the stack (test of T046, with a clock of the test); P-03
+measured again; other browsers; `make verify`; CI; the development deployment.

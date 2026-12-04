@@ -92,7 +92,7 @@ with Testcontainers on `127.0.0.1`.
 **Paths**: `C/` = `Backend/services/core/`. T040 to T043 are T023 of 003, on their own branch from `main`.
 
 - [X] T038 [US4] Extend `F/plan.md`, `F/data-model.md` and `F/tasks.md` with the consumer, the preference and the end of trip subscriptions, for the proposal of contract — the tasks below cover FR-024 to FR-027. [FR-024 to FR-027; C-09; C-10; A-04; P-11]
-- [ ] T039 [US4] Show `schedule-changed.md`, P-11, P-12 and C-14 to C-17 to @hramos08 and @MikeCelos, and the question of stop changes to the team — answers recorded in `F/plan.md`, with date and where. [O-01; O-04; C-14; C-15; C-17]
+- [X] T039 [US4] Show `schedule-changed.md`, P-11, P-12 and C-14 to C-17 to @hramos08 and @MikeCelos, and the question of stop changes to the team — answers recorded in `F/plan.md`, with date and where. [O-01; O-04; C-14; C-15; C-17]
 
 ### Producer (003 T023, other branch)
 
@@ -110,7 +110,7 @@ with Testcontainers on `127.0.0.1`.
 - [X] T048 [US4] Write `NT/inbox/ScheduleProcessingTest.java` as T023 (repeated 2 and 10 times, at once, another `eventId`, **interleaved** with cancelling, the preference and subscribing; failure half way; content), then the processing and the content — seen failing first, then passes. Depends on T045 to T047. [FR-008; FR-011 to FR-013; FR-024 to FR-026; SC-002]
 - [X] T049 [US4] Write `NT/events/ScheduleConsumerTest.java` (own queue and dead letters; a bad event of one queue does not stop the other; database and broker down and back; under 10 seconds), `NT/inbox/InboxTest.java` and `NT/subscriptions/` controllers (five preferences; both shapes of notification), then the listener and controllers — seen failing first; `./mvnw verify` passes. Depends on T048. [FR-014; FR-015; FR-022; FR-024; SC-003; SC-007]
 - [X] T050 [US4] Extend `W/tests/` (`SCHEDULE` with line, direction, kind of day and first day in Lisbon; trips that end and the way to choose another; five preferences; markup as text; a notification of an unknown type does not break the page), then `W/lib/notifications-api.ts` and the pages — seen failing first; lint, types, tests and build pass; forms used through the gateway on port 80. Depends on T049. [FR-016; FR-024 to FR-026; RNF-18]
-- [ ] T051 [US4] Merge `main` with T043, run T033 again and scenarios 1 to 11 and 13 on a throwaway stack, with gitleaks and `check-workflows.sh` — results, and what was not run, in `F/validation.md`. Depends on T043, T050. [FR-024 to FR-027; SC-001 to SC-007]
+- [X] T051 [US4] Merge `main` with T043, run T033 again and scenarios 1 to 11 and 13 on a throwaway stack, with gitleaks and `check-workflows.sh` — results, and what was not run, in `F/validation.md`. Depends on T043, T050. [FR-024 to FR-027; SC-001 to SC-007]
 
 ## Dependencies and execution order
 

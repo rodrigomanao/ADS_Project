@@ -5,7 +5,8 @@
 **Input**: Feature specification from `.ai/sdd/specs/009-subscriptions-and-notifications/spec.md`
 
 **Status**: Draft, awaiting review by the student and the affected owners. US1 to US3 are built. US4 is planned for the
-proposal of `ScheduleChanged` (P-11, P-12); its code waits for the merge of pull request 101 and for the agreement of @hramos08.
+proposal of `ScheduleChanged` (P-11, P-12), and built. T039: @hramos08 and @MikeCelos answered by WhatsApp; they keep the
+contract as it is, and a change of stops publishes no event (stated by the student on 2026-12-04).
 
 ## Summary
 

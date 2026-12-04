@@ -1,7 +1,8 @@
 # Contract — `ScheduleChanged`
 
 **Version**: 1 | **Status**: Proposal of 2026-12-03, for U4; written by the student who does 009 (consumer), to be
-accepted by @hramos08 (owner of 003) and reviewed by @MikeCelos (`Team-Plan.md`). Not a team decision.
+accepted by @hramos08 (owner of 003) and reviewed by @MikeCelos (`Team-Plan.md`). Both agreed by WhatsApp, as the student
+stated on 2026-12-04.
 **Producer**: `core` (003, T023) | **Consumers**: notifications (009); candidate: history (011)
 **Routing key**: `schedule.changed.v1` on `metro.events` | **Envelope**: 008
 [events.md](../../008-occupancy/contracts/events.md) (proposal, presumed here, as in 004)
@@ -32,7 +33,7 @@ that knows the first days of a line, direction and kind of day knows until when 
 ## Open points, to be decided before T023
 
 - **SC-1** (003 O-01, O-02; team): does a change of stops also publish an event? This version says no, accepted by the
-  student on 2026-12-03 (009 C-15). Such a change rewrites times
+  student on 2026-12-03 (009 C-15). **Answered**: kept as no, by WhatsApp, as the student stated on 2026-12-04. Such a change rewrites times
   of existing versions at once (003 O-01, not confirmed against Q-06), has no future first day and replaces no trip.
   Announcing it needs another event or a new major version.
 - **SC-2**: the versions that staff save have no last day. If that changes, the rule above needs a new field.
