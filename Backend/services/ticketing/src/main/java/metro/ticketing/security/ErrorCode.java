@@ -13,6 +13,9 @@ public enum ErrorCode {
     PRICE_CHANGED(HttpStatus.CONFLICT, "The price of this ticket type has changed."),
     PURCHASE_REQUEST_REUSED(HttpStatus.CONFLICT, "This purchase request was already used for another purchase."),
     TICKET_TYPE_CHANGED(HttpStatus.CONFLICT, "This ticket type was changed meanwhile."),
+    TICKET_NOT_FOUND(HttpStatus.NOT_FOUND, "This ticket does not exist."),
+    VALIDATION_REQUEST_REUSED(HttpStatus.CONFLICT,
+            "This validation request was already used for another ticket, trip or stop."),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error. Please try again later.");
 

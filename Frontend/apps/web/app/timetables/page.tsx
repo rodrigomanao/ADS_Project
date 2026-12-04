@@ -1,5 +1,6 @@
 import { getLineStops } from "../../lib/core-api";
 import { cachedLines } from "../../lib/timetable-cache";
+import { loadViewer } from "../account/validate/actions";
 import PageIntro from "../ui/PageIntro";
 import { JourneyPlanner, type PlannerLine, type PlannerStop, type QuickTrip } from "./JourneyPlanner";
 
@@ -15,7 +16,7 @@ type Props = { searchParams: Promise<{ from?: string; to?: string; stop?: string
  * Opened from the stop card of the map ("See all timetables"), which passes the stop as the origin.
  */
 export default async function TimetablesPage({ searchParams }: Props) {
-  const [params, lines] = await Promise.all([searchParams, cachedLines()]);
+  const [params, lines, viewer] = await Promise.all([searchParams, cachedLines(), loadViewer()]);
 
   let stops: PlannerStop[] = [];
   let planned: PlannerLine[] = [];
@@ -60,6 +61,7 @@ export default async function TimetablesPage({ searchParams }: Props) {
           quick={quick}
           initialFrom={known(params.from ?? params.stop)}
           initialTo={known(params.to)}
+          viewer={viewer}
         />
       ) : (
         <>

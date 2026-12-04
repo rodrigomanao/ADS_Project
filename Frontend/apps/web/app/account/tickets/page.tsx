@@ -89,6 +89,11 @@ export default async function MyTicketsPage() {
                 </div>
                 <div className="owned__side">
                   <span className="owned__status">{STATUS[ticket.status]}</span>
+                  {ticket.status === "ACTIVE" && (
+                    <Link href={`/account/validate?ticket=${ticket.id}`} className="owned__validate">
+                      Validate
+                    </Link>
+                  )}
                   <dl className="owned__paid">
                     <dt>Price paid</dt>
                     <dd>{formatPrice(ticket.pricePaidCents)}</dd>

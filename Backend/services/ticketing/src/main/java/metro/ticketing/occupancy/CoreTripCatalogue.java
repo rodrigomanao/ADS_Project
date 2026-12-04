@@ -7,9 +7,13 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.HashSet;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -39,7 +43,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class CoreTripCatalogue implements TripCatalogue {
 
-    private record Cached(Set<String> tripIds, Instant until) {
+    private record Cached(Map<String, ScheduledTrip> trips, Instant until) {
     }
 
     private static final Logger LOG = LoggerFactory.getLogger(CoreTripCatalogue.class);
@@ -85,7 +89,7 @@ public class CoreTripCatalogue implements TripCatalogue {
     }
 
     @Override
-    public boolean exists(String lineId, String directionId, LocalDate serviceDate, String tripId) {
+    public Optional<ScheduledTrip> trip(String lineId, String directionId, LocalDate serviceDate, String tripId) {
         String dayType = ServiceDays.typeOf(serviceDate);
         String key = lineId + "|" + directionId + "|" + dayType;
         Cached cached = cache.get(key);
@@ -93,12 +97,12 @@ public class CoreTripCatalogue implements TripCatalogue {
             cached = new Cached(load(lineId, directionId, dayType), clock.instant().plus(keep));
             cache.put(key, cached);
         }
-        return cached.tripIds().contains(tripId);
+        return Optional.ofNullable(cached.trips().get(tripId));
     }
 
     /** Asks core through the circuit breaker, retrying a passing failure; an open circuit is a passing failure. */
-    private Set<String> load(String lineId, String directionId, String dayType) {
-        Supplier<Set<String>> call = () -> ask(lineId, directionId, dayType);
+    private Map<String, ScheduledTrip> load(String lineId, String directionId, String dayType) {
+        Supplier<Map<String, ScheduledTrip>> call = () -> ask(lineId, directionId, dayType);
         try {
             return Retry.decorateSupplier(retry, CircuitBreaker.decorateSupplier(circuit, call)).get();
         } catch (CallNotPermittedException e) {
@@ -106,7 +110,7 @@ public class CoreTripCatalogue implements TripCatalogue {
         }
     }
 
-    private Set<String> ask(String lineId, String directionId, String dayType) {
+    private Map<String, ScheduledTrip> ask(String lineId, String directionId, String dayType) {
         String body;
         try {
             body = core.get()
@@ -116,20 +120,43 @@ public class CoreTripCatalogue implements TripCatalogue {
                     .body(String.class);
         } catch (HttpClientErrorException e) {
             // 404 or 400: the line or direction does not exist, so no trip of it does.
-            return Set.of();
+            return Map.of();
         } catch (RestClientException e) {
             throw new CoreUnavailableException("core's timetables could not be read", e);
         }
-        Set<String> trips = new HashSet<>();
+        Map<String, ScheduledTrip> trips = new HashMap<>();
         JsonNode list = body == null ? null : json.readTree(body).get("trips");
         if (list != null && list.isArray()) {
             for (JsonNode trip : list) {
                 JsonNode id = trip.get("tripId");
                 if (id != null && id.isString()) {
-                    trips.add(id.asString());
+                    trips.put(id.asString(), new ScheduledTrip(id.asString(), stops(trip.get("stops"))));
                 }
             }
         }
-        return Set.copyOf(trips);
+        return Map.copyOf(trips);
+    }
+
+    /** The stops of a trip; a stop without an identifier or a readable time is left out. */
+    private static List<ScheduledStop> stops(JsonNode list) {
+        List<ScheduledStop> stops = new ArrayList<>();
+        if (list == null || !list.isArray()) {
+            return stops;
+        }
+        for (JsonNode stop : list) {
+            JsonNode id = stop.get("stopId");
+            JsonNode time = stop.get("scheduledTime");
+            JsonNode offset = stop.get("dayOffset");
+            if (id == null || !id.isString() || time == null || !time.isString()) {
+                continue;
+            }
+            try {
+                stops.add(new ScheduledStop(id.asString(), LocalTime.parse(time.asString()),
+                        offset != null && offset.isNumber() ? offset.asInt() : 0));
+            } catch (DateTimeParseException e) {
+                LOG.warn("Stop {} of trip with an unreadable time in core's timetable", id.asString());
+            }
+        }
+        return stops;
     }
 }

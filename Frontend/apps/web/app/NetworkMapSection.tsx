@@ -121,7 +121,7 @@ export default function NetworkMapSection() {
                   .
                 </p>
               )}
-              <StationDepartures key={stop.stopId} stopId={stop.stopId} colours={colours} />
+              <StationDepartures key={stop.stopId} stopId={stop.stopId} colours={colours} quickUse />
             </div>
           ) : (
             <div key="empty" className="station-card__content station-card__content--today">

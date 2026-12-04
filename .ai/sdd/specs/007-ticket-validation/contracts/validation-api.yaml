@@ -1,0 +1,173 @@
+openapi: 3.1.0
+info:
+  title: MetroIsJustABus ticketing — ticket validation
+  version: 1.0.0
+  description: >
+    Feature 007 (RF-10, RF-11, RF-12, RNF-05; Q-01, Q-02, C-01, C-02). Token and common errors: 005
+    contracts/access-token.md. Every error has code, message and correlationId; an invalid body is
+    VALIDATION_FAILED with fieldErrors. A refused validation is a decision (200/201 with result REFUSED), not an
+    error (research V-03). 503 SERVICE_UNAVAILABLE when the data store is unavailable.
+servers:
+  - url: http://ticketing:8080
+    description: inside the stack; /api/ticketing through the gateway
+paths:
+  /api/v1/validations:
+    post:
+      operationId: validateTicket
+      summary: Validate one of the caller's tickets on a trip and stop (FR-001 to FR-009)
+      x-access: passenger
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ValidationRequest' }
+      responses:
+        '201':
+          description: New decision, accepted or refused, recorded once.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationDecision' }
+        '200':
+          description: The attempt identifier was already decided; the first decision, unchanged (FR-005).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationDecision' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: VALIDATION_REQUEST_REUSED — the attempt identifier was used with another ticket, line, direction, trip or stop; nothing changes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/staff/validations:
+    get:
+      operationId: listValidationActivity
+      summary: Attempts of one service day, newest first, with totals (FR-011)
+      x-access: staff
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: serviceDate, in: query, required: true, schema: { type: string, format: date } }
+        - { name: lineId, in: query, required: false, schema: { type: string } }
+        - { name: tripId, in: query, required: false, schema: { type: string } }
+        - { name: result, in: query, required: false, schema: { $ref: '#/components/schemas/Result' } }
+      responses:
+        '200':
+          description: At most 500 attempts; totals count every matching attempt.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationActivity' }
+        '400': { $ref: '#/components/responses/InvalidParameter' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/staff/tickets/{ticketId}:
+    get:
+      operationId: getTicketUsage
+      summary: One ticket and all its validation attempts (FR-012)
+      x-access: staff
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: ticketId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The ticket, without account identifier (A-04), and its attempts, oldest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketUsage' }
+        '400': { $ref: '#/components/responses/InvalidParameter' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: TICKET_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Result: { type: string, enum: [ACCEPTED, REFUSED] }
+    Reason:
+      type: string
+      description: Order of precedence as listed (FR-002; data-model.md).
+      enum: [TICKET_NOT_FOUND, TRIP_CHECK_UNAVAILABLE, TRIP_NOT_SCHEDULED, STOP_NOT_ON_TRIP, TICKET_USED,
+             TICKET_EXPIRED, ALREADY_VALIDATED_ON_TRIP]
+    ValidationRequest:
+      type: object
+      required: [validationRequestId, ticketId, lineId, directionId, tripId, stopId]
+      properties:
+        validationRequestId: { type: string, format: uuid, description: Client key (Q-02) }
+        ticketId: { type: string, format: uuid }
+        lineId: { type: string, minLength: 1, maxLength: 255 }
+        directionId: { type: string, minLength: 1, maxLength: 255 }
+        tripId: { type: string, minLength: 1, maxLength: 255 }
+        stopId: { type: string, minLength: 1, maxLength: 255 }
+    ValidationDecision:
+      type: object
+      required: [id, validationRequestId, ticketId, lineId, directionId, tripId, stopId, serviceDate, result, decidedAt]
+      properties:
+        id: { type: string, format: uuid, description: validationId when ACCEPTED }
+        validationRequestId: { type: string, format: uuid }
+        ticketId: { type: string, format: uuid }
+        ticketType: { type: [string, 'null'], enum: [SINGLE, PASS_24H, null] }
+        lineId: { type: string }
+        directionId: { type: string }
+        tripId: { type: string }
+        stopId: { type: string }
+        serviceDate: { type: string, format: date }
+        result: { $ref: '#/components/schemas/Result' }
+        reason: { oneOf: [{ $ref: '#/components/schemas/Reason' }, { type: 'null' }] }
+        decidedAt: { type: string, format: date-time }
+        ticketExpiresAt:
+          type: [string, 'null']
+          format: date-time
+          description: Expiry of the ticket after this decision (a pass's 24 hours), when known.
+    ValidationActivity:
+      type: object
+      required: [serviceDate, accepted, refused, attempts]
+      properties:
+        serviceDate: { type: string, format: date }
+        accepted: { type: integer, minimum: 0 }
+        refused: { type: integer, minimum: 0 }
+        truncated: { type: boolean, description: true when more than 500 attempts matched }
+        attempts: { type: array, maxItems: 500, items: { $ref: '#/components/schemas/ValidationDecision' } }
+    TicketUsage:
+      type: object
+      required: [ticketId, ticketType, status, purchasedAt, attempts]
+      properties:
+        ticketId: { type: string, format: uuid }
+        ticketType: { type: string, enum: [SINGLE, PASS_24H] }
+        status: { type: string, enum: [ACTIVE, USED, EXPIRED] }
+        purchasedAt: { type: string, format: date-time }
+        expiresAt: { type: [string, 'null'], format: date-time }
+        attempts: { type: array, items: { $ref: '#/components/schemas/ValidationDecision' } }
+    Error:
+      type: object
+      required: [code, message, correlationId]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        correlationId: { type: string }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            properties: { field: { type: string }, message: { type: string } }
+  responses:
+    ValidationFailed:
+      description: VALIDATION_FAILED — malformed body; nothing is recorded.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    InvalidParameter:
+      description: INVALID_PARAMETER
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unauthenticated:
+      description: UNAUTHENTICATED
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Forbidden:
+      description: FORBIDDEN — wrong profile (staff validating, passenger reading activity).
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unavailable:
+      description: SERVICE_UNAVAILABLE — the data store is unavailable; nothing is recorded.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
