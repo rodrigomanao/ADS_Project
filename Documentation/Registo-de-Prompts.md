@@ -3150,6 +3150,23 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
 
+### PR-2026-12-04-24 — Notifications page redesign (feature 009, web)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** a screenshot of `/account/notifications` (feature 009, @Gmoreira346): an unread notification on a full beige background, large outline buttons
+
+**Prompt:** "I think this can be improved."
+
+**Effect:**
+- `app/account/notifications/page.tsx`: each notification has a mark for its kind in its colour (delay, cancellation, diversion, stop closed, timetable change, other); a bar above the list with the unread number ("1 unread", or "All read") and "Mark all on this page as read". Every text, heading, link and button name of 009 is unchanged.
+- New `app/account/notifications/InboxMotion.tsx`: the notifications settle in one after another (GSAP), none with reduced motion. `MarkForm.tsx`: a tick in the buttons.
+- `globals.css`: unread is a white card with a thin bar in the kind's colour and an "Unread" label with a red dot, instead of a full beige background; read cards are quieter; smaller buttons; the mark beside the title on phones.
+- **Checks:** web lint, typecheck, 606 tests (the 28 inbox tests of 009 unchanged) and build pass. On `make up` with a passenger account: at 1440 and 390 px; "Mark as read" turned the card to "Read", the bar to "All read", and the bell lost its number on the next page.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; the page belongs to feature 009 (@Gmoreira346).
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

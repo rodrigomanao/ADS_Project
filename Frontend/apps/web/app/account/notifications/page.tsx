@@ -10,7 +10,9 @@ import {
   type ScheduleNotification,
 } from "../../../lib/notifications-api";
 import { EXPIRED_SESSION_PATH, SESSION_COOKIE, readSession } from "../../../lib/session";
+import { AlertIcon, BellIcon, CalendarIcon, ClockIcon, CloseIcon, MapIcon } from "../../ui/icons";
 import PageIntro from "../../ui/PageIntro";
+import { InboxMotion } from "./InboxMotion";
 import { MarkForm } from "./MarkForm";
 import { isNotificationId } from "./state";
 
@@ -95,22 +97,33 @@ function TimetableChange({ item }: { item: ScheduleNotification }) {
   );
 }
 
+/** A mark for each kind of change, in its colour (2026-12-04, @rodrigomanao): read at a glance, named by the title. */
+const MARK = { DELAY: ClockIcon, CANCELLATION: CloseIcon, DIVERSION: MapIcon, STOP: AlertIcon, SCHEDULE: CalendarIcon, OTHER: BellIcon } as const;
+
 function Item({ item }: { item: Notification }) {
   const title = `notification-${item.id}`;
+  const Mark = MARK[item.type];
   return (
     <article className="inbox-item" data-type={item.type} data-read={item.read} aria-labelledby={title}>
-      <header className="inbox-item__head">
-        <h2 id={title}>{TYPE[item.type]}</h2>
-        <span className="inbox-item__state">{item.read ? "Read" : "Unread"}</span>
-      </header>
-      {item.type === "SCHEDULE" ? <TimetableChange item={item} /> : item.type !== "OTHER" && <Disruption item={item} />}
-      <p className="inbox-item__meta">
-        {item.because.length > 0 && <>You follow {item.because.join("; ")}. </>}Received {at(item.receivedAt)}.
-      </p>
-      <footer className="inbox-item__foot">
-        <Link href="/timetables">See the timetables for the current state</Link>
-        {!item.read && <MarkForm ids={[item.id]} text="Mark as read" label={`Mark as read: ${TYPE[item.type]}, received ${at(item.receivedAt)}`} />}
-      </footer>
+      <span className="inbox-item__mark" aria-hidden="true">
+        <Mark />
+      </span>
+      <div className="inbox-item__body">
+        <header className="inbox-item__head">
+          <h2 id={title}>{TYPE[item.type]}</h2>
+          <span className="inbox-item__state">{item.read ? "Read" : "Unread"}</span>
+        </header>
+        {item.type === "SCHEDULE" ? <TimetableChange item={item} /> : item.type !== "OTHER" && <Disruption item={item} />}
+        <p className="inbox-item__meta">
+          {item.because.length > 0 && <>You follow {item.because.join("; ")}. </>}Received {at(item.receivedAt)}.
+        </p>
+        <footer className="inbox-item__foot">
+          <Link href="/timetables" className="inbox-item__link">
+            See the timetables for the current state
+          </Link>
+          {!item.read && <MarkForm ids={[item.id]} text="Mark as read" label={`Mark as read: ${TYPE[item.type]}, received ${at(item.receivedAt)}`} />}
+        </footer>
+      </div>
     </article>
   );
 }
@@ -148,14 +161,28 @@ export default async function NotificationsPage({ searchParams }: Props) {
           </p>
         ) : (
           <>
-            {unread.length > 0 && <MarkForm ids={unread} text="Mark all on this page as read" />}
-            <ul className="inbox__list" aria-label="Notifications">
-              {found.map((item) => (
-                <li key={item.id}>
-                  <Item item={item} />
-                </li>
-              ))}
-            </ul>
+            <div className="inbox__bar">
+              <p className="inbox__summary">
+                {unread.length > 0 ? (
+                  <>
+                    <span className="inbox__dot" aria-hidden="true" />
+                    {unread.length} unread
+                  </>
+                ) : (
+                  "All read"
+                )}
+              </p>
+              {unread.length > 0 && <MarkForm ids={unread} text="Mark all on this page as read" />}
+            </div>
+            <InboxMotion>
+              <ul className="inbox__list" aria-label="Notifications">
+                {found.map((item) => (
+                  <li key={item.id}>
+                    <Item item={item} />
+                  </li>
+                ))}
+              </ul>
+            </InboxMotion>
           </>
         )}
         {(before !== undefined || (inbox.kind === "success" && inbox.data.more)) && (

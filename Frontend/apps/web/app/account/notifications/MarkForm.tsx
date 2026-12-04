@@ -2,6 +2,7 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { useActionState } from "react";
+import { CheckIcon } from "../../ui/icons";
 import { FORBIDDEN_TEXT, UNKNOWN_TEXT } from "../subscriptions/state";
 import { markReadAction } from "./actions";
 import type { MarkState } from "./state";
@@ -31,7 +32,8 @@ export function MarkForm({ ids, text, label }: { ids: number[]; text: string; la
           {state.outcome === "unknown" ? UNKNOWN_TEXT : FORBIDDEN_TEXT}
         </p>
       )}
-      <button type="submit" className="btn btn--outline" aria-label={label} disabled={pending} aria-busy={pending}>
+      <button type="submit" className="btn btn--outline inbox-mark__button" aria-label={label} disabled={pending} aria-busy={pending}>
+        <CheckIcon />
         {text}
       </button>
     </form>
