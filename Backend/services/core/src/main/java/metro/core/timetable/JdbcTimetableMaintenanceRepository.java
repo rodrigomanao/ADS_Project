@@ -22,6 +22,16 @@ public class JdbcTimetableMaintenanceRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    /**
+     * Makes staff changes run one at a time, until the end of the transaction: every direction, because a change of
+     * stops may reach any of them, and in order, so that two changes never wait for each other. Reading is not locked.
+     */
+    public void lockDirections() {
+        jdbc.sql("SELECT direction_id FROM network_direction ORDER BY line_id, direction_id FOR UPDATE")
+                .query(String.class)
+                .list();
+    }
+
     /** The configured stop identifiers of a direction, indexed by position minus one. */
     public List<String> findStopSequence(String lineId, String directionId) {
         return jdbc.sql("""

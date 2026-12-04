@@ -54,6 +54,7 @@ public class TimetableMaintenanceService {
     public TimetableVersionResponse replaceTimetable(String lineId, String directionId, String rawServiceDayType,
             TimetableUpdateRequest request) {
         ServiceDayType serviceDayType = ServiceDayType.parse(rawServiceDayType);
+        repository.lockDirections();
         requireDirection(lineId, directionId);
         LocalDate today = LocalDate.now(clock);
         if (!request.effectiveFrom().isAfter(today)) {
@@ -96,6 +97,7 @@ public class TimetableMaintenanceService {
     @Transactional
     public StopSequenceChangeResponses.Saved replaceStopSequence(
             String lineId, String directionId, StopSequenceUpdateRequest request) {
+        repository.lockDirections();
         Plan plan = plan(lineId, directionId, request);
         if (!plan.failingTrips().isEmpty()) {
             throw new ApiException(ErrorCode.STOP_TIMES_NOT_INCREASING);
