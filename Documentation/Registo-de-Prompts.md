@@ -2397,6 +2397,24 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 asked for the pull request and reviews it before merging.
 
+### PR-2026-12-04-01 — Specification and plan of feature 007 ticket validation
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Spec Kit skills `speckit-specify` and `speckit-plan`
+- **Context:** `Structure.md` (RF-10 to RF-12, RNF-05, Q-01, Q-02, Q-05, TD-04 to TD-06), `Team-Plan.md`, constitution, steering files, the 006 and 008 specs, plans and contracts (008's `TicketValidated` and envelope proposals), the `ticketing` code of 006 and 008, and 003's timetable contract
+
+**Prompt:** "Change of plans, I have to do feature 007, so could you make the plan for this feature using the spec skills, also creating a branch for this feature, and whenever you commit do not add yourself as co-author."
+
+**Effect:**
+- Branch `007-ticket-validation` created from `origin/main`.
+- `spec.md` and `checklists/requirements.md` written with `speckit-specify`. The agent asked two questions and @hramos08 chose the recommended option in both: C-01 (only a signed-in passenger validates their own tickets) and C-02 (the trip and stop are checked against `core`; if `core` is down, the attempt is refused and the ticket is unchanged). Assumptions A-01 to A-08 are the agent's.
+- `plan.md`, `research.md` (V-01 to V-12), `data-model.md`, `contracts/validation-api.yaml`, `contracts/ticket-validated.md` (adopts 008's proposal unchanged) and `quickstart.md` written with `speckit-plan`. Open points O-01 to O-05, including the ownership change recorded in Team-Plan.md and the move of 008's `CoreTripCatalogue`.
+- Specs `README.md` gains a row for 007 (the local, git-ignored `.specify/feature.json` points to 007).
+- **Checks:** documentation only; no build or test was run.
+
+**Human review and intervention:** @hramos08 answered C-01 and C-02 and reviews the spec and plan before the team review. No co-author line in the commit.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
