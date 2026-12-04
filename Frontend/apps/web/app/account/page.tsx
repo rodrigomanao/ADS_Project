@@ -26,7 +26,8 @@ const DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", day: "
 
 /**
  * Passenger profile (spec 005 US4; FR-009; P-08) and landing page of the passenger area (P-12): the profile on the
- * left and, on the right, the newest tickets (006 US2) with a way to all of them and to buy more. Reads only the
+ * left and, on the right, the newest tickets (006 US2) with a way to all of them and to buy more, and under them
+ * the way to notifications and what the passenger follows (009). Reads only the
  * caller's own account (`GET /api/v1/accounts/me`) and tickets. Signing out is here, under the profile.
  */
 export default async function AccountPage() {
@@ -63,6 +64,8 @@ export default async function AccountPage() {
           </div>
         </section>
 
+        {/* The right column (2026-12-04, @rodrigomanao): the newest tickets, compact, and service changes under them. */}
+        <div className="account-side">
         <section
           className="glass glass--card account-tickets enter"
           style={{ "--i": 3 } as CSSProperties}
@@ -135,6 +138,7 @@ export default async function AccountPage() {
             </Link>
           </div>
         </section>
+        </div>
       </div>
     </>
   );

@@ -7627,3 +7627,53 @@ textarea.input {
     animation: none;
   }
 }
+
+/* Account page (2026-12-04): the profile on the left; on the right the newest tickets, compact, and service changes
+   under them. */
+.account-side {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.account-side .account-tickets {
+  padding: 22px 24px 20px;
+}
+
+.account-side .account-panel__title {
+  margin-bottom: 12px;
+}
+
+.account-side .account-ticket {
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.account-side .account-ticket__name {
+  font-size: 0.95rem;
+}
+
+.account-side .account-ticket__when {
+  font-size: 0.82rem;
+}
+
+.account-side .account-ticket .owned__status {
+  padding: 3px 10px;
+  font-size: 0.8rem;
+}
+
+.account-side .account-tickets__actions {
+  padding-top: 14px;
+}
+
+.account-side .account-follows {
+  display: grid;
+  grid-column: auto;
+  gap: 14px;
+  justify-content: stretch;
+  padding: 22px 24px;
+}
+
+.account-side .account-follows__links {
+  justify-content: flex-start;
+}

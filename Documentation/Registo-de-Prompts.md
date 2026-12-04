@@ -3081,6 +3081,22 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao reported both and reviews the change before committing.
 
+### PR-2026-12-04-20 — Account page: tickets and service changes in one column
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** a screenshot of `/account` after feature 009 (profile, tickets, and "Service changes" across the page)
+
+**Prompt:** "Make the tickets card smaller and put the notifications card below it, so there is one card on the left and two on the right."
+
+**Effect:**
+- `app/account/page.tsx`: the tickets card and the "Service changes" card (009) are in one right-hand column (`account-side`); the profile stays on the left. The three newest tickets stay (006 test), in tighter rows.
+- `globals.css`: `.account-side` styles; "Service changes" stacks its text and buttons.
+- **Checks:** web lint, typecheck, 600 tests and build pass; on `make up` with a passenger account and three tickets bought locally, at 1440 and 390 px.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
