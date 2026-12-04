@@ -5875,3 +5875,264 @@ textarea.input {
   padding: 0.5rem 0.75rem;
   margin: 0.5rem 0;
 }
+
+/* What a passenger follows (feature 009): the list and the choices on the left, the form on the right. */
+.account-follows {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 28px;
+  border-radius: var(--radius-lg);
+}
+
+.account-follows .account-panel__title {
+  margin-bottom: 4px;
+}
+
+.account-follows__hint {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.follows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.follows__column {
+  display: grid;
+  gap: 28px;
+}
+
+.follows__panel {
+  min-width: 0;
+  padding: 28px;
+  border-radius: var(--radius-lg);
+}
+
+.follows__panel h2 {
+  margin: 0 0 20px;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.follows__empty {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.follows__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.follow,
+.preference {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.follow__text,
+.preference__text {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 2px;
+  min-width: 0;
+}
+
+.follow__kind,
+.preference__hint {
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+
+.follow__label,
+.preference__name {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.follow__cancel {
+  display: grid;
+  gap: 10px;
+  justify-items: end;
+}
+
+.preference .notice {
+  flex-basis: 100%;
+}
+
+.preference__switch {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.preference__switch:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.preference__switch:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.preference__state {
+  min-width: 2.2em;
+  text-align: right;
+}
+
+.preference__track {
+  display: block;
+  width: 46px;
+  height: 26px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--ink-muted);
+}
+
+.preference__thumb {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 160ms var(--ease);
+}
+
+.preference__switch[aria-checked="true"] .preference__track {
+  background: var(--success);
+}
+
+.preference__switch[aria-checked="true"] .preference__thumb {
+  transform: translateX(20px);
+}
+
+@media (max-width: 900px) {
+  .follows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preference__thumb {
+    transition: none;
+  }
+}
+
+/* The inbox (feature 009): words say what is read, colour only supports them. */
+.account-follows__links,
+.inbox__pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.account-follows__unread {
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 0.85rem;
+}
+
+.inbox {
+  display: grid;
+  gap: 20px;
+  max-width: 860px;
+  margin-inline: auto;
+  padding: 28px;
+  border-radius: var(--radius-lg);
+}
+
+.inbox__list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inbox-item {
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.inbox-item[data-read="false"] {
+  border-left: 5px solid var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.inbox-item p {
+  margin: 6px 0 0;
+}
+
+.inbox-item__head,
+.inbox-item__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.inbox-item__head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.inbox-item__state,
+.inbox-item__where,
+.inbox-item__delay {
+  font-weight: 800;
+}
+
+.inbox-item__notice {
+  white-space: pre-line;
+}
+
+.inbox-item__meta {
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+
+.inbox-item__foot {
+  margin-top: 12px;
+}
+
+.inbox-mark {
+  display: grid;
+  gap: 10px;
+  justify-items: end;
+}
+
+@media (max-width: 600px) {
+  .inbox {
+    padding: 18px;
+  }
+}

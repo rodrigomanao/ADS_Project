@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { Suspense, type CSSProperties } from "react";
+import { countUnread } from "../../lib/notifications-api";
 import { callCoreAsUser, isNextRedirect, SESSION_COOKIE } from "../../lib/session";
 import { formatPrice, listOwnTickets, type Ticket, type TicketsResult } from "../../lib/tickets-api";
 import SignOutButton from "../SignOutButton";
 import PageIntro from "../ui/PageIntro";
+import { UnreadNumber } from "./notifications/UnreadNumber";
 import ProfileForm from "./ProfileForm";
 
 export const metadata: Metadata = {
@@ -38,6 +40,8 @@ export default async function AccountPage() {
   // After the account, so a failing ticket service never stops the profile from showing.
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const tickets: TicketsResult<Ticket[]> = token ? await listOwnTickets(token) : { kind: "unavailable" };
+  // Not awaited: the number comes after the page, so a slow `notification` never holds it (009 P-10).
+  const unread = token ? countUnread(token) : null;
 
   return (
     <>
@@ -103,6 +107,33 @@ export default async function AccountPage() {
               Buy tickets
             </Link>
           </footer>
+        </section>
+
+        <section
+          className="glass glass--card account-follows enter"
+          style={{ "--i": 4 } as CSSProperties}
+          aria-labelledby="account-follows-title"
+        >
+          <div>
+            <h2 id="account-follows-title" className="account-panel__title">
+              Service changes
+            </h2>
+            <p className="account-follows__hint">Follow lines, stops and trips to hear about delays and other changes.</p>
+          </div>
+          <div className="account-follows__links">
+            <Link href="/account/notifications" className="btn btn--outline">
+              Notifications
+              {unread && (
+                <Suspense fallback={null}>
+                  {" "}
+                  <UnreadNumber answer={unread} />
+                </Suspense>
+              )}
+            </Link>
+            <Link href="/account/subscriptions" className="btn btn--outline">
+              What I follow
+            </Link>
+          </div>
         </section>
       </div>
     </>

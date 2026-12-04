@@ -2397,6 +2397,505 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 asked for the pull request and reviews it before merging.
 
+### PR-2026-12-03-27 — State of the project for feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; GitHub CLI
+- **Context:** `main` at `948efbf`; the prompt lists the documents to read, the known rules and the technical cautions
+
+**Prompt (normalized):** "I will do feature 009 (subscriptions-and-notifications) with Spec Kit. Read the project documents, 004, 005, 008 and issues 31, 32 and 35, and verify the state. Do not invent rules: ask, with options and a recommendation. Work by steps and phases, stopping after each; a failing test before each code; say what was run and what was not; no push, PR, merge or edition on GitHub without being asked then. Start with the state, without writing."
+
+**Effect:** None on the repository. Report of what exists, eight business questions (D1 to D8) with recommendations, and the deadline risk. Nothing built or tested; Docker was not running.
+
+**Human review and intervention:** The student accepted all the recommendations (next entry).
+
+### PR-2026-12-03-28 — Specification of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Spec Kit 1.0.12
+- **Context:** the report of the previous entry
+
+**Prompt (verbatim):** "Sim, aceito todas. Quanto ao que falta da 003, podemos fazer aqui. Avance com /speckit-specify"
+
+**Effect:** Branch `009-subscriptions-and-notifications` created locally from `origin/main`; `spec.md` and `checklists/requirements.md` of 009. D1 to D8 are C-01 to C-08. Three questions remain, all about timetable changes and the part of 003. No test run; nothing committed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-29 — Answers on the specification of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** four questions (Q1 to Q4) on timetable changes, 003 and code before the reviews
+
+**Prompt (verbatim):** "Mudança de planos. afinal o meu colega vai implementar o que falta da 003. Aceito Q1 a Q4, como recomenda avançar?"
+
+**Effect:** `spec.md` and its checklist: no markers left, C-09 to C-12, FR-026 rewritten and FR-027 added, 003 out of this work and US4 conditional on the contract of `ScheduleChanged`. No test run; nothing committed.
+
+**Human review and intervention:** The student changed the earlier decision of building 003 here.
+
+### PR-2026-12-03-30 — Plan of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Spec Kit 1.0.12
+- **Context:** answer to the question whether to go on to `/speckit-plan`, announced for US1 to US3 only
+
+**Prompt (verbatim):** "Sim, avança"
+
+**Effect:** `plan.md`, `research.md` (P-01 to P-11), `data-model.md`, `quickstart.md` and `contracts/` of 009; scenario 5 of US3 reworded. Found that many trips serve part of their line (O-07). No code, no test run; nothing committed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-31 — Tasks of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Spec Kit 1.0.12
+- **Context:** question whether a stop is told only of trips that call there (O-07)
+
+**Prompt (verbatim):** "Sim, e avança tasks"
+
+**Effect:** C-13 and FR-010 changed (with `plan.md`, `research.md` and `data-model.md`); `tasks.md` with 38 tasks, none done. No code, no test run; nothing committed.
+
+**Human review and intervention:** The student chose the recommended answer to O-07, which changes C-03.
+
+### PR-2026-12-03-32 — Analysis of feature 009 and corrections
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Spec Kit 1.0.12
+- **Context:** tasks of 009; `/speckit-analyze` is read-only
+
+**Prompts (verbatim):** "Sim, avança"; "Sim, corrige todos"
+
+**Effect:** 12 findings (2 high, 6 medium, 4 low), all corrected in `spec.md`, `plan.md`, `research.md`, `data-model.md`, `tasks.md` and `contracts/notification-api.yaml`. O-09 is new. No code, no test run; nothing committed.
+
+**Human review and intervention:** The student asked to correct all the findings.
+
+### PR-2026-12-03-33 — Implementation of feature 009, phases 1 and 2
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Spec Kit 1.0.12
+- **Context:** question whether to go on to `/speckit-implement` with phases 1 and 2 only, with Docker running
+
+**Prompt (verbatim):** "Sim, Docker ligado"
+
+**Effect:** T001 and T003 to T007 done: settings and dependencies of `notification`, migration V1, security adapted from `ticketing` and their tests; `validation.md` is new. `./mvnw verify` passed with 76 tests (2 before). T002 stays open. The stack and the gateway were not run; nothing committed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-34 — Implementation of feature 009, phase 3 (US1)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Spec Kit 1.0.12
+- **Context:** question whether to go on to phase 3 (US1, T008 to T018)
+
+**Prompts (verbatim):** "Sim, avança fase 3"; "continue" (while the stack was being built)
+
+**Effect:** T008 to T018 done: subscriptions and preferences in `notification`, `/account/subscriptions` in the web, `NOTIFICATION_API_URL` in both compose files (for review by @rodrigomanao). 215 tests in notification and 397 in web pass; forms used through the gateway on port 80, which showed two defects, corrected. Nothing committed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-35 — Implementation of feature 009, phase 4 (US2)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Spec Kit 1.0.12
+- **Context:** question whether to go on to phase 4 (US2, T019 to T026)
+
+**Prompt (verbatim):** "Sim, avança fase 4"
+
+**Effect:** T019 to T026 done in `notification`: matching, processing in one transaction, queue, retries and dead letters. 491 tests pass; 28 defects put in on purpose showed two weak tests, corrected; the real stack gave the same affected trips as `core`. A connection lost without being closed blocked the consumer for ever: corrected. Nothing committed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-36 — Implementation of feature 009, phase 5 (US3)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Spec Kit 1.0.12
+- **Context:** question whether to go on to phase 5 (US3, T027 to T031)
+
+**Prompt (verbatim):** "Sim, avança fase 5"
+
+**Effect:** T027 to T031 done: inbox operations in `notification`, the page `/account/notifications`, and the unread number in `/account`, streamed after the page. 560 tests in notification and 510 in web pass; defects put in on purpose showed one weak test, corrected. The forms were used through the gateway on port 80 of a throwaway stack. `account.test.tsx` (005) has one more stub. Nothing committed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-37 — Order of phases 6 and 7 of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** end of phase 5; phase 7 (US4) is blocked
+
+**Prompt (verbatim):** "Não era melhor esperar pela fase 7 e só depois ir para a 6? Ou podemos ir já para a 6?"
+
+**Effect:** answer only, no artifact changed: phase 6 depends only on the stories included, so it can go first.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-38 — Feature 009, phase 6 (integration and validation)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Spec Kit 1.0.12
+- **Context:** question whether to go on to phase 6 before phase 7
+
+**Prompt (verbatim):** "Sim, avança fase 6"
+
+**Effect:** T032 to T034 done: README and configuration comment, 561 tests in notification and 510 in web, quickstart scenarios 1 to 11 on a throwaway stack. One defect found and corrected (504 after 30 s instead of 503 without a database). T035 done except gitleaks over the commits, which do not exist; T036 and T037 open. Nothing committed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-39 — Whether feature 009 waits for feature 003
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** end of phase 6; phase 7 (US4) is blocked by the contract of `ScheduleChanged`
+
+**Prompt (verbatim):** "Agora espero pela 003 certo? Nao se preocupe com o feature freeze e o tempo, podemos espandir uns dias se necessário"
+
+**Effect:** answer only; no other artifact changed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-40 — Local commit of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** question of what to do with US1 to US3 while US4 waits for 003
+
+**Prompt (verbatim):** "Commit local agora"
+
+**Effect:** feature 009 (US1 to US3) committed on the branch `009-subscriptions-and-notifications`, not pushed; gitleaks and `check-workflows.sh` run over it (T035).
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-41 — Analysis of PR 100 for feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** open pull request 100 of @rodrigomanao, head `7b14793`, read only
+
+**Prompt (verbatim):** "Analize o pr que está aberto de rodrigomanao. Isto afeta algo no nosso trabalho?"
+
+**Effect:** answer only, nothing written on GitHub. Found: one text conflict, in this file, and the same identifier (07) used twice; the calls of `notification` to `core` have a timeout but no retry or circuit breaker, which `tech-stack.md` asks for; the pull request leaves the events published before the queue of 009 exists (009 O-03) for the owners of 004 and 009 to decide.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-42 — Retry and circuit breaker in notification: requested, then questioned
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** answer to PR-2026-12-03-41
+
+**Prompts (verbatim):** "Sim, acrescenta" (interrupted by the student before any change); "Mas isso é necessário? Nos tinhamos tomado uma decisao diferente ou foi apenas esquecimento?"
+
+**Effect:** answer only, no code changed. Correction of PR-2026-12-03-41: `tech-stack.md` asks for retry and circuit breaker only in `ticketing`, not in `notification`. 009 neither decided against them nor considered them; RNF-04 asks for timeouts and controlled retries in general.
+
+**Human review and intervention:** The student stopped the change and asked whether it is needed.
+
+### PR-2026-12-03-43 — Reason recorded in P-03 of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** question whether to leave the code as it is and record why in P-03
+
+**Prompt (verbatim):** "Sim, regista na P-03"
+
+**Effect:** `research.md` of 009, P-03: no retry or circuit breaker in the calls of `notification` to `core`, and why. No code changed.
+
+**Human review and intervention:** The student chose not to change the code.
+
+### PR-2026-12-03-44 — What T002 and T036 of feature 009 need
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** T002 and T036 are open and depend on the team
+
+**Prompt (verbatim):** "O que é preciso para o T002? e para a T036?"
+
+**Effect:** answer only, with messages for the student to send; no other artifact changed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-45 — No draft pull request for feature 009 yet
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** question whether to push and open a draft pull request for the team to review
+
+**Prompt (verbatim):** "Ainda não"
+
+**Effect:** none; nothing pushed, no pull request.
+
+**Human review and intervention:** The student decided to wait.
+
+### PR-2026-12-03-46 — Local stack for the student to test feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** feature 009, US1 to US3, committed locally
+
+**Prompt (verbatim):** "Inicie para eu testar localmente e diga-me o que posso testar"
+
+**Effect:** local stack (project `metro-009`) started with the working tree and test accounts, and a list of what to test; no code changed.
+
+**Human review and intervention:** Pending: the student tests.
+
+### PR-2026-12-03-47 — End of the student's local test of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** local stack of PR-2026-12-03-46
+
+**Prompt (verbatim):** "Ok, ja testei, pode parar de correr"
+
+**Effect:** stack, images, data and test accounts removed. No result of the test was given, so none is recorded.
+
+**Human review and intervention:** The student tested locally; results not stated.
+
+### PR-2026-12-03-48 — Result of the student's local test of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** question whether the local test went well
+
+**Prompt (verbatim):** "Sim, tudo bem"
+
+**Effect:** result recorded in `validation.md` of 009.
+
+**Human review and intervention:** The student tested locally and found no problem.
+
+### PR-2026-12-03-49 — Check of the pull request of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the student says the pull request of 009 was created
+
+**Prompt (verbatim):** "Ok, criei o PR, esta tudo em ordem="
+
+**Effect:** answer only: neither the branch nor an open pull request was found on GitHub; pull request 100 is merged in `main`.
+
+**Human review and intervention:** The student then said it was meant for another conversation ("Esqueça, enganeime na conversa").
+
+### PR-2026-12-03-50 — Whether pull request 101 (003) unblocks US4 of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** open pull request 101 of @hramos08, head `39105aa`, read only
+
+**Prompt (verbatim):** "Já abriram o PR da 003, verifique se podemos entao avançar com o que falta"
+
+**Effect:** answer only, nothing written on GitHub. The pull request does not publish `ScheduleChanged` (T023 of 003 waits for U4), so T038 stays blocked; it also changes stop sequences, against what O-04 presumed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-51 — Whether the team member of 009 can do the ScheduleChanged part
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** pull request 101 of @hramos08, head `39105aa`, read only; `Team-Plan.md` (U4) and tasks of 003
+
+**Prompt (verbatim):** "Podemos ser nos a fazer a parte do ScheduleChanged?"
+
+**Effect:** answer only: possible, but T023 and the contract belong to @hramos08, so it needs their agreement; nothing implemented.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-52 — Whether pull request 101 (003) can be approved
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** pull request 101 of @hramos08, head `39105aa`, in a separate clone and a throwaway stack
+
+**Prompt (verbatim):** "O helder deu-me permissão para fazer, verifique primeiro se posso dar aprove no PR dele"
+
+**Effect:** answer only: review of pull request 101; nothing written on GitHub. The student says that @hramos08 allows 009 to do T023 (`ScheduleChanged`). Found: a timetable saved during a stop change loses its trips; a stop change changes the times of the current day, against Q-06 (O-01, not confirmed); a stale second stop save removes the first; deleting a trip with a disruption fails.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-53 — Start of the missing part of feature 009 (ScheduleChanged)
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** review of PR-2026-12-03-52; pull request 101 approved by the student, not merged yet
+
+**Prompt (verbatim):** "Aprovei, vamos avançar para a nossa parte que falta"
+
+**Effect:** proposal of the `ScheduleChanged` contract in `.ai/sdd/specs/003-network-and-timetables/contracts/schedule-changed.md`. No code: it waits for the merge of pull request 101 and for the decisions asked.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-03-54 — Decisions on ScheduleChanged, and plan and tasks of US4 of feature 009
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the four recommendations of PR-2026-12-03-53; pull request 101 approved and not merged
+
+**Prompt (verbatim):** "Sim, aceito todas"
+
+**Effect:** C-14 to C-17 in the spec; P-11 and P-12, data model, contracts and tasks T039 to T051 of US4; T038 done. The list of replaced trips accepted in the first decision was replaced by first service days, because it fails when a timetable is saved later for an earlier day; left for the student to confirm. No code.
+
+**Human review and intervention:** The student accepted the four recommendations. Confirmation of C-14: pending.
+
+### PR-2026-12-03-55 — US4 of feature 009 in `notification`
+
+- **Date used:** 2026-12-03
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to confirm C-14 (first service days) and to go ahead with T044 to T049
+
+**Prompt (verbatim):** "Sim, avança"
+
+**Effect:** C-14 confirmed. T044 to T049 done in `Backend/services/notification`: migration V2, reading of `ScheduleChanged`, end of trip subscriptions, matching, processing, content, own queue, five preferences. `./mvnw clean verify`: 725 tests pass in the third run; the first two failed, as told in `validation.md`. Nothing committed.
+
+**Human review and intervention:** The student confirmed C-14. Review of the code: pending.
+
+### PR-2026-12-04-01 — Web part of US4 of feature 009
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to go ahead with T050
+
+**Prompt (verbatim):** "Sim, avança. O PR 101 ja foi merged. Tente ser mais rapido nos testes."
+
+**Effect:** T050 done: timetable changes in the inbox, the trips that end with the way to choose another, the fifth preference, notifications of an unknown type; tests and a browser check through the gateway. Nothing committed.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-04-02 — Commit of US4, and the `core` part (T040 to T042)
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to commit locally and go ahead with T040 to T042 in `core`
+
+**Prompt (verbatim):** "Sim, commit e core"
+
+**Effect:** Local commits of US4 in this branch; T040 (tests) and T042 (failing tests) in their own branch from `main`, with the lock of T041.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-04-03 — Local commits of T040 to T042
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to commit the `core` part and the documents locally; a first answer, "Sim, faz os
+  commits", was interrupted by this one
+
+**Prompt (verbatim):** "Faz os commits, mas deixe apenas eu como autor"
+
+**Effect:** Local commits of T040 and T041 in `003-schedule-changed`, and of the documents in this branch, with the student
+as the only author. The tests of T042 stay uncommitted until T043.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-04-04 — Agreement with the contract, T043 and the branch
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** T043 waited for @hramos08 and @MikeCelos to agree with the contract
+
+**Prompt (verbatim):** "Eles concordaram, avance. Outra coisa, vc fez commits no ramo 003? Pensava que ia fazer tudo no 009"
+
+**Effect:** T043 in `core`, not committed; T023 of 003 marked as done in that branch. T039 stays open. The choice of branch
+was put to the student.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-04-05 — Everything in the branch of feature 009
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to bring the `core` part to the branch of 009, with the local commits needed
+
+**Prompt (verbatim):** "Sim, tudo no 009"
+
+**Effect:** T043 committed; `main` and `003-schedule-changed` merged into the branch of 009, locally. Entries of 2026-12-03 of this
+branch renumbered from 07–35 to 27–55, because `main` had used those numbers.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-04-06 — T051, the answers of T039 and the co-author line
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to go ahead with T051; T039 open; nine local commits with a co-author line
+
+**Prompt (verbatim):** "Avança com o 051. Para a 039 responderam no whatsapp e manteram o contrato atual (nao) Se for simples, pode tirar a linha de co-authored, se nao, ignore."
+
+**Effect:** T051 run and T039 recorded. The co-author line was removed from the local commits (only messages changed).
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-04-07 — Commit of T051 and local stack for the student's test
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to commit the documents of T051
+
+**Prompt (verbatim):** "Sim, faz o commit e inicie localmente para eu testar. Diga-me o que devo testar"
+
+**Effect:** Local commit of the documents; a throwaway stack started from this branch, with a list of what to test.
+
+**Human review and intervention:** Pending the student's test.
+
+### PR-2026-12-04-08 — End of the local test, and whether the pull request can be opened
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** local stack of PR-2026-12-04-07
+
+**Prompts (verbatim):** "Dê-me as cardencias da staff"; "Ok, desligue a stack. Estamos prontos para abrir o PR?"
+
+**Effect:** a command to read the local staff account was given, not its values; stack removed; state of the branch checked. The
+student did not say what was tested or the result.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-04-09 — Pull request of feature 009, to be edited by the student
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to commit, push and open the pull request
+
+**Prompt (verbatim):** "Crie so o PR, deixe ser eu a editar antes de publicar"
+
+**Effect:** branch pushed; the form of the pull request filled in, for the student to edit and publish.
+
+**Human review and intervention:** the student edits and publishes it.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

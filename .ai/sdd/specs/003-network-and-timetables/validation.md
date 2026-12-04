@@ -1,6 +1,6 @@
 # Validation — Network and Timetables
 
-**Status:** Partial (2026-12-03). Build, PostgreSQL, end-to-end and full-stack checks for US1–US3 and D-1 to D-5 ran and pass (see the last section). Still open: `ScheduleChanged` (T023, waits for U4), a human comparison against the official documents (quickstart check 5), and a by-hand staff check in the browser.
+**Status:** Partial (2026-12-03). Build, PostgreSQL, end-to-end and full-stack checks for US1–US3 and D-1 to D-5 ran and pass (see the last section). `ScheduleChanged` (T023) is done since 2026-12-04, see the last section. Still open: a human comparison against the official documents (quickstart check 5), and a by-hand staff check in the browser.
 
 ## Completed checks
 
@@ -355,3 +355,15 @@ Ran:
 
 `e2e/staff-maintenance.spec.ts` rewritten: it reviews adding a stop (minutes, other lines offered unticked) and removing Açude (line 2 listed), goes back to editing each time and checks that `core` is unchanged. Not run, like the other e2e checks.
 
+### `ScheduleChanged` and staff changes one at a time (T023, 2026-12-04)
+
+Done by @Gmoreira346 (consumer, 009), who reports that @hramos08 and @MikeCelos agreed with `contracts/schedule-changed.md`.
+Each version saved is written to the outbox of 004 in the same transaction. Both staff operations first lock the directions (commit `e746401`): a
+timetable saved during a stop change lost its trips.
+
+Ran, locally:
+- `MaintenanceConcurrencyTest`, 36 tests on PostgreSQL: 35 failed before the lock; all pass.
+- `ScheduleChangedPublicationTest`, 15 tests on PostgreSQL and RabbitMQ: all failed before the publication; all pass, unchanged.
+- `core`: `./mvnw verify`, 534 tests and Checkstyle, all pass.
+
+Not run: `make verify`, gateway, CI, and the consumer with the real event (009 T051).

@@ -24,6 +24,12 @@ vi.mock("../lib/tickets-api", async (original) => ({
   listOwnTickets: vi.fn(async () => ({ kind: "success", data: [] })),
 }));
 
+// And the number of unread notifications (009), for the same reason.
+vi.mock("../lib/notifications-api", async (original) => ({
+  ...(await original<typeof import("../lib/notifications-api")>()),
+  countUnread: vi.fn(async () => ({ kind: "success", data: { unread: 0 } })),
+}));
+
 import AccountPage from "../app/account/page";
 
 function fakeToken(): string {
