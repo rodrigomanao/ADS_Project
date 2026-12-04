@@ -68,9 +68,13 @@ export function LineTimetableView({ line, directionId, serviceDayType, result, e
           {result.data.source && (
             <p>
               Source:{" "}
-              <a href={result.data.source.url} target="_blank" rel="noreferrer">
-                {result.data.source.documentName}
-              </a>
+              {result.data.source.url ? (
+                <a href={result.data.source.url} target="_blank" rel="noreferrer">
+                  {result.data.source.documentName}
+                </a>
+              ) : (
+                result.data.source.documentName
+              )}
             </p>
           )}
           <ol aria-label="Scheduled trips">

@@ -5624,6 +5624,258 @@ textarea.input {
   flex-basis: 100%;
 }
 
+/* Staff network and timetable maintenance (feature 003, US3). */
+.maintenance {
+  padding: 22px;
+}
+
+.maintenance__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.maintenance__row > .field {
+  flex: 1 1 180px;
+}
+
+.maintenance__select,
+.maintenance__text {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.maintenance__text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.maintenance__source {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.maintenance__source legend {
+  padding: 0 6px;
+  font-weight: 800;
+}
+
+/* Other lines between the same two stops, to add a new stop to as well (2026-12-03). */
+.maintenance__also {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.maintenance__also legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+.maintenance__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.maintenance__columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.maintenance__stops ul {
+  columns: 2 220px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+}
+
+.maintenance__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 28px;
+  max-height: 460px;
+  overflow-y: auto;
+}
+
+.maintenance__list li {
+  padding: 4px 0;
+}
+
+.maintenance__list li > * {
+  vertical-align: middle;
+}
+
+.maintenance__stop {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 14rem;
+  font-weight: 700;
+}
+
+.maintenance__actions {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 12px;
+}
+
+.maintenance__actions .btn {
+  min-height: 32px;
+  padding: 0 10px;
+}
+
+.maintenance__grid {
+  max-height: 560px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.maintenance__grid table {
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.maintenance__grid th,
+.maintenance__grid td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.maintenance__grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #ffffff;
+  max-width: 7rem;
+  white-space: normal;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.maintenance__grid tbody th {
+  position: sticky;
+  left: 0;
+  background: #ffffff;
+}
+
+.maintenance__grid thead th:first-child {
+  left: 0;
+  z-index: 2;
+}
+
+/* A trip's header: its name above its copy, shift and remove buttons, centred over its column of times
+   (2026-12-03, @hramos08: the buttons overflowed into the next column). */
+.maintenance__grid thead th:not(:first-child) {
+  max-width: none;
+  text-align: center;
+}
+
+.maintenance__grid thead th:not(:first-child) > span:first-child {
+  display: block;
+}
+
+.maintenance__grid thead .maintenance__actions {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin: 2px 0 0;
+}
+
+.maintenance__grid thead .maintenance__actions .btn {
+  min-height: 26px;
+  padding: 0 5px;
+}
+
+.maintenance__grid tbody td {
+  text-align: center;
+}
+
+.maintenance__grid .maintenance__cell-error,
+.maintenance__grid .maintenance__cell-note {
+  margin: 2px auto 0;
+  white-space: normal;
+}
+
+.maintenance__grid input[type="time"] {
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.maintenance__grid .btn {
+  min-height: 28px;
+  padding: 0 8px;
+}
+
+.maintenance__toolbar {
+  align-items: end;
+}
+
+/* Timetable grid cells and previews (feature 003, D-2 and D-5). */
+.maintenance__cell input {
+  width: 4.6rem;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  padding: 0.25rem 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--ink);
+}
+.maintenance__cell--error input {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.maintenance__cell-error,
+.maintenance__cell-note {
+  display: block;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  max-width: 7rem;
+}
+.maintenance__cell-error {
+  color: var(--danger);
+}
+.maintenance__cell-note {
+  opacity: 0.7;
+}
+.maintenance__preview ul {
+  margin: 0.25rem 0 0.75rem 1.1rem;
+}
+.maintenance__trip {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 0;
+}
+
 /* What a passenger follows (feature 009): the list and the choices on the left, the form on the right. */
 .account-follows {
   display: flex;

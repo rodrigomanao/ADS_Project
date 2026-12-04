@@ -1,0 +1,159 @@
+// Feature 003 T036 (US3; D-2, D-4, D-5) as the stop editor works since 2026-12-03 (@hramos08):
+// - stop changes are saved in `core`, after a review; an added stop gets its trip times from the minutes given and
+//   can go into the other directions that run between the same two stops;
+// - stops can only be added and removed, not moved or renamed.
+// The journey writes nothing: both parts stop at the review and go back to editing, and the network in `core` is
+// checked to be the same afterwards.
+import { expect, test, type Page } from "@playwright/test";
+
+const CORE = process.env.E2E_CORE_URL ?? "http://localhost:8080";
+const EMAIL = process.env.E2E_STAFF_EMAIL;
+const PASSWORD = process.env.E2E_STAFF_PASSWORD;
+
+const LINE_3 = "Coimbra-B – República";
+const LINE_2 = "Coimbra-B – Serpins";
+const NEW_STOP = `E2E New ${String(Date.now()).slice(-6)}`;
+/** The directions the journey touches; Açude is on the stretch that lines 2 and 3 share, in both directions. */
+const DIRECTIONS = [
+  ["line-3", "outbound"],
+  ["line-3", "return"],
+  ["line-2", "outbound"],
+  ["line-2", "return"],
+] as const;
+
+test.skip(!EMAIL || !PASSWORD, "E2E_STAFF_EMAIL and E2E_STAFF_PASSWORD are needed for the staff journey");
+
+async function signIn(page: Page) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(EMAIL!);
+  await page.getByRole("textbox", { name: "Password" }).fill(PASSWORD!);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+}
+
+async function choose(page: Page, line: string, direction: string) {
+  await page.getByLabel("Line", { exact: true }).selectOption({ label: line });
+  await page.getByLabel("Direction").selectOption({ label: direction });
+}
+
+/** The editor's list, in order. */
+async function listed(page: Page): Promise<string[]> {
+  return page.getByRole("list", { name: "Stops in travel order" }).locator(".maintenance__stop-name").allInnerTexts();
+}
+
+/** The home map's markers for a stop, once the drawing has settled in its frame. */
+async function mapMarkers(page: Page, name: string) {
+  await page.goto("/");
+  await page.locator(".network-map__frame").scrollIntoViewIfNeeded();
+  await expect(page.locator(".network-map__frame.is-ready")).toBeVisible();
+  return page.getByRole("list", { name: "Stops" }).getByRole("button", { name, exact: true });
+}
+
+async function savedNetwork(): Promise<Record<string, string[]>> {
+  const network: Record<string, string[]> = {};
+  for (const [lineId, directionId] of DIRECTIONS) {
+    const response = await fetch(`${CORE}/api/v2/lines/${lineId}/stops?directionId=${directionId}`);
+    expect(response.status).toBe(200);
+    network[`${lineId}|${directionId}`] = ((await response.json()).stops as { name: string }[]).map((stop) => stop.name);
+  }
+  return network;
+}
+
+test("staff review adding and removing stops, with the other directions affected, without saving", async ({ page }) => {
+  const before = await savedNetwork();
+  await signIn(page);
+  await page.goto("/staff/network");
+  await choose(page, LINE_3, "Coimbra-B → República");
+  const saved = await listed(page);
+  expect(saved.slice(0, 4)).toEqual(["Coimbra-B", "Casa do Sal", "Açude", "Arnado"]);
+
+  // Stops cannot be moved or renamed; each one can be removed.
+  const list = page.getByRole("list", { name: "Stops in travel order" });
+  await expect(list.getByRole("textbox")).toHaveCount(0);
+  await expect(list.getByRole("button", { name: /^Move / })).toHaveCount(0);
+  await expect(list.getByRole("button", { name: /^Remove / })).toHaveCount(saved.length);
+
+  // 1. A new stop between Coimbra-B and Casa do Sal: the minutes are asked, and the other services running
+  // straight between those two stops are offered, unticked.
+  await page.getByLabel("Stop", { exact: true }).selectOption({ label: "New stop…" });
+  await page.getByLabel("Name of the new stop").fill(NEW_STOP);
+  await page.getByLabel("Where to add it").selectOption({ label: "After Coimbra-B" });
+  await page.getByLabel("Minutes from the stop before").fill("2");
+  await page.getByLabel("Minutes to the stop after").fill("3");
+  const others = page.locator(".maintenance__also").getByRole("checkbox");
+  await expect(others.first()).toBeVisible();
+  await expect(others.first()).not.toBeChecked();
+  await page.getByRole("button", { name: "Add to the list" }).click();
+  expect((await listed(page)).slice(0, 3)).toEqual(["Coimbra-B", NEW_STOP, "Casa do Sal"]);
+  await page.getByRole("button", { name: "Review changes" }).click();
+  let review = page.getByRole("region", { name: "Changes before saving" });
+  await expect(review.getByText(`${LINE_3} · Coimbra-B → República`)).toBeVisible();
+  await expect(review.getByRole("button", { name: "Confirm and save" })).toBeEnabled();
+  await review.getByRole("button", { name: "Back to editing" }).click();
+  await expect(review).toHaveCount(0);
+  await page.getByRole("button", { name: `Remove ${NEW_STOP}` }).click();
+
+  // 2. Removing Açude, which line 2 runs between the same stops (D-5): the review lists line 2 too.
+  await page.getByRole("button", { name: "Remove Açude" }).click();
+  await page.getByRole("button", { name: "Review changes" }).click();
+  review = page.getByRole("region", { name: "Changes before saving" });
+  await expect(review.getByText(`${LINE_2} · Coimbra-B → Serpins`)).toBeVisible();
+  await expect(review.getByText(/Also changes/).first()).toBeVisible();
+  await review.getByRole("button", { name: "Back to editing" }).click();
+
+  // Nothing reached core or the line pages.
+  expect(await savedNetwork()).toEqual(before);
+  await expect(await mapMarkers(page, NEW_STOP)).toHaveCount(0);
+  await page.goto("/lines/line-2/stops?directionId=outbound");
+  await expect(page.locator("main")).toContainText("Açude");
+});
+
+test("staff edit a timetable grid and see the preview, without saving it", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/staff/timetables");
+  await page.getByLabel("Line", { exact: true }).selectOption({ label: LINE_3 });
+  await page.getByLabel("Direction").selectOption({ label: "Coimbra-B → República" });
+  await page.getByLabel("Service day").selectOption({ label: "Sundays and holidays" });
+
+  // D-2: the date defaults to tomorrow; one column per trip, one row per stop.
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const local = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  await expect(page.getByLabel("Applies from")).toHaveValue(local(tomorrow));
+  const first = page.getByLabel("Trip 1, Casa do Sal", { exact: true });
+  const time = await first.inputValue();
+  expect(time).toMatch(/^\d{2}:\d{2}$/);
+
+  // A wrong value is flagged in its cell and blocks the preview.
+  await first.fill("25:00");
+  await expect(first).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("button", { name: "Preview changes" })).toBeDisabled();
+  await first.fill(time);
+  await expect(first).not.toHaveAttribute("aria-invalid", "true");
+
+  // A new trip at a chosen time goes in its place with the running times of the trip before it.
+  const second = await page.getByLabel("Trip 2, Casa do Sal", { exact: true }).inputValue();
+  const minutesOf = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+  const gap = minutesOf(second) - minutesOf(time);
+  expect(gap).toBeGreaterThan(1);
+  const between = minutesOf(time) + 1;
+  const clock = (total: number) => `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  const coimbra = await page.getByLabel("Trip 1, Coimbra-B", { exact: true }).inputValue();
+  const leaves = clock(minutesOf(coimbra) + 1);
+  await page.getByLabel("New trip leaves at").fill(leaves);
+  await page.getByRole("button", { name: "Add trip" }).click();
+  await expect(page.getByLabel("Trip 2, Coimbra-B", { exact: true })).toHaveValue(leaves);
+  await expect(page.getByLabel("Trip 2, Casa do Sal", { exact: true })).toHaveValue(clock(between));
+
+  // Removing a trip shows up in the preview too; going back to editing saves nothing.
+  await page.getByRole("button", { name: "Remove trip 1", exact: true }).click();
+  await page.getByRole("button", { name: "Preview changes" }).click();
+  const preview = page.getByRole("region", { name: "Changes before saving" });
+  await expect(preview).toBeVisible();
+  await expect(preview).toContainText("Added (1)");
+  await expect(preview.getByRole("button", { name: "Confirm and save" })).toBeVisible();
+  await preview.getByRole("button", { name: "Back to editing" }).click();
+  await expect(preview).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Timetable saved" })).toHaveCount(0);
+});

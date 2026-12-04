@@ -20,6 +20,9 @@ const VALLEY: Point = [1150, 830];
 const EAST: Point = [1520, 460];
 
 const GAP = 8; // half the distance between two lines that share a corridor
+// Lines that place one stop within this distance share one marker; farther apart (a stop staff moved to a
+// different place on one line), each place gets its own marker instead of one floating between them.
+const MERGE = 6 * GAP;
 const STOP_SPACING = 120; // decorative stops, when no network data is shown
 const EDGE = 70; // keep data stops this far inside the view
 const TERMINAL = 26; // the line runs this far past its first and last stop on the map
@@ -187,6 +190,8 @@ export type PlacedLine = {
   span: [number, number];
 };
 export type PlacedStop = {
+  /** Unique per marker: the stop id, plus a suffix when lines place the same stop in different spots. */
+  key: string;
   stopId: string;
   name: string;
   point: Point;
@@ -226,10 +231,12 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
   const even = (count: number, from: number, to: number) =>
     Array.from({ length: count }, (_, i) => (count === 1 ? (from + to) / 2 : from + (i * (to - from)) / (count - 1)));
 
-  // Step 1: the line with the most stops, by groups of stops shared with the same lines.
-  const order = [...entries].sort((a, b) => b.line.stops.length - a.line.stops.length || a.index - b.index);
-  const first = order[0];
-  if (first) {
+  // Step 1: by groups of stops shared with the same lines, the line with the most stops whose groups fit the
+  // drawing. Staff can add stops (feature 003), so a line can catch up with the longest one; a line
+  // whose groups do not fit would be spread evenly and pull the other lines' shared stops away from theirs
+  // (2026-12-03). If no line fits, the longest is spread evenly.
+  const sorted = [...entries].sort((a, b) => b.line.stops.length - a.line.stops.length || a.index - b.index);
+  const fit = (first: (typeof entries)[number]): number[] | null => {
     const others = entries.filter((entry) => entry !== first);
     const key = (set: Iterable<number>) => [...set].sort().join(",");
     // Parts of the shape and the other lines running beside each part.
@@ -243,12 +250,26 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
     }
     const merged = parts.filter((part) => part.to - part.from > 30);
     // Groups of consecutive stops served by the same other lines.
-    const groups: { key: string; count: number }[] = [];
+    const runs: { key: string; count: number }[] = [];
     first.line.stops.forEach((stop) => {
       const k = key([...(servedBy.get(stop.stopId) ?? [])].filter((index) => index !== first.index));
-      const last = groups[groups.length - 1];
+      const last = runs[runs.length - 1];
       if (last && last.key === k) last.count += 1;
-      else groups.push({ key: k, count: 1 });
+      else runs.push({ key: k, count: 1 });
+    });
+    // Stops of this line only, inside a stretch it shares with the same lines on both sides or at one of its ends
+    // (stops staff add, feature 003), belong to that stretch: they take a place among its stops instead
+    // of needing a part of the drawing of their own.
+    const groups: { key: string; count: number }[] = [];
+    runs.forEach((run, r) => {
+      const last = groups[groups.length - 1];
+      const before = runs[r - 1];
+      const after = runs[r + 1];
+      if (run.key === "" && before && after && before.key === after.key) last.count += run.count;
+      else if (run.key === "" && !before && after) after.count += run.count;
+      else if (run.key === "" && before && !after) last.count += run.count;
+      else if (last && last.key === run.key) last.count += run.count;
+      else groups.push({ ...run });
     });
     let cursor = 0;
     const matched: ({ from: number; to: number } | null)[] = groups.map((group) => {
@@ -270,21 +291,33 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
       before.to = Math.min(before.to, border - half);
       after.from = Math.max(after.from, border + half);
     });
-    if (matched.every(Boolean) && groups.length > 0) {
-      groups.forEach((group, g) => {
-        const part = matched[g]!;
-        const from = g === 0 ? Math.max(part.from, first.start) : part.from;
-        const to = g === groups.length - 1 ? Math.min(part.to, first.end) : part.to;
-        // The first group starts at the start of its part; later groups start one step in, so the stop at
-        // the end of the previous part (the junction) is not repeated.
-        const positions =
-          g === 0 ? (group.count === 1 ? [to] : even(group.count, from, to)) : Array.from({ length: group.count }, (_, i) => from + ((i + 1) * (to - from)) / group.count);
-        first.positions.push(...snapToValley(first.target, positions));
-      });
-    } else {
-      first.positions = even(first.line.stops.length, first.start, first.end);
+    if (!matched.every(Boolean) || groups.length === 0) return null;
+    const placedAt: number[] = [];
+    groups.forEach((group, g) => {
+      const part = matched[g]!;
+      const from = g === 0 ? Math.max(part.from, first.start) : part.from;
+      const to = g === groups.length - 1 ? Math.min(part.to, first.end) : part.to;
+      // The first group starts at the start of its part; later groups start one step in, so the stop at
+      // the end of the previous part (the junction) is not repeated.
+      const positions =
+        g === 0 ? (group.count === 1 ? [to] : even(group.count, from, to)) : Array.from({ length: group.count }, (_, i) => from + ((i + 1) * (to - from)) / group.count);
+      placedAt.push(...snapToValley(first.target, positions));
+    });
+    return placedAt;
+  };
+  let first = sorted[0];
+  if (first) {
+    let positions: number[] | null = null;
+    for (const candidate of sorted) {
+      positions = fit(candidate);
+      if (positions) {
+        first = candidate;
+        break;
+      }
     }
+    first.positions = positions ?? even(first.line.stops.length, first.start, first.end);
   }
+  const order = first ? [first, ...sorted.filter((entry) => entry !== first)] : sorted;
 
   // Step 2: the other lines, anchored on the stops they share with lines already placed.
   const placedPoint = new Map<string, Point[]>();
@@ -336,54 +369,62 @@ export function layoutNetwork(data: DataLine[]): NetworkLayout {
     };
   });
 
-  const stops = new Map<string, PlacedStop & { points: Point[] }>();
+  type Marker = Omit<PlacedStop, "point"> & { points: Point[] };
+  const stops = new Map<string, Marker[]>();
   placed.forEach((line) => {
     const target = SHAPES.find((shape) => shape.id === line.shapeId)!;
     line.stops.forEach((stop, index) => {
-      const entry =
-        stops.get(stop.stopId) ??
-        ({
+      const markers = stops.get(stop.stopId) ?? [];
+      let entry = markers.find((marker) => marker.points.some((point) => distance(point, stop.point) <= MERGE));
+      if (!entry) {
+        const slope = slopeAt(target.points, stop.s);
+        entry = {
+          key: markers.length === 0 ? stop.stopId : `${stop.stopId}#${markers.length + 1}`,
           stopId: stop.stopId,
           name: stop.name,
-          point: stop.point,
           points: [],
           lines: [],
-          label: (() => {
-            const slope = slopeAt(target.points, stop.s);
-            return slope === "flat" ? "up" : slope === "down" ? "left" : "right";
-          })(),
+          label: slope === "flat" ? "up" : slope === "down" ? "left" : "right",
           interchange: false,
-        } as PlacedStop & { points: Point[] });
+        };
+        markers.push(entry);
+      }
       entry.points.push(stop.point);
       entry.lines.push({ lineId: line.lineId, designation: line.designation, colour: line.colour, position: index + 1, count: line.stops.length });
-      stops.set(stop.stopId, entry);
+      stops.set(stop.stopId, markers);
     });
   });
   // A stop is an interchange where two lines that serve it part ways: on one of them, the stop before or
   // after it is not served by the other.
   const stopsOf = new Map(placed.map((line) => [line.lineId, line.stops.map((stop) => stop.stopId)]));
+  // Stops that one line alone serves are passed over: a line that stops once more inside a stretch it shares does
+  // not part ways with the other line there.
+  const linesAt = new Map<string, number>();
+  placed.forEach((line) => new Set(line.stops.map((stop) => stop.stopId)).forEach((id) => linesAt.set(id, (linesAt.get(id) ?? 0) + 1)));
   const partsWays = (stopId: string, lineIds: string[]) =>
     lineIds.some((a) =>
       lineIds.some((b) => {
         if (a === b) return false;
-        const own = stopsOf.get(a)!;
+        const own = (stopsOf.get(a) ?? []).filter((id) => id === stopId || (linesAt.get(id) ?? 0) > 1);
         const other = new Set(stopsOf.get(b));
         const i = own.indexOf(stopId);
         return [own[i - 1], own[i + 1]].some((next) => next !== undefined && !other.has(next));
       }),
     );
-  const result = [...stops.values()].map(({ points, ...stop }) => {
+  const result: PlacedStop[] = [...stops.values()].flat().map(({ points, ...stop }) => {
     const point = round(scale(points.reduce((sum, p) => add(sum, p), [0, 0] as Point), 1 / points.length));
     return { ...stop, point, interchange: stop.lines.length > 1 && partsWays(stop.stopId, stop.lines.map((line) => line.lineId)) };
   });
-  const byId = new Map(result.map((stop) => [stop.stopId, stop]));
+  // The marker of a line's stop: the one that lists this line.
+  const markerOf = (lineId: string, stopId: string) =>
+    result.find((stop) => stop.stopId === stopId && stop.lines.some((line) => line.lineId === lineId))!;
   placed.forEach((line) => {
     let afterInterchange = false;
     line.stops.forEach((placedStop, i) => {
-      const stop = byId.get(placedStop.stopId)!;
+      const stop = markerOf(line.lineId, placedStop.stopId);
       // At the bottom of a V the name goes below the tip, clear of both arms.
-      const before = line.stops[i - 1] && byId.get(line.stops[i - 1].stopId)!;
-      const after = line.stops[i + 1] && byId.get(line.stops[i + 1].stopId)!;
+      const before = line.stops[i - 1] && markerOf(line.lineId, line.stops[i - 1].stopId);
+      const after = line.stops[i + 1] && markerOf(line.lineId, line.stops[i + 1].stopId);
       if (stop.label === "up" && before && after && before.point[1] < stop.point[1] - 5 && after.point[1] < stop.point[1] - 5) {
         stop.label = "down";
       }

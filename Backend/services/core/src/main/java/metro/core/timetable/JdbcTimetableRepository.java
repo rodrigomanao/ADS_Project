@@ -47,9 +47,10 @@ public class JdbcTimetableRepository implements TimetableRepository {
             return Optional.empty();
         }
         TimetableVersionRow selected = version.orElseThrow();
-        return Optional.of(new TimetableSnapshot(
-                new TimetableSource(selected.documentName(), selected.url()),
-                findTrips(selected.versionId())));
+        TimetableSource source = selected.documentName() == null
+                ? null
+                : new TimetableSource(selected.documentName(), selected.url());
+        return Optional.of(new TimetableSnapshot(source, findTrips(selected.versionId())));
     }
 
     private List<ScheduledTrip> findTrips(String versionId) {

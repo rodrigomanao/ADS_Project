@@ -33,7 +33,7 @@ export type TimetableData = {
   lineId: string;
   directionId: string;
   serviceDayType: ServiceDayType;
-  source?: { documentName: string; url: string } | null;
+  source?: { documentName: string; url?: string | null } | null;
   trips: {
     tripId: string;
     stops: { stopId: string; name: string; scheduledTime: string; dayOffset: number }[];
@@ -117,7 +117,7 @@ function isTimetable(value: unknown, lineId: string, directionId: string, servic
     value.source === null ||
     (isRecord(value.source) &&
       typeof value.source.documentName === "string" &&
-      typeof value.source.url === "string");
+      (value.source.url === undefined || value.source.url === null || typeof value.source.url === "string"));
   return (
     sourceIsValid &&
     value.trips.every(

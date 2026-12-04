@@ -27,6 +27,7 @@ const TASKS: Task[] = [
     colour: "var(--line-blue)",
     requirement: "RF-18 · feature 003",
     icon: <MapIcon />,
+    href: "/staff/timetables",
   },
   {
     title: "Disruptions",

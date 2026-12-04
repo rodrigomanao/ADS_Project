@@ -15,6 +15,14 @@ public enum ErrorCode {
     DISRUPTION_NOT_FOUND(HttpStatus.NOT_FOUND, "The requested disruption does not exist."),
     DISRUPTION_REQUEST_REUSED(HttpStatus.CONFLICT, "This request was already used for another disruption."),
     DISRUPTION_ENDED(HttpStatus.CONFLICT, "This disruption has already ended."),
+    EFFECTIVE_DATE_NOT_FUTURE(HttpStatus.BAD_REQUEST,
+            "A timetable change must start on a later service day; same-day changes are disruptions."),
+    INVALID_TIMETABLE(HttpStatus.BAD_REQUEST,
+            "Each trip must list stops of this direction in order, with times that do not go backwards."),
+    TIMETABLE_VERSION_EXISTS(HttpStatus.CONFLICT, "A timetable version already starts on this date."),
+    INVALID_STOP_SEQUENCE(HttpStatus.BAD_REQUEST, "The stop sequence names a stop that does not exist."),
+    STOP_TIMES_NOT_INCREASING(HttpStatus.CONFLICT,
+            "After this change some trips would have times that go backwards; give them new times first."),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error. Please try again later.");
 

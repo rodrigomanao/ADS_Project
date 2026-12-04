@@ -1852,7 +1852,552 @@ Follow-up prompt (normalized), with a screenshot: "When I click a stop I cannot 
 
 Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão with the local test disruptions: the list scrolls to its last departure and the link stays visible.
 
-### PR-2026-12-03-07 — State of the project for feature 009
+### PR-2026-12-03-07 — Review follow-up on 004 notices, and resilience of ticketing's calls to core
+
+- **Date used:** 2026-12-03
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** a post-merge review of feature 004 by a colleague (two P2 findings), and the architecture diagram's synchronous REST arrow from `ticketing-service` to `core-service` ("timeout + retry + circuit breaker", `tech-stack.md`)
+
+**Prompts (normalized):**
+- "Is this important, or can we forget it?" (the two findings). The agent confirmed both on `main`:
+  - the core outbox marks an event published when RabbitMQ confirms it, even with no queue bound;
+  - the home notices counted the aggregate trip effects per disruption.
+- "Let's fix point 2 and implement the REST arrow."
+
+**Effect:** branch `fix/notices-and-core-resilience`, from `main`.
+- **Home notices (004):**
+  - each notice now counts only the effect of its own type: a delay counts delayed trips, a cancellation cancelled trips;
+  - a notice with nothing left for passengers (a delay whose trips a cancellation replaced) is left out instead of showing "Trips run late";
+  - two tests cover the overlap: a delay fully replaced, and a delay partly replaced. Both failed before the fix.
+- **Ticketing to core (008):**
+  - `CoreTripCatalogue` calls core's timetables through Resilience4j (core modules only; its Spring Boot starter does not target Boot 4): a retry and a circuit breaker, with the existing 2 s timeout and 10-minute cache;
+  - the policy is `CoreCallPolicy`, configured by `metro.core.retry.*` and `metro.core.circuit.*`;
+  - new `CoreTripCatalogueTest` (5 tests): a passing failure retried; a 404 taken as an answer without retry; giving up after the last attempt; the circuit opening, failing fast without a request, then closing after a successful trial; the cache answering without a call;
+  - research R-04 of 008 records the decision.
+- **Point 1** (unroutable `DisruptionCreated` before 009 binds its queue) is not changed. It is a decision for the owners of 004 and 009 before 009 starts: declare the 009 queue ahead, or publish with `mandatory` and keep returned events in the outbox.
+
+Ran:
+- web lint, typecheck and tests (300);
+- `./mvnw verify` of `ticketing` in Docker: 162 tests and Checkstyle.
+
+The new ticketing tests failed first by not compiling (the policy class did not exist yet), not by an assertion.
+
+**Human review and intervention:** The student chose to fix point 2 and to implement the arrow. The student commits and pushes.
+
+### PR-2026-12-02-02 — Staff maintenance of network and timetables (feature 003, US3)
+
+- **Date used:** 2026-12-02
+- **Text status:** normalized; the prompts were in Portuguese
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; JDK 21, Docker Desktop, Node 22
+- **Context:** `Documentation/Team-Plan.md`; feature 003 `spec.md`, `plan.md`, `data-model.md`, `tasks.md`, `contracts/network-timetables.md`; Q-05 and Q-06 in `Structure.md`; existing `core` timetable code and the web staff area (feature 008 pattern)
+
+**Prompt (normalized):** "So what is the next feature I have to do?" Then: "Yes" (to starting with US3 of 003 on a new branch).
+
+**Effect:**
+
+The agent read the team plan and reported that:
+- 003 was the open feature;
+- 011 is blocked by 004 and 007;
+- H3 and U7 are still open.
+
+On branch `feat/003-staff-maintenance` it did T018–T022:
+
+*`core`:*
+- `PUT .../staff/lines/{lineId}/directions/{directionId}/stops` and `.../timetables/{serviceDayType}`, staff only.
+- `TimetableMaintenanceService` (transactional) and `JdbcTimetableMaintenanceRepository`.
+- Request and response records and six error codes.
+- A new timetable version must start after today in Europe/Lisbon. Earlier versions are kept, and the same start date twice is a conflict.
+- Trips must follow the direction's order, and their times must not go backwards.
+- A stop-sequence change may not move a stop that published stop times use.
+
+*`web`:*
+- `/staff/network` (stop sequence) and `/staff/timetables` pages, with server actions.
+- Text format for trips: one per line, a column per stop, `-` for a skipped stop, `+1` after midnight.
+- "Start from today's timetable" loads the current version into the form.
+- The staff tile now links to the pages.
+
+*Tests:* `TimetableMaintenanceApiIntegrationTest` (10) and `staff-network-timetables.test.tsx` (13).
+
+*Records:*
+- The contract now gives the request bodies, the response and the errors.
+- `tasks.md` and `validation.md` are updated.
+
+Ran:
+- `./mvnw verify`: 97 tests, BUILD SUCCESS. The first run, without Docker, failed only in the 10 Testcontainers classes, so Docker Desktop was started and the suite run again.
+- Web `npm test` (90), lint, typecheck and build.
+
+Not run:
+- the maintenance writes on PostgreSQL;
+- the pages by hand in a browser (T026);
+- T023 `ScheduleChanged`, which waits for U4.
+
+**Decisions made by the agent, to confirm:**
+- The request body shapes, which the contract had left open.
+- The `STOP_SEQUENCE_IN_USE` rule. The schema ties stop times to `(position, stop)`, and Q-06 does not say how to version a stop sequence, so this is an open question for the team.
+- A version's dates come from the form as dates only (midnight UTC).
+
+**Human review and intervention:** The student reviews the diff and does the commit, push and pull request.
+
+Follow-up prompt (normalized): "In timetables, do not require an official site; staff choose as they want. Also, when I try to change a stop I cannot, and I get this page [screenshot: 'This page couldn't load']. And we must be able to add stops."
+
+**Effect:**
+
+*Error page:* the cause was the gateway, which forwarded the host without the port, so Next.js aborted every Server Action ("x-forwarded-host does not match origin"). `infra/dev/gateway/nginx.conf` now forwards `$http_host`.
+
+*`core`:*
+- `V8__optional_timetable_source.sql`.
+- An optional `source` on new timetable versions.
+- Stop-sequence entries are `{stopId}` or `{name}`, and new stops are created.
+- Stops can be inserted, moved and removed. Published stop times are renumbered to their stop's new position. Removing such a stop, or changing the order among such stops, is still refused (409), because it would lose or break published times.
+
+*Tests:* 5 new integration tests; `CoreApplicationStartupTest` now expects migration 8.
+
+*`web`:*
+- Stop editor with add (existing or new, at a position), move up/down and remove.
+- Optional source in the timetable form.
+- The passenger source link only when there is an address.
+
+*Records:* the contract, the RF-18 wording in the spec (marked "to be confirmed by the team"), and `validation.md`.
+
+Ran:
+- `./mvnw verify` (102), web tests (93), lint, typecheck and build.
+- `make up`, then on the local PostgreSQL: insert a stop with the times kept, a version without a source, and the 409. The test data was removed afterwards.
+
+**Human review and intervention:** The decision to drop the official-source requirement for staff versions changes the 003 spec. It was given by @hramos08 and must be confirmed by the team.
+
+Follow-up prompt (normalized): "When I try to change a stop or create a new one it does not let me and gives this error: 'Published timetables use stops at positions this change would move or remove'. Could you make changing timetables more intuitive, and remove the official-document part completely?"
+
+**Effect:**
+
+The cause was the agent's own rule. Every stop of lines 1 and 2 has published times, so any move or removal was refused, and so was an insertion on the earlier version of the page. That rule was replaced; the new behaviour is in `validation.md` and the contract:
+- Stops can be moved, removed, renamed and created. Times follow their stop; a removed stop's times and any trips left empty are deleted.
+- The timetable page is a grid that opens with today's timetable, with add (copy N minutes later) and remove trip, and automatic midnight detection.
+- The source fields were removed from the page.
+
+Ran:
+- `./mvnw verify` (103) and web 94 tests, lint, typecheck and build.
+- `make up`, then on the local PostgreSQL: move and restore a stop, with all 616 times kept.
+
+**Human review and intervention:** Free removal deletes published times at once (not versioned by Q-06). The decision was given by @hramos08 and must be confirmed by the team.
+
+Follow-up prompt (normalized): "When I add a new stop it does not appear on the map, nor in the staff area, and when I change a stop's order the map looks wrong [screenshot: República floating off the lines]."
+
+**Effect:**
+
+Diagnosed from the local database, the gateway log and a probe of `layoutNetwork` on the live data:
+- The new stop had never been saved; adding it only puts it in the page's list.
+- The map averaged the places that lines give a shared stop.
+
+Changes:
+- A marker per place in `layoutNetwork`, with a unique key, and the station card merging the lines.
+- In the stop editor, an unsaved-changes notice, a prompt before leaving, and Save enabled only with changes.
+
+Ran: web 96 tests, lint, typecheck and build; `make up`.
+
+**Human review and intervention:** The student checks the map and the editor in the browser.
+
+### PR-2026-12-03-25 — Finishing feature 003: decisions D-1 to D-5 (staff maintenance)
+
+- **Date used:** 2026-12-03
+- **Identifier:** PR-2026-12-03-07 on branch `feat/003-staff-maintenance`; renumbered when `main` was merged in, because `main` had used that number
+- **Text status:** normalized; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; JDK 21, Docker Desktop, Node 22, Playwright 1.65.2 with the installed Chrome
+- **Context:** `AGENTS.md` and the files it points to; feature 003 `spec.md`, `plan.md`, `tasks.md`, `contracts/network-timetables.md`, `quickstart.md`, `validation.md`; `Team-Plan.md`; the staff network and timetable code in `core` and `web`
+
+**Prompt (normalized):** "Finish feature 003. Record my decisions D-1 to D-5 in the spec as decisions of the feature owner, to be confirmed by the team:
+- D-1: staff timetables need no source document, and Q-06 still applies.
+- D-2: an intuitive timetable grid, with one column per trip and one row per stop. It supports copy with an N-minute shift, delete and shift a trip, tomorrow as the default date, errors in the cell, and a before/after preview. No new dependencies.
+- D-3: stop-order changes show on the map and the line pages, with no stale cache.
+- D-4: a new stop gets its marker and name in the right place, and a shared stop gets one marker.
+- D-5: order changes propagate in one transaction to other lines and reverse directions that share the stretch. The page lists them and asks for confirmation. Times must keep increasing, otherwise the change is refused and the trips are named. Never invent times; ask when a case is undecided.
+
+Update the spec, plan, contract and tasks, then run /speckit-analyze. Work by TDD; schema changes go in V9 or later; T023 stays blocked until U4. Write the passenger e2e (T016) and a staff e2e. Run verify, lint, typecheck, test, build, `make up` and the quickstart in the browser, and record real results. Mark only verified tasks, update Team-Plan, the specs README and this log, and make small commits on `feat/003-staff-maintenance`."
+
+Answers to the agent's questions:
+- Times broken by a reorder: "Staff type new times", saved in the same transaction, changing the versions in place.
+- Removing a stop in a shared stretch: "Yes, propagate".
+
+Mid-task: "Do not open a pull request."
+
+**Effect:**
+
+Docs (commits `0a6b1cf`, `c5ac1e3`):
+- D-1 to D-5 and the answers went into spec › Clarifications, with FR-001 to FR-010 and open questions O-01 to O-03.
+- Plan addendum, contract (`stopTimes`, `changedDirections`, `POST .../stops/preview`, `409 STOP_TIMES_NOT_INCREASING`), data model, quickstart steps 7–9, tasks T027–T037.
+- /speckit-analyze findings I1–I4 fixed.
+
+Code:
+- `V8__optional_timetable_source` was renamed to V9, because `main` has `V8__disruptions` (`c6bd28e`).
+- `core` (`a19aeea`, `f112ba5`): `StopSequencePropagation`, a stop-change preview, typed times, the minute-by-minute time check, and `changedDirections`. Maintenance tests now run on H2 and PostgreSQL.
+- `web` (`608b0ca`):
+  - the timetable grid by trip columns, with copy, shift, delete, cell errors, tomorrow by default and a preview;
+  - stop-change review with the propagated directions and typed times;
+  - cache clear and refresh after saves;
+  - 4 new map tests, which passed with no geometry change.
+- Playwright (`58ab5c6`): `e2e/timetable.spec.ts` (T016) and `e2e/staff-maintenance.spec.ts`; new devDependency `@playwright/test`.
+
+Ran:
+- `./mvnw verify`: 475 tests, BUILD SUCCESS.
+- Web: 331 tests, lint, typecheck and build.
+- `make up`, `make health`, then `npm run e2e`: 3 passed.
+- The passenger pages by hand in the built-in browser.
+
+The e2e run found a real defect: the stop preview returned 500 on PostgreSQL (a placeholder reached SQL). It was fixed test-first on PostgreSQL.
+
+On the local database only, the agent deleted the `flyway_schema_history` row of the old V8 so that V8 disruptions and V9 could apply. Results and leftovers are in `validation.md`.
+
+**Human review and intervention:**
+- D-1 to D-5 and O-01 to O-03 are decisions of @hramos08 and must be confirmed by the team.
+- The agent was refused reading the local staff credentials, so the staff pages were not checked by hand (only by Playwright).
+- No pull request, at the student's request. The commits are local on `feat/003-staff-maintenance`.
+
+### PR-2026-12-03-08 — Trial mode for staff stop changes (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** prompts translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the staff stop editor (`app/staff/network`) after PR-2026-12-03-25
+
+**Prompts:** "Do not make a pull request." Then: "For now, when I change something in the lines, do not save it to the database; to experiment, just update the page."
+
+**Effect:**
+- No pull request and no push. The commits are local.
+- `/staff/network` is in trial mode. The read-only review still runs, and "Apply on this page" changes only the page, including the propagated directions. There is a discard button, and nothing is written to `core`.
+- 2 tests were written first, failed, and now pass. Web lint, typecheck, 333 tests and the build pass.
+- Details and limits are in `validation.md`.
+
+**Human review and intervention:** @hramos08 decides when to switch trial mode off (`TRIAL_ONLY`). The staff e2e fails while it is on.
+
+### PR-2026-12-03-09 — Restoring the lines, back to the 003 branch, add and remove only (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** prompts translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the local database and the staff stop editor after PR-2026-12-03-08
+
+**Prompts:**
+1. "I want you to put the lines back as they were before."
+2. "But could you do that on a feature 003 branch?" The student then chose "Switch to the branch".
+3. "Can you make it so stops cannot be changed, only added and removed?"
+
+**Effect:**
+
+Prompt 1:
+- On the local database, `line-1`/`outbound` had República, Mercado and Câmara out of order. Its order was set back to V6 in one transaction, with every time kept with its stop.
+- The e2e leftovers were deleted: 8 `stop-e2e-*` stops and 2 test timetable versions of `line-3`.
+- Checked: the six directions equal V6, and the 16162 stop times equal V7.
+
+Prompt 2: branch `feat/003-staff-maintenance` had been deleted after the switch to `main`. It was recreated from its last commit (`f9c986a`) and the stack was rebuilt from it.
+
+Prompt 3: the stop editor no longer offers moving or renaming, only adding and removing. Web lint, typecheck, 333 tests and the build pass.
+
+**Human review and intervention:** @hramos08 checks the editor in the browser. The staff e2e must be rewritten for trial mode and add-and-remove only.
+
+### PR-2026-12-03-10 — Staff e2e rewritten for the new stop rules (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Playwright 1.65.2 with the installed Chrome
+- **Context:** PR-2026-12-03-09; `e2e/staff-maintenance.spec.ts`
+
+**Prompt:** "Yes, rewrite it." This answered the agent's offer to rewrite the staff e2e for add-and-remove only, without saving.
+
+**Effect:**
+- The staff e2e checks trial mode, adding and removing only, propagation to line 2 on the page, discard, and that `core` is unchanged.
+- The timetable part stops at the preview, so a run leaves nothing in the database.
+- The local stack had been stopped, so `make up` was run first.
+- `npm run e2e`: 4 passed, with the same database counts before and after. Web lint and typecheck pass.
+
+**Human review and intervention:** @hramos08 asked for the rewrite. The student still has to check the page by hand.
+
+### PR-2026-12-03-11 — Trial stops on the map and kept when coming back (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-08 to -10; the staff stop editor and the home map
+
+**Prompt:** "But when I add a stop it does not appear on the map, and when I come back the stop I just added is not there either." The agent asked how it should work, and the student chose "Keep in the browser": still nothing in the database.
+
+**Effect:**
+- Trial changes are kept in the browser (`lib/trial-network.ts`, `localStorage`). The editor keeps them across visits, and the home map on that browser draws them with a note.
+- A trial-only stop shows "not saved, no times".
+- Tests were written first: 6 new unit tests, 339 in total. Lint, typecheck and build pass. `npm run e2e`: 4 passed, extended to the map and the return to the editor.
+- The database is unchanged.
+
+**Human review and intervention:** the choice of keeping changes in the browser was made by @hramos08. The student still has to check the editor by hand.
+
+### PR-2026-12-03-12 — Times of a stop added in trial mode (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-11; the staff stop editor, `/staff/timetables` and the home map
+
+**Prompt:** "When a stop is added between two stops, could you ask how long it takes to reach that stop and how long it takes to reach the next stop, and update every affected timetable? At the first position it only needs the time to the next stop, and at the last only the time to reach the new stop."
+
+The agent asked two questions:
+- First position: the student chose "Leave earlier" (other times unchanged).
+- Where the times are kept: the student chose "In the browser, as a trial".
+
+**Effect:**
+- `lib/trial-timetables.ts` holds the rules.
+- The editor asks the minutes, recalculates the three service days of the direction, and keeps them in the browser.
+- `/staff/timetables` shows the trial times with saving off.
+- The map's next departures use them through `POST /api/departures`.
+- Tests were written first; 353 tests, lint, typecheck and build pass. `npm run e2e`: 4 passed. The database is unchanged.
+- Details are in `validation.md`.
+
+**Human review and intervention:** @hramos08 made the two choices above. The student still has to check the pages by hand.
+
+### PR-2026-12-03-13 — Map with an added stop, and new trips with times (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-12; a screenshot of the home map with a trial stop "Helder" before República
+
+**Prompt:** "Could you fix the map when I add a stop? See how it looks in the image. And when I add a new trip, give it times straight away, based on the other trips."
+
+**Effect:**
+- **Cause of the map problem:** reproduced on the live data. The added stop made line 1 as long as line 2, so line 1 was placed first and spread evenly.
+- **Map fix:** `layoutNetwork` now places first the longest line whose stop groups fit the drawing.
+- **Add trip:** it now repeats the last trip at the gap between the last two trips (or the copy-and-shift minutes when there is one trip).
+- **Tests:** written first; 358 tests, lint, typecheck and build pass. `npm run e2e`: 4 passed. Checked on the live map in the browser.
+
+**Human review and intervention:** the rule for the new trip's times is the agent's reading of "based on the other trips". It is recorded in `validation.md` for @hramos08 to confirm.
+
+### PR-2026-12-03-14 — New trip could not be submitted; trip tools (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Playwright with the installed Chrome
+- **Context:** PR-2026-12-03-13; a screenshot of "Minutes for copy and shift" next to "Add trip"
+
+**Prompt:** "When I add a new trip I can't submit the change. I also don't understand what the thing in the screenshot does. And did you remove the option to put it wherever I wanted?"
+
+**Effect:**
+- **Cause:** a probe in Chrome found that a direction with trial stops but no trial times showed 0 trips, with saving off.
+- **Trial grid:** it now shows the real trips under the trial stops, and the timetable is applied in the browser.
+- **Placement:** "Add trip" takes a departure time (suggested, editable) and places the trip by time.
+- **Other:** "Add empty trip" is back, and the minutes field says what it is for.
+- **Checks:** 362 tests, lint, typecheck and build pass. `npm run e2e`: 4 passed. The database is unchanged.
+
+**Human review and intervention:** @hramos08 checks the timetable page by hand. Applying timetables in the browser for trial directions follows the student's earlier choice of trial mode.
+
+### PR-2026-12-03-15 — Choose where an added stop goes (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Playwright with the installed Chrome
+- **Context:** PR-2026-12-03-14; the trip placement answer
+
+**Prompt:** "But I wanted to keep putting the stop wherever I wanted." Asked how, the student chose "choose the neighbour".
+
+**Effect:**
+- **Stop editor:** the position number is replaced by a list "Where to add it": at the start, or after any stop of the list (at the end by default).
+- **Minutes:** still asked from the stop before and to the stop after, as the chosen place needs.
+- **Tests:** unit tests and the staff e2e choose the place from the list.
+- **Checks:** 363 tests, lint, typecheck and build pass. `npm run e2e`: 4 passed. The database is unchanged.
+
+**Human review and intervention:** @hramos08 chose the list of neighbouring stops over a position number.
+
+### PR-2026-12-03-16 — Map with a one-line stop in a shared stretch; trial changes on the timetables page; commit authorship (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Playwright with the installed Chrome; the app's browser pane
+- **Context:** PR-2026-12-03-15; a screenshot of the map with "Helder" and "Helder2"
+
+**Prompt:** "When I added it there, it ended up like this on top, since it is not part of the other line, and so it is all out of shape. When I go to the timetables I can't see what was changed, and the new stops are not there either. And don't commit as co-author. I don't know if you are doing it, but commit only as if I were the author."
+
+**Effect:**
+- **Map:** a stop that one line adds inside a stretch it shares with another line takes a normal place among that stretch's stops. Stops that one line alone serves no longer make interchanges.
+- **Timetables page:**
+  - shows the trial stops, marked as such;
+  - says per line what was added and removed;
+  - plans trips with the trial times (`POST /api/journeys`).
+- **Commits:**
+  - the "Co-Authored-By" line was removed from the 20 local commits of `feat/003-staff-maintenance`, with no pushes (the trees are unchanged);
+  - commits are made with the student as the only author.
+- **Checks:** 369 tests, lint, typecheck and build pass. `npm run e2e`: 4 passed. The database is unchanged.
+
+**Human review and intervention:** @hramos08 asked for the authorship change. The line pages still show only the saved network.
+
+### PR-2026-12-03-17 — No trial note on the timetables page; a new stop on every line between the same stops; new trips reach every stop (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; the app's browser pane on a local dev server
+- **Context:** PR-2026-12-03-16; screenshots of the trial note on the timetables page, which also sat under the header
+
+**Prompt:** "Take this out of here, fix this thing at the top, and when I add a new stop you could add an option that puts it in both lines that have the same previous and next stops. Also, when I add a new trip I can't get it to show those new stops."
+
+**Effect:**
+- **Timetables page:** the trial-changes note is removed (and with it the overlap at the top). Trial stops are still marked "(trial stop)" in the stop lists, and trips are still planned with the trial times.
+- **Stop editor (trial mode):** when the new stop goes between two stops, it lists the other directions that run straight between them, either way, as checkboxes "Also add it to the other lines between … and …". The ones ticked get the same stop. Their times are recalculated with the same minutes, swapped for the other direction. The review and the applied message list them.
+- **Timetables editor:** "Add trip" copies the last trip before the chosen time that serves the most stops (the whole line), not just the trip before it. So a new trip has times at every stop, trial stops included, even when the trip before is a short one.
+- **Tests:** unit tests for the new option and for the trip template; the planner tests and the staff e2e expect no note.
+- **Checks:** 371 tests, lint, typecheck and build pass. Checked by hand in the browser pane: a stop added after Portagem went into all four directions of lines 1 and 2, with recalculated times, and a trip added at 12:01 had a time at it and showed in the planner. `npm run e2e` was not run. The database is unchanged.
+
+**Human review and intervention:** @hramos08 asked for the three changes. The reading of "new trips don't show the new stops" (the copied trip was a short one) is the agent's and is open to the student's check.
+
+### PR-2026-12-03-18 — Trial notes removed; the other lines offered per line, only where they fit; commits as the student (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-17; screenshots of the copy/shift minutes field, the "Trial timetable" note, the "Trial mode" note and the map's trial note
+
+**Prompt:** "Take out what is in the images. You can make commits, but don't put yourself as co-author, so that I am the only author and you are not linked in the contributions. And when I create a new stop you should give the option to join the other lines or not, but only the lines that make sense."
+
+**Effect:**
+- **Notes removed:**
+  - the "Trial timetable" note of the staff timetables page;
+  - the "Trial mode" note of the staff network page (the "Discard trial changes" button stays, on its own);
+  - the trial note of the home map.
+- **Other lines:**
+  - for a new stop, the editor offers one checkbox per line, unticked by default;
+  - only lines with a direction that runs straight between the chosen stop before and stop after are offered, including this line's other direction;
+  - a ticked line gets the stop in each of those directions.
+- **Not done:** the copy/shift minutes field (first screenshot) was kept. FR-003 asks for copying and shifting a trip by N minutes, so it was left for the student to decide.
+- **Commits:** the work of PR-2026-12-03-17 and this one was committed with the student as the only author.
+- **Checks:** 371 tests, lint, typecheck and build pass. `npm run e2e` was not run.
+
+**Human review and intervention:** @hramos08 asked for the removals and the per-line choice. The minutes field is pending the student's decision.
+
+### PR-2026-12-03-19 — A shift also moves the trips it reaches (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-18; a screenshot of the timetable grid after a shift
+
+**Prompt:** "When you shift, the rest of the trips that were affected should also change by the same shift." Then: "And could you explain how copy works?"
+
+**Effect:**
+- **Timetables editor:** ⇥ moves the trip and, by the same minutes, each trip it now reaches or passes. Later trips are checked when the shift is later, and earlier trips when it is earlier, at the first stop both serve. The chain stops at the first trip that is far enough away (`shiftTrips` in `lib/staff-maintenance.ts`). The hint says so.
+- **Copy (⧉):** explained in the chat only; nothing was changed.
+- **Tests:** a unit test for the chain of shifts.
+- **Checks:** 372 tests, lint, typecheck and build pass. `npm run e2e` was not run.
+
+**Human review and intervention:** @hramos08 asked for the shift change. "Affected" was read as the trips the shifted one reaches or passes, not every later trip; this is open to the student's check.
+
+### PR-2026-12-03-20 — A copy also moves the trips it reaches (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-19; the explanation of how the copy works
+
+**Prompt:** "When you copy, the other affected stops should also be updated."
+
+**Effect:**
+- **Timetables editor:** ⧉ places the copy right after the trip, as before. The following trips that the copy reaches or passes now move by the same minutes, like a shift. With negative minutes, the copy goes before the trip and the earlier trips it reaches move (`copyTrips` in `lib/staff-maintenance.ts`). The hint says so.
+- **Tests:** a unit test for the copy and the trips it moves.
+- **Checks:** 373 tests, lint, typecheck and build pass. `npm run e2e` was not run.
+
+**Human review and intervention:** @hramos08 asked for it. "Affected stops" was read as the trips the copy reaches; this is open to the student's check.
+
+### PR-2026-12-03-21 — Trips in departure order; a changed stop time moves the later stops (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-20; the timetable grid, where trip 1 could leave after trip 2
+
+**Prompt:** "Look, the first trip in the timetables shouldn't start later than the second trip, and that is allowed here. And when I change the times of one of the stops, the following stops also have to take that delay or advance."
+
+**Effect:**
+- **Order of the trips:** a trip that leaves its first stop before the trip on its left is now an error in its first cell ("Leaves before trip N (HH:MM)"). This blocks the preview, like the other cell errors (`checkGrid`).
+  - The order is by the time at each trip's first stop, the order in which `core` lists the trips.
+  - All 18 published timetables were checked: none is out of order by that rule. Comparing at a shared stop instead would have flagged short return trips wrongly.
+- **Changing a time:** when staff leave a cell whose time changed, every later stop of that trip moves by the same minutes, earlier or later, across midnight too (`retimeFollowing`). The page hint says both rules.
+- **Tests:** unit tests for both rules and for the grid.
+- **Checks:**
+  - 377 tests, lint, typecheck and build pass.
+  - `tests/trial-network.test.tsx` "asks the next departures of a trial stop…" failed once, then passed on four reruns; that file is not changed here.
+  - `npm run e2e` was not run.
+
+**Human review and intervention:** @hramos08 asked for both rules. Showing an error, instead of reordering the trips by itself, is the agent's choice and is open to the student's check.
+
+### PR-2026-12-03-22 — Back to the original data (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-21; the local stack after `make up`
+
+**Prompt:** "Could you put it back with the original data?"
+
+**Effect:**
+- **Database:** checked read-only and unchanged from the seed:
+  - 18 timetable versions, all from 2026-11-28, with 1025 trips;
+  - 36 stops;
+  - the stop sequences of lines 1 to 3 (31, 32 and 8 stops per direction);
+  - no disruptions.
+  
+  Trial mode never wrote to `core`, so nothing was reset or deleted.
+- **Browser:** the changed data lives only in the browser's trial store. The staff network page now shows "Discard trial changes" also when only trial timetables are kept, so staff can always go back to the original data.
+- **Checks:** 377 tests, lint, typecheck and build pass. `npm run e2e` was not run.
+
+**Human review and intervention:** @hramos08 discards the trial changes in their own browser; the agent cannot reach it.
+
+### PR-2026-12-03-23 — Trip buttons over their columns (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; the app's browser pane on a local dev server
+- **Context:** a screenshot of the timetable grid header, where the copy, shift and remove buttons sat between the columns
+
+**Prompt:** "Could you fix the buttons, since they are not in the right positions?"
+
+**Effect:**
+- **Timetable grid:** each trip's header shows its name above its three buttons, centred and inside its own column. Before, the header was at most 7rem wide and the buttons spilled into the next column.
+- **Cells:** the times are centred under them, and a cell's error or "Next day" note wraps inside the cell (CSS only, `app/globals.css`).
+- **Checks:**
+  - in the browser pane, the buttons of trips 1 to 4 fall inside their columns, also with an error in a cell;
+  - 377 tests, lint and build pass;
+  - `npm run e2e` was not run.
+
+**Human review and intervention:** @hramos08 reported the misplaced buttons.
+
+### PR-2026-12-03-24 — Save to the database instead of the browser (feature 003)
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** PR-2026-12-03-17 to -23; the trial mode of the staff network and timetable pages
+
+**Prompt:** "As a final thing, since it all looks fine to me, take away the thing of keeping it only in my browser and make it save to the database, including everything you did so I could test it."
+
+**Effect:**
+- **`core`:** a new stop in the stop-sequence request may carry `minutesFromPrevious`, `minutesToNext` and `alsoIn`. `core` computes its times, moves the later stops of each trip and adds the stop to the other directions chosen, in the same transaction. 4 new integration tests.
+- **Web:** trial mode removed from the stop editor, the timetable grid, the map, the departures and the journey planner. Both staff pages end in "Confirm and save". The grid keeps copy, shift, departure order and the moving of later stops.
+- **Docs:** contract `network-timetables.md` and `validation.md` updated; staff e2e rewritten so it still writes nothing.
+- **Checks:** `./mvnw verify` (483 tests, checkstyle), web lint, typecheck, 351 tests and build pass. `npm run e2e` and the pages by hand were not run.
+
+**Human review and intervention:** @hramos08 asked for the change after trying the trial pages and tests the saving with `make up`.
+
+### PR-2026-12-03-26 — Pull request for feature 003 staff maintenance
+
+- **Date used:** 2026-12-03
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; `gh`
+- **Context:** branch `feat/003-staff-maintenance`, the open issues and the feature 003 spec
+
+**Prompt:** "Open a pull request without you as co-author, and write a summary of what was done, which issues will be closed when it is merged and other things that matter; also add all the decisions taken."
+
+**Effect:**
+- `main` merged into the branch; the only conflict was this file. The branch's PR-2026-12-03-07 became PR-2026-12-03-25, because `main` had used that number.
+- `spec.md` records the decisions of the day as D-6 to D-11.
+- Pull request opened from `feat/003-staff-maintenance` to `main`, with the summary, decisions, open questions and checks. It closes #33 (RF-18) and refers to #35 (RF-20) and #58 (RNF-12). No co-author line.
+- **Checks:** after the merge, `./mvnw verify` in `core` (483 tests, checkstyle) and web lint, typecheck, 353 tests and build pass. `npm run e2e` and the pages by hand were not run.
+
+**Human review and intervention:** @hramos08 asked for the pull request and reviews it before merging.
+
+### PR-2026-12-03-27 — State of the project for feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** normalized; the prompt was in Portuguese
@@ -1865,7 +2410,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** The student accepted all the recommendations (next entry).
 
-### PR-2026-12-03-08 — Specification of feature 009
+### PR-2026-12-03-28 — Specification of feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -1878,7 +2423,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-09 — Answers on the specification of feature 009
+### PR-2026-12-03-29 — Answers on the specification of feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -1891,7 +2436,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** The student changed the earlier decision of building 003 here.
 
-### PR-2026-12-03-10 — Plan of feature 009
+### PR-2026-12-03-30 — Plan of feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -1904,7 +2449,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-11 — Tasks of feature 009
+### PR-2026-12-03-31 — Tasks of feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -1917,7 +2462,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** The student chose the recommended answer to O-07, which changes C-03.
 
-### PR-2026-12-03-12 — Analysis of feature 009 and corrections
+### PR-2026-12-03-32 — Analysis of feature 009 and corrections
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompts were in Portuguese
@@ -1930,7 +2475,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** The student asked to correct all the findings.
 
-### PR-2026-12-03-13 — Implementation of feature 009, phases 1 and 2
+### PR-2026-12-03-33 — Implementation of feature 009, phases 1 and 2
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -1943,7 +2488,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-14 — Implementation of feature 009, phase 3 (US1)
+### PR-2026-12-03-34 — Implementation of feature 009, phase 3 (US1)
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -1956,7 +2501,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-15 — Implementation of feature 009, phase 4 (US2)
+### PR-2026-12-03-35 — Implementation of feature 009, phase 4 (US2)
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -1969,7 +2514,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-16 — Implementation of feature 009, phase 5 (US3)
+### PR-2026-12-03-36 — Implementation of feature 009, phase 5 (US3)
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -1982,7 +2527,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-17 — Order of phases 6 and 7 of feature 009
+### PR-2026-12-03-37 — Order of phases 6 and 7 of feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -1995,7 +2540,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-18 — Feature 009, phase 6 (integration and validation)
+### PR-2026-12-03-38 — Feature 009, phase 6 (integration and validation)
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -2008,7 +2553,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-19 — Whether feature 009 waits for feature 003
+### PR-2026-12-03-39 — Whether feature 009 waits for feature 003
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -2021,7 +2566,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-20 — Local commit of feature 009
+### PR-2026-12-03-40 — Local commit of feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -2034,7 +2579,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-21 — Analysis of PR 100 for feature 009
+### PR-2026-12-03-41 — Analysis of PR 100 for feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -2047,20 +2592,20 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-22 — Retry and circuit breaker in notification: requested, then questioned
+### PR-2026-12-03-42 — Retry and circuit breaker in notification: requested, then questioned
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompts were in Portuguese
 - **Tool:** Claude Code (desktop app), Claude Opus 5.5
-- **Context:** answer to PR-2026-12-03-21
+- **Context:** answer to PR-2026-12-03-41
 
 **Prompts (verbatim):** "Sim, acrescenta" (interrupted by the student before any change); "Mas isso é necessário? Nos tinhamos tomado uma decisao diferente ou foi apenas esquecimento?"
 
-**Effect:** answer only, no code changed. Correction of PR-2026-12-03-21: `tech-stack.md` asks for retry and circuit breaker only in `ticketing`, not in `notification`. 009 neither decided against them nor considered them; RNF-04 asks for timeouts and controlled retries in general.
+**Effect:** answer only, no code changed. Correction of PR-2026-12-03-41: `tech-stack.md` asks for retry and circuit breaker only in `ticketing`, not in `notification`. 009 neither decided against them nor considered them; RNF-04 asks for timeouts and controlled retries in general.
 
 **Human review and intervention:** The student stopped the change and asked whether it is needed.
 
-### PR-2026-12-03-23 — Reason recorded in P-03 of feature 009
+### PR-2026-12-03-43 — Reason recorded in P-03 of feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -2073,7 +2618,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** The student chose not to change the code.
 
-### PR-2026-12-03-24 — What T002 and T036 of feature 009 need
+### PR-2026-12-03-44 — What T002 and T036 of feature 009 need
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -2086,7 +2631,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-25 — No draft pull request for feature 009 yet
+### PR-2026-12-03-45 — No draft pull request for feature 009 yet
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -2099,7 +2644,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** The student decided to wait.
 
-### PR-2026-12-03-26 — Local stack for the student to test feature 009
+### PR-2026-12-03-46 — Local stack for the student to test feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -2112,12 +2657,12 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending: the student tests.
 
-### PR-2026-12-03-27 — End of the student's local test of feature 009
+### PR-2026-12-03-47 — End of the student's local test of feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
 - **Tool:** Claude Code (desktop app), Claude Opus 5.5
-- **Context:** local stack of PR-2026-12-03-26
+- **Context:** local stack of PR-2026-12-03-46
 
 **Prompt (verbatim):** "Ok, ja testei, pode parar de correr"
 
@@ -2125,7 +2670,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** The student tested locally; results not stated.
 
-### PR-2026-12-03-28 — Result of the student's local test of feature 009
+### PR-2026-12-03-48 — Result of the student's local test of feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -2138,7 +2683,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** The student tested locally and found no problem.
 
-### PR-2026-12-03-29 — Check of the pull request of feature 009
+### PR-2026-12-03-49 — Check of the pull request of feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -2151,7 +2696,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** The student then said it was meant for another conversation ("Esqueça, enganeime na conversa").
 
-### PR-2026-12-03-30 — Whether pull request 101 (003) unblocks US4 of feature 009
+### PR-2026-12-03-50 — Whether pull request 101 (003) unblocks US4 of feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -2164,7 +2709,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-31 — Whether the team member of 009 can do the ScheduleChanged part
+### PR-2026-12-03-51 — Whether the team member of 009 can do the ScheduleChanged part
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -2177,7 +2722,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-32 — Whether pull request 101 (003) can be approved
+### PR-2026-12-03-52 — Whether pull request 101 (003) can be approved
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
@@ -2190,12 +2735,12 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-33 — Start of the missing part of feature 009 (ScheduleChanged)
+### PR-2026-12-03-53 — Start of the missing part of feature 009 (ScheduleChanged)
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
 - **Tool:** Claude Code (desktop app), Claude Opus 5.5
-- **Context:** review of PR-2026-12-03-32; pull request 101 approved by the student, not merged yet
+- **Context:** review of PR-2026-12-03-52; pull request 101 approved by the student, not merged yet
 
 **Prompt (verbatim):** "Aprovei, vamos avançar para a nossa parte que falta"
 
@@ -2203,12 +2748,12 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** Pending.
 
-### PR-2026-12-03-34 — Decisions on ScheduleChanged, and plan and tasks of US4 of feature 009
+### PR-2026-12-03-54 — Decisions on ScheduleChanged, and plan and tasks of US4 of feature 009
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese
 - **Tool:** Claude Code (desktop app), Claude Opus 5.5
-- **Context:** the four recommendations of PR-2026-12-03-33; pull request 101 approved and not merged
+- **Context:** the four recommendations of PR-2026-12-03-53; pull request 101 approved and not merged
 
 **Prompt (verbatim):** "Sim, aceito todas"
 
@@ -2216,7 +2761,7 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Human review and intervention:** The student accepted the four recommendations. Confirmation of C-14: pending.
 
-### PR-2026-12-03-35 — US4 of feature 009 in `notification`
+### PR-2026-12-03-55 — US4 of feature 009 in `notification`
 
 - **Date used:** 2026-12-03
 - **Text status:** verbatim; the prompt was in Portuguese

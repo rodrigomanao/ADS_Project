@@ -28,7 +28,9 @@ export default function NetworkMapSection() {
   const [notices, setNotices] = useState<NoticesLoad>({ kind: "loading" });
   const { ready, selected } = useNetworkState();
   const layout = useMemo(() => (load.kind === "ready" ? layoutNetwork(load.lines) : null), [load]);
-  const stop = layout?.stops.find((item) => item.stopId === selected) ?? null;
+  // A stop that lines place in different spots has one marker per spot; the card lists every line that serves it.
+  const markers = layout?.stops.filter((item) => item.stopId === selected) ?? [];
+  const stop = markers.length ? { ...markers[0], lines: markers.flatMap((item) => item.lines) } : null;
   const colours = useMemo(() => Object.fromEntries((layout?.lines ?? []).map((line) => [line.lineId, line.colour])), [layout]);
 
   useEffect(() => {
@@ -149,7 +151,7 @@ export default function NetworkMapSection() {
             <ul className="map-stops" aria-label="Stops">
               {layout.stops.map((item, index) => (
                 <li
-                  key={item.stopId}
+                  key={item.key}
                   style={
                     {
                       left: `${(item.point[0] / VIEW.w) * 100}%`,
