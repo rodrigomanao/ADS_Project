@@ -2896,7 +2896,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** the student edits and publishes it.
 
-### PR-2026-12-04-01 — Staff network and timetable pages redesign (feature 003)
+### PR-2026-12-04-10 — Staff network and timetable pages redesign (feature 003)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2916,12 +2916,12 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for the redesign and reviews it before committing.
 
-### PR-2026-12-04-02 — Discard changes and drag to move a trip (feature 003)
+### PR-2026-12-04-11 — Discard changes and drag to move a trip (feature 003)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
 - **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright to drag a trip in the browser
-- **Context:** the redesigned `/staff/timetables` from PR-2026-12-04-01 and a screenshot of it
+- **Context:** the redesigned `/staff/timetables` from PR-2026-12-04-10 and a screenshot of it
 
 **Prompt:** "I need to be able to forget the changes before saving. Those 3 buttons are not very intuitive; there should only be two, copy and delete, and moving trips should be done by dragging with the mouse."
 
@@ -2934,7 +2934,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for the change after trying the page and reviews it before committing.
 
-### PR-2026-12-04-03 — Short timetable preview with details on request (feature 003)
+### PR-2026-12-04-12 — Short timetable preview with details on request (feature 003)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2952,7 +2952,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it after trying the preview and reviews it before committing.
 
-### PR-2026-12-04-04 — Saved card after a timetable or stop change (feature 003)
+### PR-2026-12-04-13 — Saved card after a timetable or stop change (feature 003)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2971,7 +2971,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it after trying the save and reviews it before committing.
 
-### PR-2026-12-04-05 — Add-a-stop card and the Network/Timetables switch (feature 003)
+### PR-2026-12-04-14 — Add-a-stop card and the Network/Timetables switch (feature 003)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2991,7 +2991,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it after trying the page and reviews it before committing.
 
-### PR-2026-12-04-06 — A day that already starts a version (feature 003)
+### PR-2026-12-04-15 — A day that already starts a version (feature 003)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -3001,7 +3001,7 @@ student did not say what was tested or the result.
 **Prompt:** "And I keep getting this error."
 
 **Effect:**
-- Cause: `core` refuses a second version starting on the same day (`TIMETABLE_VERSION_EXISTS`, 409, in the 003 contract). An earlier save on 2026-12-05 had worked but was not visible then (see PR-2026-12-04-04). The rule is unchanged.
+- Cause: `core` refuses a second version starting on the same day (`TIMETABLE_VERSION_EXISTS`, 409, in the 003 contract). An earlier save on 2026-12-05 had worked but was not visible then (see PR-2026-12-04-13). The rule is unchanged.
 - `saveTimetable` now returns the day that is taken with that refusal. The preview says which day already starts a version (and when it is the one just saved), and offers "Apply from <next day>", which changes the day and keeps the preview open. The preview shows the day as "Sat, 5 Dec 2026".
 - Open question for the 003 owner, now visible: the editor always opens the timetable in effect today (FR-003), so a version for a later day starts again from today's trips, not from a version already saved for a later day.
 - **Tests:** a new test for the refusal and the offered day; the preview test reads the new date format.
@@ -3009,7 +3009,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao reported the error and reviews the change before committing.
 
-### PR-2026-12-04-07 — A disabled button that looked like loading (feature 003 and site-wide)
+### PR-2026-12-04-16 — A disabled button that looked like loading (feature 003 and site-wide)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -3027,7 +3027,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao reported it and reviews the change before committing.
 
-### PR-2026-12-04-08 — Feature 010 web foundation: specification and common states
+### PR-2026-12-04-17 — Feature 010 web foundation: specification and common states
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -3046,7 +3046,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao chose the scope and reviews the documents and code before committing.
 
-### PR-2026-12-04-09 — Close feature 010: smoke test after each deployment to development
+### PR-2026-12-04-18 — Close feature 010: smoke test after each deployment to development
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -3062,6 +3062,24 @@ student did not say what was tested or the result.
 - **Checks:** smoke test in the same image against `make up` through the gateway: 4 passed; with `ticketing` stopped, the tickets test failed and the other 3 passed. Server action of `/staff/timetables` 200 through the gateway and on port 3000. `check-workflows.sh` passes; web lint, typecheck, 365 tests and build pass. Not run: the new step on the development VM (it runs after the merge to `main`).
 
 **Human review and intervention:** @rodrigomanao chose to run the Playwright test on development after each deployment and reviews the workflow change before committing.
+
+### PR-2026-12-04-19 — Earlier and Later in the journey planner take the same step
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** `app/timetables/JourneyPlanner.tsx`, `app/api/journeys/route.ts`, `lib/journeys.ts`; later a screenshot of "The result is not known" on `/account/subscriptions`
+
+**Prompt:** "Fix the Earlier and Later buttons. Sometimes Earlier does not work because the buses are more than an hour apart. I want going back to be the same as going forward." Then: "And why does this not work?" (the screenshot).
+
+**Effect:**
+- Cause: "Later" asked for the trips from a minute after the last one shown (a whole page on); "Earlier" asked from 60 minutes before the first one, so with trips more than an hour apart it showed the same page again.
+- New `planJourneysBefore` in `lib/journeys.ts` (the page before a time, as many journeys as a page); `/api/journeys` accepts `before=HH:mm` (up to 47:59) and answers where that page starts. "Earlier" asks for the page before the first trip shown and starts there, so going back is the same step as going forward. "No earlier trips" / "No later trips" when there is no page on that side (the last page, with trips after midnight, included).
+- The screenshot: not a fault of feature 009. The page had been loaded before the web was rebuilt on the local stack, and Next.js answered "Failed to find Server Action … from an older or newer deployment"; after a reload, following Arregaça worked.
+- **Tests:** a test of the page before with trips more than an hour apart, and of `before` in `/api/journeys`.
+- **Checks:** web lint, typecheck, 600 tests and build pass. On `make up`, Sundays from Coimbra-B to Serpins: three pages back and three forward gave the same pages; the first page showed "No later trips".
+
+**Human review and intervention:** @rodrigomanao reported both and reviews the change before committing.
 
 ## Adding a new entry
 

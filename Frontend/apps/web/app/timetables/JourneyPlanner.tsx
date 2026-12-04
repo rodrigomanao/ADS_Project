@@ -115,8 +115,37 @@ export function JourneyPlanner({
     setOpen(null);
     update();
   };
-  const later = () => journeys?.length && change(() => setAfter(hhmm(Math.min(23 * 60 + 59, journeys[journeys.length - 1].departs + 1))), "later");
-  const earlier = () => journeys?.length && change(() => setAfter(hhmm(Math.max(0, journeys[0].departs - 60))), "earlier");
+  // The page after starts a minute after the last trip shown. A time is kept within the day (up to 23:59), so on the
+  // last page (its last trip after midnight) it would ask for the same page again: then there is no later page.
+  const laterAfter = journeys?.length ? hhmm(Math.min(23 * 60 + 59, journeys[journeys.length - 1].departs + 1)) : null;
+  const noLater = laterAfter === after || (journeys?.length ? journeys[journeys.length - 1].departs >= 23 * 60 + 59 : false);
+  const later = () => laterAfter && !noLater && change(() => setAfter(laterAfter), "later");
+  // The page before (2026-12-04): asks for the trips that leave before the first one shown, as many as a page, and
+  // starts there; going back is the same step as going forward, however far apart the trips are.
+  const [noEarlier, setNoEarlier] = useState<string | null>(null);
+  const [goingBack, setGoingBack] = useState(false);
+  const pageKey = `${from}|${to}|${day}|${after}`;
+  const earlier = async () => {
+    if (!journeys?.length || goingBack) return;
+    const first = journeys[0].departs;
+    const before = `${String(Math.floor(first / 60)).padStart(2, "0")}:${String(first % 60).padStart(2, "0")}`;
+    setGoingBack(true);
+    try {
+      const response = await fetch(`/api/journeys?${new URLSearchParams({ from, to, day, before })}`, { cache: "no-store" });
+      const body = (await response.json().catch(() => null)) as JourneysAnswer | null;
+      if (!response.ok || !body || !Array.isArray(body.journeys)) return;
+      if (body.journeys.length === 0 || !body.after) {
+        setNoEarlier(pageKey);
+        return;
+      }
+      setLoad({ kind: "ready", answer: body });
+      change(() => setAfter(body.after), "earlier");
+    } catch {
+      // The page stays as it is; "Earlier" can be pressed again.
+    } finally {
+      setGoingBack(false);
+    }
+  };
 
   const stopOptions = stops.map((stop) => (
     <option key={stop.stopId} value={stop.stopId}>
@@ -319,11 +348,17 @@ export function JourneyPlanner({
                   })}
                 </ol>
                 <div className="results__paging">
-                  <button type="button" className="btn btn--outline" onClick={earlier}>
-                    Earlier
+                  <button
+                    type="button"
+                    className="btn btn--outline"
+                    onClick={earlier}
+                    disabled={noEarlier === pageKey}
+                    aria-busy={goingBack || undefined}
+                  >
+                    {noEarlier === pageKey ? "No earlier trips" : "Earlier"}
                   </button>
-                  <button type="button" className="btn btn--outline" onClick={later}>
-                    Later
+                  <button type="button" className="btn btn--outline" onClick={later} disabled={noLater}>
+                    {noLater ? "No later trips" : "Later"}
                   </button>
                 </div>
               </>
