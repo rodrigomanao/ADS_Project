@@ -250,7 +250,15 @@ Branch `003-schedule-changed`, from `main` `2c1dbd9`; local commit `e746401` wit
 
 ## T043 in `core` (2026-12-04)
 
-Branch `003-schedule-changed`, not committed. `ScheduleChangedPublicationTest` 15 of 15, unchanged since it failed; `./mvnw verify`
+Commit `3108ef6`, written on the local branch `003-schedule-changed`. `ScheduleChangedPublicationTest` 15 of 15, unchanged since it failed; `./mvnw verify`
 of `core`, 534 tests and Checkstyle, no failure. **Not run**: `notification` with the real event (T051), gateway, `make verify`, CI.
 T039: the student said on 2026-12-04 that @hramos08 and @MikeCelos agreed. It stays open: where they answered is not recorded,
 and the question of stop changes to the team (SC-1) has no answer.
+
+## `main` and `core` joined in this branch (2026-12-04)
+
+At the student's request, `main` (`2c1dbd9`) and `003-schedule-changed` were merged here (`adb2d51`, `c27a84f`), instead of a
+pull request of its own for `core` (P-12); @hramos08 still reviews that part. Conflicts only in the prompt log (entries of
+2026-12-03 renumbered) and `globals.css` (both sides kept). After it: `core` is the same as verified in T043 and `notification`
+is the same as in T049 (compared, not run again); web lint, types, 586 tests and build pass; gitleaks and `check-workflows.sh`
+pass. **Not run**: the stack and the scenarios of T051.

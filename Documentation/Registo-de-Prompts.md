@@ -2829,6 +2829,20 @@ was put to the student.
 
 **Human review and intervention:** Pending.
 
+### PR-2026-12-04-05 — Everything in the branch of feature 009
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to bring the `core` part to the branch of 009, with the local commits needed
+
+**Prompt (verbatim):** "Sim, tudo no 009"
+
+**Effect:** T043 committed; `main` and `003-schedule-changed` merged into the branch of 009, locally. Entries of 2026-12-03 of this
+branch renumbered from 07–35 to 27–55, because `main` had used those numbers.
+
+**Human review and intervention:** Pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

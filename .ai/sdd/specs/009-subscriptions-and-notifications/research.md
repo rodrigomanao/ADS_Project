@@ -153,7 +153,8 @@ Until 2026-12-03 nothing was built for it, as there was no contract. Designed on
 ## P-12 — Publishing `ScheduleChanged` in `core` (003 T023)
 
 - **Decision**: in `replaceTimetable`, the outbox of 004 in the same transaction; no migration. On its own branch from
-  `main` after pull request 101, reviewed by @hramos08.
+  `main` after pull request 101, reviewed by @hramos08. Changed on 2026-12-04 by the
+  student: joined in the branch of 009, same review.
 - **Correction** (C-17): `replaceTimetable` and `replaceStopSequence` first lock the rows of `network_direction`, all of them
   and in order, because a change of stops may reach any direction. Staff changes then run one at a time. Reproduced on
   2026-12-03 with PostgreSQL, 5 of 5: both saves succeed and the new timetable has no trips.
