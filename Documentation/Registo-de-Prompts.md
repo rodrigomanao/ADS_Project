@@ -3311,6 +3311,23 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
 
+### PR-2026-12-05-01 — Feature freeze removed from the documentation
+
+- **Date used:** 2026-12-05
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** every mention of the feature freeze of 2026-12-04 in the repository
+
+**Prompt:** "Remove that feature freeze from the documentation."
+
+**Effect:**
+- `Documentation/Team-Plan.md`: the milestone line and the timeline row "Feature freeze, Dec 4" removed.
+- Specs: 004 `spec.md` and `plan.md`, 006 `tasks.md`, 008 `tasks.md`, 009 `spec.md` and `plan.md`. Where the freeze was the reason for a decision (code started before the reviews, in 004 and 009), the reason now reads "the time left before the final delivery"; "Minimum for the feature freeze" became "Minimum to deliver".
+- Kept: this prompt log, which records past prompts as they were (one quotes a prompt verbatim), and "Contracts frozen, Nov 27" in `Team-Plan.md`, another milestone.
+- Also in this change: feature 007's entries of 2026-12-04, which reused the numbers -01 to -07 of feature 009's, became PR-2026-12-04-27 to -33.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; 004, 006 and 009 belong to @Gmoreira346.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

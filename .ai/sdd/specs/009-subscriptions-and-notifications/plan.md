@@ -36,7 +36,7 @@ resource server, validation; Testcontainers for tests), versions managed by the 
 **Constraints**: one notification per passenger and disruption under concurrency; no lost notification; starts and answers
 without the broker and without `core`; `core` unchanged; no password or token in logs
 
-**Scale/Scope**: 8 operations, 1 consumer, 2 new pages, 1 changed page; feature freeze 2026-12-04
+**Scale/Scope**: 8 operations, 1 consumer, 2 new pages, 1 changed page
 
 ## Constitution Check
 
@@ -82,8 +82,8 @@ O-01 to O-06, and O-09 (staff consultation, 011), are in the [spec](spec.md#open
 
 ## Deviation from the team process
 
-As in 004 (C-11): code starts before the reviewed specification, the approved plan and U4, because of the freeze of
-2026-12-04. **Risk**: rework. Nothing is merged without the reviews. Playwright did not exist in the web when this was planned (pull request
+As in 004 (C-11): code starts before the reviewed specification, the approved plan and U4, because of the time left
+before the final delivery. **Risk**: rework. Nothing is merged without the reviews. Playwright did not exist in the web when this was planned (pull request
 101 adds it); journeys are run through the gateway and the Playwright test is left to 012, reported as not done here.
 
 **Deployment risk**: the deployment checks `/health` of `notification`; a migration or start that fails returns the whole

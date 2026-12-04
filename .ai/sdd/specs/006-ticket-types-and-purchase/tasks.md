@@ -91,8 +91,6 @@ tasks: one that does not compile stops every test of `ticketing`.
 
 ## Implementation strategy
 
-Feature freeze: 2026-12-04.
-
 1. **MVP**: T001, T003 to T011 and T017 (with T015): buy and list through the API, with `TicketPurchased`. Unblocks 007.
 2. Passenger pages: T012 to T014, T016, T018.
 3. Staff (US3): T019 to T022; if time is short, the initial prices remain usable and the slip is recorded in

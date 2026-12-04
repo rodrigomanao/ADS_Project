@@ -114,7 +114,6 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
 
 - [ ] Contracts frozen, Nov 27: U1 to U6 ticked; Plan ticked for 003 to 007 and 009
 - [ ] Integration checkpoint, Dec 1: consultation, disruption, purchase, validation and disruption notification work end to end on the development deployment; list what will miss the final delivery
-- [ ] Feature freeze, Dec 4: only fixes after this
 - [ ] Production deployed and rollback exercised (013), Dec 7
 - [ ] Evidence complete, Dec 9: 012 results recorded, metrics compiled, report draft reviewed by all
 - [ ] Defense slot booked and video recorded, Dec 10
@@ -231,7 +230,6 @@ Dates are 2026. Today is Tuesday 24 November; there are 17 days to the final del
 | Nov 25 - 27 | A. Specify and plan | Spec and Plan for 003 to 007 and 009; contracts frozen; platform skeleton running |
 | Nov 27 - Dec 4 | B. Build | Vertical slices: network and disruptions, accounts, purchase, validation, notifications, web pages |
 | Dec 1 | Integration checkpoint | Everything on the development deployment; list what will miss the deadline |
-| Dec 4 | Feature freeze | Only fixes after this |
 | Dec 4 - 7 | C. Production and hardening | Production with the chosen strategy, monitoring, resilience and end-to-end tests |
 | Dec 7 - 10 | D. Evidence and report | Metrics, critical analysis, report, video, defense booking |
 | Dec 11 | Final delivery | Submission; production running the delivered version |

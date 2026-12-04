@@ -137,5 +137,5 @@ actually checked (`AGENTS.md`).
 ## Implementation strategy
 
 MVP = Phases 1–3 (counting with hand-published events, verified by tests) — the core of RF-13. Then US2
-(RF-14 for staff), then US3 (RF-14 for passengers). Feature freeze is 2026-12-04: if time runs short, US3 is
+(RF-14 for staff), then US3 (RF-14 for passengers). If time runs short, US3 is
 the part to cut, and that is recorded in `validation.md`.

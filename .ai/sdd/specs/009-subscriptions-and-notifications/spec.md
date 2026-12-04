@@ -11,7 +11,7 @@
 - **Source**: RF-16, RF-17, RF-20 (notification part), RNF-02 to RNF-06, RNF-11 and RNF-18, and the team decisions
   Q-03, Q-04, Q-06, TD-01, TD-02, TD-05 and TD-06, all in [`Structure.md`](../../../../Documentation/Structure.md)
   (§4.1 for the decisions).
-- **Minimum for the feature freeze of 2026-12-04** (proposed by the student, not a team decision): US1, US2 and US3.
+- **Minimum to deliver** (proposed by the student, not a team decision): US1, US2 and US3.
 - **Conditional**: US4, timetable changes, depends on the staff part of 003 and on the contract of `ScheduleChanged`,
   both done by a colleague (student, 2026-12-03). It is not started before that contract exists, and US1 to US3 do not
   wait for it. If it does not arrive in time, US4 is reported as not delivered (first to drop in `Team-Plan.md`).
