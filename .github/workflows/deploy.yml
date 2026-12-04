@@ -41,7 +41,8 @@ jobs:
     name: Deploy to development
     runs-on: [self-hosted, metro-dev]
     environment: development
-    timeout-minutes: 20
+    # 30 minutes: the first pull of the Playwright image of the smoke test takes a few minutes.
+    timeout-minutes: 30
     # Only after a green CI run that came from a push to main (never a PR).
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
@@ -90,6 +91,21 @@ jobs:
           METRO_JWT_PUBLIC_KEY: ${{ vars.METRO_JWT_PUBLIC_KEY }}
         run: bash .github/scripts/deploy.sh deploy
 
+      # 010 O-01: the deployed site, as a visitor sees it through the gateway (home with core's lines, tickets
+      # from ticketing, the 404 page, the staff area sending a visitor to sign in). Read-only, no account. It runs
+      # in Playwright's official image (same version as the web's @playwright/test), so the runner needs only
+      # Docker; as the runner's user, so the files it leaves in the workspace can be cleaned. If it fails, the
+      # commit is marked failed on development and cannot be promoted (the version stays deployed for diagnosis;
+      # "Rollback" returns to the previous one).
+      - name: Smoke test the deployed site (Playwright)
+        working-directory: Frontend/apps/web
+        run: |
+          docker run --rm --network host --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp -e E2E_BASE_URL=http://localhost -e E2E_CHANNEL= \
+            -v "$PWD":/work -w /work \
+            mcr.microsoft.com/playwright:v1.65.2-noble \
+            sh -c 'npm ci --ignore-scripts --no-audit --no-fund && npx playwright test e2e/smoke.spec.ts'
+
       - name: Mark the commit as passed or failed on development
         if: always()
         env:
@@ -100,7 +116,7 @@ jobs:
           JOB_STATUS: ${{ job.status }}
         run: |
           if [ "$JOB_STATUS" = success ]; then
-            state=success; text="Healthy on the development VM; can be promoted"
+            state=success; text="Healthy and smoke-tested on the development VM; can be promoted"
           else
             state=failure; text="Development deployment failed; cannot be promoted"
           fi

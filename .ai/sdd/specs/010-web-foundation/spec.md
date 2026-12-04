@@ -110,8 +110,8 @@ asks their system for reduced motion gets the same pages without it.
 
 - A server action (form post) whose session has expired is not redirected by the guard (a redirect would repeat the
   post and leave the form without an answer); the action finds no session and asks the user to sign in again.
-- Running behind the gateway (port 8000) the server actions are refused for a host mismatch; the local stack is
-  tested on port 3000 (known issue, see Clarifications O-02).
+- Behind the gateway, server actions need the host with its port: the gateway forwards it (`$http_host`, commit
+  `98f4292` of 2026-12-02), so forms work through the gateway as on the web's own port (O-02).
 - A service answering with a body of the wrong shape, or one that cannot be read, is reported as an error and never
   shown as data.
 
@@ -141,6 +141,9 @@ asks their system for reduced motion gets the same pages without it.
 - **FR-011**: Every animation of the shared components MUST have a reduced-motion path that reaches the same end
   state.
 - **FR-012**: A disabled button MUST NOT look or behave as if it were loading.
+- **FR-013**: Each deployment to development MUST be checked as a visitor sees it, through the gateway: the home page
+  with `core`'s lines, the tickets page without "temporarily unavailable", the 404 page, and the staff area sending a
+  visitor to sign in. A failure MUST stop the version from being promoted. [RNF-12, RNF-15]
 
 ### Key Entities
 
@@ -159,6 +162,8 @@ asks their system for reduced motion gets the same pages without it.
 - **SC-003**: With `core` stopped, the passenger pages show "temporarily unavailable" and no page shows an error
   page or a blank page.
 - **SC-004**: An unknown address answers 404 with the not-found page at 1440 and 390 pixels wide.
+- **SC-005**: The smoke test passes on the development VM after a deployment of `main`, and fails when a service it
+  checks is down.
 
 ## Assumptions
 
@@ -182,10 +187,14 @@ asks their system for reduced motion gets the same pages without it.
   part of 010 from 2026-12-04, without moving files; 005 keeps the sign-in and registration pages. This answers the
   005 assumption O-02.
 - **D-3 Common states.** A shared not-found page, error page and loading state are added (FR-008 to FR-010).
+- **D-4 Smoke test after each deployment to development (answers O-01).** Not in CI (CI does not start the whole
+  stack), but in `deploy.yml` after the deployment: `e2e/smoke.spec.ts` checks the deployed site through the gateway
+  (FR-013). A failure marks the commit failed on development, so it cannot be promoted. Decided by the 010 owner on
+  2026-12-04.
 
 ### Open
 
-- **O-01** The Team-Plan planned one Playwright smoke test in CI for 010. The Playwright tests exist
-  (`e2e/`, run by `npm run e2e` against `make up`) but CI does not run them. Not done in this change.
-- **O-02** Server actions through the gateway (port 8000) fail with an `x-forwarded-host` mismatch. The gateway or
-  `next.config` needs the allowed origins; to be fixed with 013's deployment.
+- **O-01** Answered by D-4.
+- **O-02** Answered: server actions through the gateway were fixed by @hramos08 on 2026-12-02 (`98f4292`, the
+  gateway forwards the host with its port). Checked on 2026-12-04 on `make up`: the staff timetable page's server
+  action answers 200 and the grid loads through the gateway (port 8000) as on port 3000.

@@ -82,6 +82,12 @@ Each returns a result and checks the body's shape before returning data: `succes
 - Shared components in `app/ui/`: `Segmented`, `ChoiceList` and `useBloom` (choices that bloom), `DatePicker`, `TimeField`, `SavedCard` (drawn tick), `TextInput`, `PasswordInput`, `icons`, `OccupancyTag`, `DisruptionMarks`.
 - Motion: GSAP in client components, transform and opacity only, ease-out, nothing on scroll; each checks `prefers-reduced-motion` first; CSS animations have a `prefers-reduced-motion: reduce` block.
 
+### Deployment smoke test (FR-013; D-4)
+
+- `e2e/smoke.spec.ts`: four read-only tests, no account, data from migrations only.
+- `playwright.config.ts`: `E2E_CHANNEL=""` uses Playwright's own Chromium (the default stays the installed Chrome for `npm run e2e`).
+- `.github/workflows/deploy.yml`: step "Smoke test the deployed site (Playwright)" after `deploy.sh`, in `mcr.microsoft.com/playwright:v1.65.2-noble` with `--network host` against `http://localhost`; a failure fails the job and the `deploy/development` status. Documented in `Documentation/Pipeline.md` §11.
+
 ### Validation
 
 - Vitest: `tests/proxy.test.ts` (guard), `tests/core-api.test.ts`, `tests/tickets-api.test.ts`, `tests/ticketing-api.test.ts` (clients), `tests/signed-in.test.tsx` (header), `tests/common-states.test.tsx` (common states).

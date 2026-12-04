@@ -1,5 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
+// The installed Google Chrome by default; E2E_CHANNEL="" uses Playwright's own Chromium (the Docker image of the
+// deployment smoke test, 010 O-01).
+const channel = process.env.E2E_CHANNEL ?? "chrome";
+
 /**
  * End-to-end journeys of feature 003 (T016, T036), run against the local stack (`make up`): the web through the
  * gateway and `core` directly. They use the installed Google Chrome (`channel: "chrome"`), so no browser download
@@ -15,7 +19,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:8000",
-    channel: "chrome",
+    ...(channel ? { channel } : {}),
     headless: true,
     viewport: { width: 1440, height: 1000 },
     trace: "retain-on-failure",

@@ -2547,6 +2547,23 @@ The agent asked two questions:
 
 **Human review and intervention:** @rodrigomanao chose the scope and reviews the documents and code before committing.
 
+### PR-2026-12-04-09 — Close feature 010: smoke test after each deployment to development
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright in Docker (`mcr.microsoft.com/playwright:v1.65.2-noble`)
+- **Context:** the 010 spec and its open items, `.github/workflows/deploy.yml`, `.github/scripts/check-workflows.sh`, `Documentation/Pipeline.md` §11, the gateway configuration
+
+**Prompt:** "OK, calm down, let's finish 010; we'll do that [the Playwright test] on dev then."
+
+**Effect:**
+- New `Frontend/apps/web/e2e/smoke.spec.ts`: four read-only checks through the gateway (home page with `core`'s lines, tickets page without "temporarily unavailable", 404 page, `/staff` to sign-in). `playwright.config.ts`: `E2E_CHANNEL=""` uses Playwright's own Chromium; the default stays the installed Chrome.
+- `deploy.yml`: step "Smoke test the deployed site (Playwright)" after `deploy.sh`, in Playwright's official image with `--network host` against `http://localhost`, as the runner's user; a failure marks the commit failed on development, so it cannot be promoted. Job time limit 20 → 30 minutes for the first image pull. `Pipeline.md` §11 documents it.
+- 010: O-01 answered by D-4 (FR-013, SC-005); O-02 found already fixed by @hramos08 (`98f4292`, 2026-12-02) and checked; T017 and T018 done; T016 and T019 (first run on the development VM) open. Team-Plan and specs README updated.
+- **Checks:** smoke test in the same image against `make up` through the gateway: 4 passed; with `ticketing` stopped, the tickets test failed and the other 3 passed. Server action of `/staff/timetables` 200 through the gateway and on port 3000. `check-workflows.sh` passes; web lint, typecheck, 365 tests and build pass. Not run: the new step on the development VM (it runs after the merge to `main`).
+
+**Human review and intervention:** @rodrigomanao chose to run the Playwright test on development after each deployment and reviews the workflow change before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
