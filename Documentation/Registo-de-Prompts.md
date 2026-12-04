@@ -2270,6 +2270,20 @@ as the only author. The tests of T042 stay uncommitted until T043.
 
 **Human review and intervention:** Pending.
 
+### PR-2026-12-04-04 — Agreement with the contract, T043 and the branch
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** T043 waited for @hramos08 and @MikeCelos to agree with the contract
+
+**Prompt (verbatim):** "Eles concordaram, avance. Outra coisa, vc fez commits no ramo 003? Pensava que ia fazer tudo no 009"
+
+**Effect:** T043 in `core`, not committed; T023 of 003 marked as done in that branch. T039 stays open. The choice of branch
+was put to the student.
+
+**Human review and intervention:** Pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

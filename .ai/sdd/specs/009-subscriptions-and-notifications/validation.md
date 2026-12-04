@@ -247,3 +247,10 @@ Branch `003-schedule-changed`, from `main` `2c1dbd9`; local commit `e746401` wit
 - **T042** `ScheduleChangedPublicationTest`: 15 of 15 fail for lack of the event, as they must before T043. They were not
   yet seen passing, so they may still need correction in T043.
 - **Not run**: full `./mvnw verify` of `core` (it would fail in T042), gateway, `make verify`, CI.
+
+## T043 in `core` (2026-12-04)
+
+Branch `003-schedule-changed`, not committed. `ScheduleChangedPublicationTest` 15 of 15, unchanged since it failed; `./mvnw verify`
+of `core`, 534 tests and Checkstyle, no failure. **Not run**: `notification` with the real event (T051), gateway, `make verify`, CI.
+T039: the student said on 2026-12-04 that @hramos08 and @MikeCelos agreed. It stays open: where they answered is not recorded,
+and the question of stop changes to the team (SC-1) has no answer.
