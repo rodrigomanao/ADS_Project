@@ -15,6 +15,18 @@ export type ValidationOutcome =
   | { kind: "signed-out" }
   | { kind: "unknown" };
 
+/** A ticket the passenger can validate. */
+export type ValidatorTicket = { id: string; name: string; expiresAt: string | null };
+
+/**
+ * Who is looking: a passenger with their active tickets and a first attempt identifier (created on the server, 006
+ * P-09), a visitor, or staff (who do not validate).
+ */
+export type Viewer =
+  | { kind: "passenger"; accountId: string; tickets: ValidatorTicket[]; firstRequestId: string }
+  | { kind: "visitor" }
+  | { kind: "staff" };
+
 /** An attempt whose result is not known yet, kept in this tab so that it can be sent again unchanged. */
 export type PendingValidation = { accountId: string; request: ValidationRequest };
 

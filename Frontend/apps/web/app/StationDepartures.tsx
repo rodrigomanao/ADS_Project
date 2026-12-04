@@ -5,12 +5,15 @@ import { useEffect, useState, type CSSProperties } from "react";
 import type { DeparturesAnswer } from "../lib/departures";
 import { ArrowRightIcon } from "./ui/icons";
 import { Cancelled, ExpectedTime, NotServed, Notices, ServiceChangesUnknown } from "./ui/DisruptionMarks";
+import { QuickUse } from "./QuickUse";
 import { OccupancyTag } from "./ui/OccupancyTag";
 
 type Props = {
   stopId: string;
   /** Colour of each line on the map, by line id. */
   colours: Record<string, string>;
+  /** Offer "Quick use" of a ticket on the next departure (007); the map's stop card. */
+  quickUse?: boolean;
 };
 
 type Load = { kind: "loading" } | { kind: "ready"; answer: DeparturesAnswer } | { kind: "unavailable" };
@@ -25,7 +28,7 @@ export const waitText = (minutes: number) =>
  * timetables in `core`. Refreshed every minute while the card is open. Give it `key={stopId}` so another
  * stop starts from the loading state.
  */
-export function StationDepartures({ stopId, colours }: Props) {
+export function StationDepartures({ stopId, colours, quickUse = false }: Props) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
 
   useEffect(() => {
@@ -47,6 +50,12 @@ export function StationDepartures({ stopId, colours }: Props) {
       controller.abort();
     };
   }, [stopId]);
+
+  // The next departure a ticket can be used on: neither cancelled nor skipping this stop.
+  const next =
+    load.kind === "ready"
+      ? (load.answer.departures.find((item) => !item.marks?.cancelled && !item.marks?.notServedStopIds.includes(stopId)) ?? null)
+      : null;
 
   return (
     <div className="departures">
@@ -93,6 +102,7 @@ export function StationDepartures({ stopId, colours }: Props) {
         See all timetables
         <ArrowRightIcon />
       </Link>
+      {quickUse && load.kind === "ready" && <QuickUse stopId={stopId} next={next} />}
     </div>
   );
 }

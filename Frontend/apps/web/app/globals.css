@@ -6015,3 +6015,31 @@ textarea.input {
   color: var(--ink-muted);
   font-size: 0.85rem;
 }
+
+/* Feature 007: quick use of a ticket on the next departure, in the map's stop card. */
+.quick-use {
+  display: grid;
+  gap: 8px;
+  flex: none;
+}
+
+.quick-use__form {
+  display: grid;
+  gap: 6px;
+}
+
+.quick-use__go {
+  width: 100%;
+}
+
+.quick-use__hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.quick-use .validator__decision {
+  display: block;
+  font-size: 0.9rem;
+}

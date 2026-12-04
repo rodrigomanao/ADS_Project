@@ -3,9 +3,10 @@
 import { cookies } from "next/headers";
 import { lisbonNow, serviceDayOf } from "../../../lib/service-day";
 import { SESSION_COOKIE, readSession } from "../../../lib/session";
+import { listOwnTickets } from "../../../lib/tickets-api";
 import { cachedTimetable } from "../../../lib/timetable-cache";
 import { validateTicket, type ValidationRequest } from "../../../lib/validations-api";
-import type { OfferedTrip, TripsOutcome, ValidationOutcome } from "./attempt";
+import type { OfferedTrip, TripsOutcome, ValidationOutcome, Viewer } from "./attempt";
 
 const minutesOf = (time: string, dayOffset: number) => {
   const [hours, minutes] = time.split(":").map(Number);
@@ -65,4 +66,29 @@ export async function validate(request: ValidationRequest): Promise<ValidationOu
     case "unavailable":
       return { kind: "unknown" };
   }
+}
+
+/**
+ * Who is looking, for the pages that offer a ticket outside the validator (the timetables and the map's stop card):
+ * a signed-in passenger gets their active tickets. Without tickets from `ticketing` (unavailable) none are offered,
+ * and the timetables still work (FR-013).
+ */
+export async function loadViewer(): Promise<Viewer> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const session = token ? readSession(token) : null;
+  if (!token || !session) return { kind: "visitor" };
+  if (session.profile !== "PASSENGER") return { kind: "staff" };
+  const tickets = await listOwnTickets(token);
+  if (tickets.kind === "unauthenticated") return { kind: "visitor" };
+  return {
+    kind: "passenger",
+    accountId: session.accountId,
+    tickets:
+      tickets.kind === "success"
+        ? tickets.data
+            .filter((ticket) => ticket.status === "ACTIVE")
+            .map((ticket) => ({ id: ticket.id, name: ticket.name, expiresAt: ticket.expiresAt }))
+        : [],
+    firstRequestId: crypto.randomUUID(),
+  };
 }

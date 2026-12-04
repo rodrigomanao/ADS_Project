@@ -2475,6 +2475,22 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 asked for the change and reviews it before the pull request. No co-author line in the commit.
 
+### PR-2026-12-04-06 — Quick use of a ticket from the map's stop card (007)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; built-in browser
+- **Context:** a screenshot of the home network map with the Arnado stop card (next departures 04:57, 05:08, 05:10)
+
+**Prompt:** "Below 'See all timetables' we could have a button saying favourite stops: and the same card appears as it is, with an option like quick use, which would use the ticket on the nearest trip. For example, here the person would click quick use and automatically use it on the 4:57 bus. Could you do the quick use part?"
+
+**Effect:**
+- **Web:** the map's stop card gets "Quick use · <time> to <destination>": it validates the passenger's ticket on the first listed departure that is not cancelled and stops there, at that stop (`app/QuickUse.tsx`; `StationDepartures` prop `quickUse`). With several active tickets a list picks the ticket (first by default). Server action `loadViewer` now gives the passenger's tickets to both `/timetables` and the map. Visitors get a sign-in link; staff see nothing. 6 new tests. Favourite stops were not built (only quick use was asked for).
+- **Docs:** research V-11, tasks T024, validation.md.
+- **Checks:** web lint, typecheck, 385 tests and build pass. On `make up`, the agent used quick use at Arnado with the test passenger's pass (accepted on the 04:57 trip, then "already validated on this trip").
+
+**Human review and intervention:** @hramos08 asked for the change and reviews it before the pull request. No co-author line in the commit.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

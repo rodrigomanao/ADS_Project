@@ -53,6 +53,15 @@ Added after the first build (research V-11, T023).
 
 Not run for this addition: a visitor and staff in the browser (covered by tests only).
 
+## "Quick use" in the map's stop card — 2026-12-04 at about 02:05 (Portugal), by the agent
+
+| Check | Command or action | Result |
+|---|---|---|
+| `web` lint, types, tests, build | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` | **Pass**: 385 tests (6 new in `quick-use.test.tsx`) |
+| Page, on `make up` (web rebuilt) | test passenger on the home map, stop Arnado; "Quick use · 04:57 to Coimbra-B" with the 24-hour pass, then again after a reload | "Ticket validated. Have a good trip." with the pass's expiry; then "This ticket was already validated on this trip."; no console errors. The decision text was squeezed into two columns in the card; fixed in CSS and checked again |
+
+Not run for this addition: a visitor and staff in the browser, and a passenger with several tickets (tests only).
+
 ## Not run
 
 - `make verify` (whole stack) and the CI workflow.

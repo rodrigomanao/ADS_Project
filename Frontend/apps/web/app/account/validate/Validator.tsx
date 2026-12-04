@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { loadTrips } from "./actions";
-import type { OfferedTrip } from "./attempt";
+import type { OfferedTrip, ValidatorTicket } from "./attempt";
 import { OutcomeNotice, TIME } from "./Outcome";
 import { useValidation } from "./useValidation";
 
@@ -13,7 +13,7 @@ export type ValidatorLine = {
   directions: { directionId: string; label: string }[];
 };
 
-export type ValidatorTicket = { id: string; name: string; expiresAt: string | null };
+export type { ValidatorTicket } from "./attempt";
 
 type Props = {
   accountId: string;

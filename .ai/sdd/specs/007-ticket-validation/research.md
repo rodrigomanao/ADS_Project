@@ -110,6 +110,11 @@ Each item: decision, rationale, alternatives. Ids `V-xx` are local to this plan.
   on that trip at the stop where the leg boards. The same request and attempt handling as `/account/validate` (shared
   hook `useValidation`); no new rule and no API change. A visitor is asked to sign in; staff see nothing. On a trip
   with a change, the card repeats Q-01: a single ticket is for one trip, so the second bus needs another ticket or a pass.
+- **Added (2026-12-04, PR-2026-12-04-06)**: "Quick use" in the map's stop card: one button validates the passenger's
+  ticket on the next departure listed for that stop (the first one neither cancelled nor skipping the stop), at that
+  stop. With several active tickets, a list picks which one (the first by default); nothing is chosen for the
+  passenger beyond that. Same request and attempt handling (`useValidation`); `ticketing` decides. Favourite stops,
+  mentioned with it, are not part of 007 and were not built.
 - **Rationale**: Q-02 (a page stands in for the device), C-01, RF-12.
 
 ## V-12 Observability

@@ -12,20 +12,13 @@ import { Cancelled, ExpectedTime, NotServed, Notices, ServiceChangesUnknown } fr
 import { OccupancyTag } from "../ui/OccupancyTag";
 import { Segmented } from "../ui/Segmented";
 import { useValidation } from "../account/validate/useValidation";
-import type { ValidatorTicket } from "../account/validate/Validator";
+import type { Viewer } from "../account/validate/attempt";
 import { UseTicket, type Rider } from "./UseTicket";
 
 export type PlannerStop = { stopId: string; name: string; lineIds: string[] };
 export type PlannerLine = { lineId: string; designation: string; colour: string };
 export type QuickTrip = { from: string; to: string; lineId: string };
-/**
- * Who is looking (007): a passenger with their active tickets and a first attempt identifier, a visitor, or staff
- * (who do not validate).
- */
-export type Viewer =
-  | { kind: "passenger"; accountId: string; tickets: ValidatorTicket[]; firstRequestId: string }
-  | { kind: "visitor" }
-  | { kind: "staff" };
+export type { Viewer } from "../account/validate/attempt";
 
 type Load = { kind: "idle" } | { kind: "ready"; answer: JourneysAnswer } | { kind: "unavailable" };
 
