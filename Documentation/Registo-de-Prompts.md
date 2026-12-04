@@ -2896,7 +2896,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** the student edits and publishes it.
 
-### PR-2026-12-04-01 — Specification and plan of feature 007 ticket validation
+### PR-2026-12-04-27 — Specification and plan of feature 007 ticket validation
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2914,12 +2914,12 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 answered C-01 and C-02 and reviews the spec and plan before the team review. No co-author line in the commit.
 
-### PR-2026-12-04-02 — Does validation change occupancy? (feature 007)
+### PR-2026-12-04-28 — Does validation change occupancy? (feature 007)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
 - **Tool:** Claude Code (desktop app), Claude Opus 5.5
-- **Context:** the 007 spec and plan of PR-2026-12-04-01; 008's contracts and `TicketValidatedListener`
+- **Context:** the 007 spec and plan of PR-2026-12-04-27; 008's contracts and `TicketValidatedListener`
 
 **Prompt:** "In the plan, did you say that whenever a ticket is used the occupancy must change, or did you not remember that detail?"
 
@@ -2927,7 +2927,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 asked the question while reviewing the plan.
 
-### PR-2026-12-04-03 — When is occupancy released? (feature 007)
+### PR-2026-12-04-29 — When is occupancy released? (feature 007)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2940,7 +2940,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 asked the question; no change was requested.
 
-### PR-2026-12-04-04 — Code of feature 007 ticket validation
+### PR-2026-12-04-30 — Code of feature 007 ticket validation
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2958,7 +2958,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 asked for the code and reviews it before the pull request. No co-author line in the commit.
 
-### PR-2026-12-04-05 — Use a ticket from the timetables trip card (007)
+### PR-2026-12-04-31 — Use a ticket from the timetables trip card (007)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2974,7 +2974,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 asked for the change and reviews it before the pull request. No co-author line in the commit.
 
-### PR-2026-12-04-06 — Quick use of a ticket from the map's stop card (007)
+### PR-2026-12-04-32 — Quick use of a ticket from the map's stop card (007)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2990,7 +2990,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 asked for the change and reviews it before the pull request. No co-author line in the commit.
 
-### PR-2026-12-04-07 — Fix the quick use button widening the stop card (007)
+### PR-2026-12-04-33 — Fix the quick use button widening the stop card (007)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
