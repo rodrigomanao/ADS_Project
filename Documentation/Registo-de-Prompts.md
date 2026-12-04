@@ -2869,6 +2869,33 @@ branch renumbered from 07–35 to 27–55, because `main` had used those numbers
 
 **Human review and intervention:** Pending the student's test.
 
+### PR-2026-12-04-08 — End of the local test, and whether the pull request can be opened
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompts were in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** local stack of PR-2026-12-04-07
+
+**Prompts (verbatim):** "Dê-me as cardencias da staff"; "Ok, desligue a stack. Estamos prontos para abrir o PR?"
+
+**Effect:** a command to read the local staff account was given, not its values; stack removed; state of the branch checked. The
+student did not say what was tested or the result.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-04-09 — Pull request of feature 009, to be edited by the student
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to commit, push and open the pull request
+
+**Prompt (verbatim):** "Crie so o PR, deixe ser eu a editar antes de publicar"
+
+**Effect:** branch pushed; the form of the pull request filled in, for the student to edit and publish.
+
+**Human review and intervention:** the student edits and publishes it.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
