@@ -48,8 +48,26 @@ export function AvailableLines({ result }: Props) {
     }
     const state = fromCard.current;
     fromCard.current = null;
-    if (state && panel.current && !reducedMotion()) {
-      Flip.from(state, { targets: panel.current, duration: 0.55, ease: "power3.inOut", absolute: true });
+    const grown = panel.current;
+    if (state && grown && !reducedMotion()) {
+      // While the panel grows from the card it is narrower than the route inside it: nothing may scroll then (a
+      // scrollbar flashed under it), and the focus on "Close" must not scroll it sideways (Safari did, and cut the
+      // title on the left). 2026-12-04, @rodrigomanao.
+      grown.classList.add("is-growing");
+      const keepStill = () => {
+        grown.scrollLeft = 0;
+      };
+      Flip.from(state, {
+        targets: grown,
+        duration: 0.55,
+        ease: "power3.inOut",
+        absolute: true,
+        onUpdate: keepStill,
+        onComplete: () => {
+          grown.classList.remove("is-growing");
+          keepStill();
+        },
+      });
     }
   }, [open]);
 

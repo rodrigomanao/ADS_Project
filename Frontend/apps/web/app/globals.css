@@ -7768,3 +7768,8 @@ textarea.input {
     transform: none;
   }
 }
+
+/* While the line dialog grows from its card, its content is wider than it for a moment: no scrollbar then. */
+.line-dialog__panel.is-growing {
+  overflow: hidden;
+}

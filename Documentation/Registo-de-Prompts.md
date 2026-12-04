@@ -3116,6 +3116,22 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
 
+### PR-2026-12-04-22 — Line dialog: no scrollbar or sideways shift while it opens
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** a screenshot in Safari of the green line's dialog on the home page, with a horizontal scrollbar and the title cut on the left while it opened
+
+**Prompt:** "This is still not fixed: when I open the green line's card, this green bar appears for a moment."
+
+**Effect:**
+- Cause: the dialog grows out of the line's card (GSAP Flip). For about 200 ms the panel is narrower than the route inside it (up to 483 px less at 1440 px), and the panel has `overflow: auto`, so a scrollbar showed; the automatic focus on "Close" (on the right) also scrolled the panel sideways in Safari.
+- `app/AvailableLines.tsx`: while the panel grows it has `is-growing` (`overflow: hidden` in `globals.css`) and its horizontal scroll is kept at 0 on every frame; both end when it has grown.
+- **Checks:** web lint, typecheck, 604 tests and build pass. On `make up` (Chromium), sampled every 50 ms while it opened, with a sideways scroll of 200 px forced at the start as Safari did: scroll 0 and overflow hidden during the growth, then `auto`; no scrollbar and the full title in the middle frame. Not checked in Safari itself.
+
+**Human review and intervention:** @rodrigomanao reported it and reviews the change before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
