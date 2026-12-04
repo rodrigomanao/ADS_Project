@@ -16,6 +16,8 @@ public class EventsConfig {
     public static final String EXCHANGE = "metro.events";
     /** Key of 004 contracts/disruption-created.md. */
     public static final String DISRUPTION_CREATED = "disruption.created.v1";
+    /** Key of 003 contracts/schedule-changed.md. */
+    public static final String SCHEDULE_CHANGED = "schedule.changed.v1";
 
     @Bean
     TopicExchange eventsExchange() {
