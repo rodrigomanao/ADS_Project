@@ -3,7 +3,12 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { CSSProperties } from "react";
-import { listNotifications, type Notification } from "../../../lib/notifications-api";
+import {
+  listNotifications,
+  type DisruptionNotification,
+  type Notification,
+  type ScheduleNotification,
+} from "../../../lib/notifications-api";
 import { EXPIRED_SESSION_PATH, SESSION_COOKIE, readSession } from "../../../lib/session";
 import PageIntro from "../../ui/PageIntro";
 import { MarkForm } from "./MarkForm";
@@ -16,11 +21,24 @@ export const metadata: Metadata = {
 };
 
 const PAGE = "/account/notifications";
-const TYPE = { DELAY: "Delay", CANCELLATION: "Cancellation", DIVERSION: "Diversion", STOP: "Stop closed" } as const;
+const TYPE = {
+  DELAY: "Delay",
+  CANCELLATION: "Cancellation",
+  DIVERSION: "Diversion",
+  STOP: "Stop closed",
+  SCHEDULE: "Timetable change",
+  OTHER: "Change",
+} as const;
+const DAYS = { WEEKDAY: "weekdays", SATURDAY: "Saturdays", SUNDAY_OR_HOLIDAY: "Sundays and holidays" } as const;
 
 /** Dates are shown in Portugal's local time (conventions.md). */
 const DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", day: "numeric", month: "short", year: "numeric" });
 const CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", hour: "2-digit", minute: "2-digit" });
+
+/** A service day, which has no hour. */
+function dayOf(date: string): string {
+  return DAY.format(new Date(`${date}T12:00:00Z`));
+}
 
 function at(instant: string): string {
   const date = new Date(instant);
@@ -34,15 +52,47 @@ function period(start: string, end: string): string {
 }
 
 /** The trip as a passenger knows it, never by its identifier (FR-016). */
-function trip({ direction, serviceDate, departureAt }: Notification): string {
+function trip({ direction, serviceDate, departureAt }: DisruptionNotification): string {
   const parts = ["Trip"];
   if (direction && direction.name !== direction.id) parts.push(direction.name);
-  const day = serviceDate && DAY.format(new Date(`${serviceDate}T12:00:00Z`));
+  const day = serviceDate && dayOf(serviceDate);
   if (day) parts.push(`on ${day}`);
   if (!departureAt) return parts.join(" ");
   const departure = new Date(departureAt);
   const nextDay = day && day !== DAY.format(departure) ? " (next day)" : "";
   return `${parts.join(" ")}, leaving at ${CLOCK.format(departure)}${nextDay}`;
+}
+
+function Disruption({ item }: { item: DisruptionNotification }) {
+  return (
+    <>
+      {item.line && <p className="inbox-item__where">Line {item.line.name}</p>}
+      {item.scope === "TRIP" && <p className="inbox-item__where">{trip(item)}</p>}
+      {item.stops.length > 0 && <p>Not served: {item.stops.map(({ name }) => name).join(", ")}</p>}
+      {item.delayMinutes !== undefined && <p className="inbox-item__delay">{item.delayMinutes} min late</p>}
+      <p>Planned for {period(item.periodStart, item.periodEnd)}</p>
+      {item.notice && <p className="inbox-item__notice">{item.notice}</p>}
+    </>
+  );
+}
+
+/** A new timetable, and the trips that stop being followed with it (FR-024, FR-026). */
+function TimetableChange({ item }: { item: ScheduleNotification }) {
+  const from = dayOf(item.effectiveFrom);
+  return (
+    <>
+      <p className="inbox-item__where">Line {item.line.name}</p>
+      {item.direction.name !== item.direction.id && <p className="inbox-item__where">{item.direction.name}</p>}
+      <p>
+        New timetable for {DAYS[item.serviceDayType]}, from {from}
+      </p>
+      {item.endingTrips.length > 0 && (
+        <p>
+          You stop following from {from}: {item.endingTrips.join("; ")}. <Link href="/account/subscriptions">Choose another trip</Link>
+        </p>
+      )}
+    </>
+  );
 }
 
 function Item({ item }: { item: Notification }) {
@@ -53,12 +103,7 @@ function Item({ item }: { item: Notification }) {
         <h2 id={title}>{TYPE[item.type]}</h2>
         <span className="inbox-item__state">{item.read ? "Read" : "Unread"}</span>
       </header>
-      {item.line && <p className="inbox-item__where">Line {item.line.name}</p>}
-      {item.scope === "TRIP" && <p className="inbox-item__where">{trip(item)}</p>}
-      {item.stops.length > 0 && <p>Not served: {item.stops.map(({ name }) => name).join(", ")}</p>}
-      {item.delayMinutes !== undefined && <p className="inbox-item__delay">{item.delayMinutes} min late</p>}
-      <p>Planned for {period(item.periodStart, item.periodEnd)}</p>
-      {item.notice && <p className="inbox-item__notice">{item.notice}</p>}
+      {item.type === "SCHEDULE" ? <TimetableChange item={item} /> : item.type !== "OTHER" && <Disruption item={item} />}
       <p className="inbox-item__meta">
         {item.because.length > 0 && <>You follow {item.because.join("; ")}. </>}Received {at(item.receivedAt)}.
       </p>

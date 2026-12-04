@@ -12,7 +12,7 @@ import {
 } from "../lib/notifications-api";
 
 const line = { kind: "LINE", targetId: "line-1", label: "República – Serpins", createdAt: "2026-12-03T10:00:00Z" };
-const preferences = ["DELAY", "CANCELLATION", "DIVERSION", "STOP"].map((changeType) => ({ changeType, enabled: true }));
+const preferences = ["DELAY", "CANCELLATION", "DIVERSION", "STOP", "SCHEDULE"].map((changeType) => ({ changeType, enabled: true }));
 
 const answer = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status });
 
@@ -177,6 +177,20 @@ describe("notifications-api, inbox", () => {
   const least: Record<string, unknown> = { ...notification, scope: "STOP", type: "STOP" };
   for (const field of ["line", "tripId", "direction", "serviceDate", "departureAt", "delayMinutes", "notice"]) delete least[field];
 
+  const schedule = {
+    id: 8,
+    changeId: "0b6f5c1e-0000-4000-8000-000000000002",
+    type: "SCHEDULE",
+    line: { id: "line-1", name: "República – Serpins" },
+    direction: { id: "out", name: "República → Serpins" },
+    serviceDayType: "WEEKDAY",
+    effectiveFrom: "2026-12-14",
+    because: ["08:00 trip"],
+    endingTrips: ["08:00 trip"],
+    receivedAt: "2026-12-04T07:30:00Z",
+    read: false,
+  };
+
   beforeEach(() => {
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
@@ -187,6 +201,40 @@ describe("notifications-api, inbox", () => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
+  });
+
+  it("reads a timetable change beside the disruptions (009 T050)", async () => {
+    const page = { notifications: [schedule, notification], more: false };
+    fetchMock.mockResolvedValue(answer(200, page));
+
+    expect(await listNotifications("t")).toEqual({ kind: "success", data: page });
+  });
+
+  it("keeps only what every notification has of a kind it does not know (009 T050)", async () => {
+    fetchMock.mockResolvedValue(answer(200, { notifications: [{ ...notification, type: "NEW", scope: 1, stops: null }, schedule], more: false }));
+
+    const { id, changeId, because, receivedAt, read } = notification;
+    expect(await listNotifications("t")).toEqual({
+      kind: "success",
+      data: { notifications: [{ id, changeId, because, receivedAt, read, type: "OTHER" }, schedule], more: false },
+    });
+  });
+
+  it.each([
+    ["line", undefined],
+    ["direction", "out"],
+    ["serviceDayType", "MONDAY"],
+    ["effectiveFrom", "2026-12-14T00:00:00Z"],
+    ["effectiveFrom", "2026-13-14"],
+    ["effectiveFrom", undefined],
+    ["endingTrips", undefined],
+    ["endingTrips", [1]],
+    ["because", null],
+    ["id", 0],
+  ])("refuses a timetable change whose %s is %s (009 T050)", async (field, value) => {
+    fetchMock.mockResolvedValue(answer(200, { notifications: [{ ...schedule, [field]: value }], more: false }));
+
+    expect(await listNotifications("t")).toEqual({ kind: "unavailable" });
   });
 
   it.each([
@@ -235,7 +283,8 @@ describe("notifications-api, inbox", () => {
     ["id", 0],
     ["id", 1.5],
     ["id", "7"],
-    ["type", "OTHER"],
+    ["type", 4],
+    ["type", ""],
     ["scope", "NETWORK"],
     ["line", "line-1"],
     ["line", { id: "line-1" }],

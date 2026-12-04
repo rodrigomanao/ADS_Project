@@ -11,6 +11,7 @@ const TEXT: Record<ChangeType, { name: string; hint: string }> = {
   CANCELLATION: { name: "Cancellations", hint: "Trips do not run" },
   DIVERSION: { name: "Diversions", hint: "Some stops are skipped" },
   STOP: { name: "Stops not served", hint: "A stop is closed" },
+  SCHEDULE: { name: "Timetable changes", hint: "A new timetable starts" },
 };
 
 const INITIAL: PreferenceState = { outcome: "idle" };

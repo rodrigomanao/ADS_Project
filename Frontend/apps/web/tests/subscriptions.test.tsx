@@ -48,7 +48,7 @@ const trip = {
   createdAt: "2026-12-03T08:00:00Z",
 };
 const preferences = (off: string[] = []) =>
-  ["DELAY", "CANCELLATION", "DIVERSION", "STOP"].map((changeType) => ({ changeType, enabled: !off.includes(changeType) }));
+  ["DELAY", "CANCELLATION", "DIVERSION", "STOP", "SCHEDULE"].map((changeType) => ({ changeType, enabled: !off.includes(changeType) }));
 
 type Answers = { subscriptions?: () => Response; preferences?: () => Response; change?: () => Response | Promise<Response> };
 
@@ -193,7 +193,7 @@ describe("what the passenger follows", () => {
     await show();
 
     expect(screen.getByText("República – Serpins")).toBeVisible();
-    expect(screen.getAllByRole("switch")).toHaveLength(4);
+    expect(screen.getAllByRole("switch")).toHaveLength(5);
     expect(screen.getByText("Lines and stops are temporarily unavailable, so nothing can be followed now.")).toBeVisible();
     expect(screen.queryByRole("form", { name: "Follow a line, stop or trip" })).toBeNull();
   });
@@ -412,7 +412,7 @@ describe("cancelling", () => {
 });
 
 describe("preferences", () => {
-  it("shows the four kinds with their state", async () => {
+  it("shows the five kinds with their state", async () => {
     notification({ preferences: () => json(200, preferences(["DIVERSION"])) });
     await show();
 
@@ -422,12 +422,14 @@ describe("preferences", () => {
       ["Cancellations", "true"],
       ["Diversions", "false"],
       ["Stops not served", "true"],
+      ["Timetable changes", "true"],
     ]);
   });
 
   it.each([
     ["Delays", "DELAY", false],
     ["Diversions", "DIVERSION", true],
+    ["Timetable changes", "SCHEDULE", false],
   ])("changes %s", async (name, changeType, enabled) => {
     notification({ preferences: () => json(200, preferences(["DIVERSION"])), change: () => json(200, { changeType, enabled }) });
     await show();

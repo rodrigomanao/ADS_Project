@@ -2,20 +2,23 @@
 // the browser never talks to `notification` directly. Every call has a timeout (5 seconds; 1.5 for the unread number)
 // and is never repeated automatically (research P-02, P-10).
 
+import type { ServiceDayType } from "./core-api";
+
 export type TargetKind = "LINE" | "STOP" | "TRIP";
 export type Subscription = { kind: TargetKind; targetId: string; label: string; createdAt: string };
 
-export const CHANGE_TYPES = ["DELAY", "CANCELLATION", "DIVERSION", "STOP"] as const;
+export const CHANGE_TYPES = ["DELAY", "CANCELLATION", "DIVERSION", "STOP", "SCHEDULE"] as const;
 export type ChangeType = (typeof CHANGE_TYPES)[number];
 export type Preference = { changeType: ChangeType; enabled: boolean };
 
 export type Named = { id: string; name: string };
 
-/** What changed, as it was when the passenger was notified. Fields without a value are left out. */
-export type Notification = {
-  id: number;
-  changeId: string;
-  type: ChangeType;
+/** What every notification has. */
+type Received = { id: number; changeId: string; because: string[]; receivedAt: string; read: boolean };
+
+/** A disruption, as it was when the passenger was notified. Fields without a value are left out. */
+export type DisruptionNotification = Received & {
+  type: Exclude<ChangeType, "SCHEDULE">;
   scope: "LINE" | "TRIP" | "STOP";
   line?: Named;
   tripId?: string;
@@ -27,10 +30,22 @@ export type Notification = {
   periodEnd: string;
   delayMinutes?: number;
   notice?: string;
-  because: string[];
-  receivedAt: string;
-  read: boolean;
 };
+
+/** A new timetable, from its first service day; `endingTrips` are the trips that stop being followed then (FR-024, FR-026). */
+export type ScheduleNotification = Received & {
+  type: "SCHEDULE";
+  line: Named;
+  direction: Named;
+  serviceDayType: ServiceDayType;
+  effectiveFrom: string;
+  endingTrips: string[];
+};
+
+/** A kind that this version does not know: only what every notification has. */
+export type OtherNotification = Received & { type: "OTHER" };
+
+export type Notification = DisruptionNotification | ScheduleNotification | OtherNotification;
 export type InboxPage = { notifications: Notification[]; more: boolean };
 export type Unread = { unread: number };
 
@@ -74,7 +89,7 @@ function isPreference(value: unknown): value is Preference {
   return isRecord(value) && isChangeType(value.changeType) && typeof value.enabled === "boolean";
 }
 
-/** The four types, once each, as the contract says. */
+/** The five types, once each, as the contract says. */
 function arePreferences(value: unknown): value is Preference[] {
   return (
     Array.isArray(value) &&
@@ -90,12 +105,32 @@ const isWhole = (value: unknown, least: number): value is number => Number.isSaf
 const isNamed = (value: unknown): value is Named => isRecord(value) && isText(value.id) && isText(value.name);
 const absentOr = (value: unknown, check: (value: unknown) => boolean) => value === undefined || check(value);
 
-function isNotification(value: unknown): value is Notification {
+const isDay = (value: unknown): value is string => isDate(value) && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const areTexts = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText);
+
+function isReceived(value: unknown): value is Received & Record<string, unknown> {
   return (
     isRecord(value) &&
     isWhole(value.id, 1) &&
     isText(value.changeId) &&
-    isChangeType(value.type) &&
+    areTexts(value.because) &&
+    isDate(value.receivedAt) &&
+    typeof value.read === "boolean"
+  );
+}
+
+function isScheduleChange(value: Record<string, unknown>): boolean {
+  return (
+    isNamed(value.line) &&
+    isNamed(value.direction) &&
+    (value.serviceDayType === "WEEKDAY" || value.serviceDayType === "SATURDAY" || value.serviceDayType === "SUNDAY_OR_HOLIDAY") &&
+    isDay(value.effectiveFrom) &&
+    areTexts(value.endingTrips)
+  );
+}
+
+function isDisruption(value: Record<string, unknown>): boolean {
+  return (
     (value.scope === "LINE" || value.scope === "TRIP" || value.scope === "STOP") &&
     absentOr(value.line, isNamed) &&
     absentOr(value.tripId, isText) &&
@@ -107,16 +142,27 @@ function isNotification(value: unknown): value is Notification {
     isDate(value.periodStart) &&
     isDate(value.periodEnd) &&
     absentOr(value.delayMinutes, (minutes) => isWhole(minutes, 0)) &&
-    absentOr(value.notice, isText) &&
-    Array.isArray(value.because) &&
-    value.because.every(isText) &&
-    isDate(value.receivedAt) &&
-    typeof value.read === "boolean"
+    absentOr(value.notice, isText)
   );
 }
 
-const isInboxPage = (value: unknown): value is InboxPage =>
-  isRecord(value) && Array.isArray(value.notifications) && value.notifications.every(isNotification) && typeof value.more === "boolean";
+/** `undefined` when it does not follow the contract. */
+function readNotification(value: unknown): Notification | undefined {
+  if (!isReceived(value) || !isText(value.type) || value.type === "") return undefined;
+  if (!isChangeType(value.type)) {
+    const { id, changeId, because, receivedAt, read } = value;
+    return { id, changeId, because, receivedAt, read, type: "OTHER" };
+  }
+  const follows = value.type === "SCHEDULE" ? isScheduleChange(value) : isDisruption(value);
+  return follows ? (value as unknown as Notification) : undefined;
+}
+
+function readInboxPage(status: number, body: unknown): InboxPage | undefined {
+  if (status !== 200 || !isRecord(body) || !Array.isArray(body.notifications) || typeof body.more !== "boolean") return undefined;
+  const notifications = body.notifications.map(readNotification);
+  return notifications.includes(undefined) ? undefined : { notifications: notifications as Notification[], more: body.more };
+}
+
 const isUnread = (value: unknown): value is Unread => isRecord(value) && isWhole(value.unread, 0);
 
 /** `read` gives the data of an answer that follows the contract, and `undefined` for any other. */
@@ -191,7 +237,7 @@ export function unsubscribe(token: string, kind: TargetKind, targetId: string): 
   return call(token, address(kind, targetId), (status) => (status === 204 ? null : undefined), { method: "DELETE" });
 }
 
-/** Whether the passenger wants to hear about each kind of disruption (FR-007). */
+/** Whether the passenger wants to hear about each kind of change (FR-007). */
 export function getPreferences(token: string): Promise<NotificationsResult<Preference[]>> {
   return call(token, "/api/v1/preferences", ok(arePreferences));
 }
@@ -202,7 +248,7 @@ export function setPreference(token: string, changeType: ChangeType, enabled: bo
 
 /** Notifications of the signed-in passenger, newest first; with `before`, the older ones (FR-015, FR-016). */
 export function listNotifications(token: string, before?: string): Promise<NotificationsResult<InboxPage>> {
-  return call(token, `/api/v1/notifications${before === undefined ? "" : `?before=${encodeURIComponent(before)}`}`, ok(isInboxPage));
+  return call(token, `/api/v1/notifications${before === undefined ? "" : `?before=${encodeURIComponent(before)}`}`, readInboxPage);
 }
 
 /** How many are not read (FR-019). */

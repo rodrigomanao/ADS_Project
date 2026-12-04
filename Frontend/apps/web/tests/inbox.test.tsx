@@ -176,6 +176,77 @@ describe("the inbox", () => {
     expect(container.querySelector("script, b")).toBeNull();
   });
 
+  describe("a timetable change (009 T050)", () => {
+    const schedule = {
+      id: 8,
+      changeId: "change-8",
+      type: "SCHEDULE",
+      line,
+      direction: { id: "out", name: "República → Serpins" },
+      serviceDayType: "WEEKDAY",
+      effectiveFrom: "2026-12-14",
+      because: ["República – Serpins"],
+      endingTrips: [],
+      receivedAt: "2026-12-04T18:05:00Z",
+      read: false,
+    };
+
+    it.each([
+      ["WEEKDAY", "2026-12-14", "New timetable for weekdays, from 14 Dec 2026"],
+      ["SATURDAY", "2026-07-04", "New timetable for Saturdays, from 4 Jul 2026"],
+      ["SUNDAY_OR_HOLIDAY", "2026-10-25", "New timetable for Sundays and holidays, from 25 Oct 2026"],
+    ])("tells the line, the direction, %s and the first day %s", async (serviceDayType, effectiveFrom, text) => {
+      list([{ ...schedule, serviceDayType, effectiveFrom }]);
+      await show();
+
+      const [item] = items();
+      expect(within(item).getByRole("heading")).toHaveTextContent("Timetable change");
+      expect(item).toHaveTextContent("Line República – Serpins");
+      expect(item).toHaveTextContent("República → Serpins");
+      expect(item).toHaveTextContent(text);
+      expect(item).toHaveTextContent("You follow República – Serpins");
+      expect(item).toHaveTextContent("Received 4 Dec 2026, 18:05");
+      expect(item).not.toHaveTextContent("Planned for");
+      expect(within(item).queryByRole("link", { name: /another trip/i })).toBeNull();
+      expect(within(item).getByRole("button", { name: /Mark as read: Timetable change/ })).toBeInTheDocument();
+    });
+
+    it("leaves out a direction whose name is not known", async () => {
+      list([{ ...schedule, direction: { id: "outbound-x", name: "outbound-x" } }]);
+      await show();
+
+      expect(items()[0]).not.toHaveTextContent("outbound-x");
+    });
+
+    it("tells the trips that end and leads to choosing another", async () => {
+      list([{ ...schedule, endingTrips: ["08:00 trip", "09:00 trip"] }]);
+      await show();
+
+      const [item] = items();
+      expect(item).toHaveTextContent("You stop following from 14 Dec 2026: 08:00 trip; 09:00 trip");
+      expect(within(item).getByRole("link", { name: "Choose another trip" })).toHaveAttribute("href", "/account/subscriptions");
+    });
+
+    it("shows markup in the names as text", async () => {
+      const name = "<script>alert(1)</script>";
+      list([{ ...schedule, line: { id: "l", name }, direction: { id: "d", name }, because: [name], endingTrips: [name] }]);
+      const { container } = await show();
+
+      expect(items()[0].textContent?.split(name)).toHaveLength(5);
+      expect(container.querySelector("script")).toBeNull();
+    });
+
+    it("a kind that is not known does not stop the page, and can be marked", async () => {
+      list([{ ...schedule, id: 9, type: "NEW_KIND" }, onLine]);
+      await show();
+
+      expect(items()).toHaveLength(2);
+      expect(items()[0]).toHaveTextContent("Change");
+      expect(items()[0]).toHaveTextContent("You follow República – Serpins");
+      expect(within(items()[0]).getByRole("button", { name: /Mark as read: Change/ })).toBeInTheDocument();
+    });
+  });
+
   it("tells in words what is read, and offers to mark only what is not", async () => {
     list([{ ...onLine, id: 9 }, { ...onLine, id: 8, read: true }]);
     await show();
