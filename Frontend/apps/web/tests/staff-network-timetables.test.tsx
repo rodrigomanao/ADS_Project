@@ -418,10 +418,52 @@ describe("staff maintenance forms", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove Alpha" }));
     expect(sent()).toEqual([{ name: "Delta", minutesToNext: 3 }, { stopId: "stop-b" }, { stopId: "stop-c" }]);
 
+    // Redesigned card (2026-12-04): an existing stop is picked after choosing "Existing stop".
+    fireEvent.click(screen.getByRole("button", { name: "Existing stop" }));
     fireEvent.change(screen.getByLabelText("Stop"), { target: { value: "stop-a" } });
     fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "6" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
     expect(sent()).toEqual([{ name: "Delta", minutesToNext: 3 }, { stopId: "stop-b" }, { stopId: "stop-c" }, { stopId: "stop-a", minutesFromPrevious: 6 }]);
+  });
+
+  // 2026-12-04, @rodrigomanao: the place can be picked with + on the route, which shows the stop being added there.
+  it("picks the place from the route and shows the stop being added there until it is added", () => {
+    const { container } = render(<StopSequenceForm lines={LINES} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add a stop after Bravo" }));
+    expect((screen.getByLabelText("Where to add it") as HTMLSelectElement).selectedOptions[0].textContent).toBe("After Bravo");
+    fireEvent.change(screen.getByLabelText("Name of the new stop"), { target: { value: "Delta" } });
+    const ghost = container.querySelector(".maint-route__ghost");
+    expect(ghost).toHaveTextContent("Delta");
+    expect(ghost?.previousElementSibling).toHaveTextContent("Bravo");
+    expect(stopNames()).toEqual(["Alpha", "Bravo", "Charlie"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Minutes from the stop before: one more" }));
+    fireEvent.click(screen.getByRole("button", { name: "Minutes to the stop after: one more" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
+    expect(stopNames()).toEqual(["Alpha", "Bravo", "Delta", "Charlie"]);
+    expect(container.querySelector(".maint-route__ghost")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add a stop before Alpha" }));
+    expect((screen.getByLabelText("Where to add it") as HTMLSelectElement).value).toBe("__start__");
+  });
+
+  // 2026-12-04, @rodrigomanao: a disabled "Add to the list" looked like loading; it now says what is missing.
+  it("says what is still needed before a stop can be added", () => {
+    render(<StopSequenceForm lines={LINES} />);
+    const button = screen.getByRole("button", { name: "Add to the list" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription("Type the name of the new stop.");
+    fireEvent.change(screen.getByLabelText("Name of the new stop"), { target: { value: "Delta" } });
+    expect(button).toHaveAccessibleDescription("Give the minutes from Charlie.");
+    fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "2" } });
+    expect(button).toBeEnabled();
+    expect(screen.queryByText(/Give the minutes/)).toBeNull();
+  });
+
+  it("links the two maintenance pages, marking the current one", () => {
+    render(<StopSequenceForm lines={LINES} />);
+    const nav = screen.getByRole("navigation", { name: "Maintenance" });
+    expect(within(nav).getByRole("link", { name: "Network" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Timetables" })).toHaveAttribute("href", "/staff/timetables");
   });
 
   function answerTimetable(trips: { tripId: string; stops: { stopId: string; name: string; scheduledTime: string; dayOffset: number }[] }[]) {
@@ -603,6 +645,29 @@ describe("staff maintenance forms", () => {
     expect(screen.queryByRole("region", { name: "Saved" })).toBeNull();
   });
 
+  // TIMETABLE_VERSION_EXISTS (contract, 409): the page says why and offers the next day (2026-12-04, @rodrigomanao).
+  it("when a version already starts on the chosen day, offers the next day", async () => {
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") return json(409, { code: "TIMETABLE_VERSION_EXISTS", message: "A timetable version already starts on this date." });
+      return url.includes("/timetables")
+        ? json(200, { lineId: "line-1", directionId: "outbound", serviceDayType: "WEEKDAY", trips: ONE_TRIP })
+        : json(200, { lineId: "line-1", directionId: "outbound", stops: STOPS });
+    });
+    const { container } = render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+    await screen.findByLabelText("Trip 1, Alpha");
+    fireEvent.click(screen.getByRole("button", { name: "Add empty trip" }));
+    fireEvent.change(screen.getByLabelText("Trip 2, Alpha"), { target: { value: "08:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Preview changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm and save" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("A version of this timetable already starts on Fri, 4 Dec 2026.");
+    fireEvent.click(within(alert).getByRole("button", { name: "Apply from Sat, 5 Dec 2026" }));
+    expect(container.querySelector<HTMLInputElement>('input[name="effectiveFrom"]')?.value).toBe("2026-12-05");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Confirm and save" })).toBeEnabled();
+  });
+
   // 2026-12-04, @rodrigomanao: changes can be forgotten before saving.
   it("discards the changes and goes back to the timetable in effect", async () => {
     answerTimetable(ONE_TRIP);
@@ -669,7 +734,7 @@ describe("staff maintenance forms", () => {
     fireEvent.click(within(rows[0]).getByRole("button", { name: "Details of trip 1" }));
     const details = within(preview).getByRole("table", { name: "Trip 1, stop by stop" });
     expect(within(details).getByRole("row", { name: "Bravo — 07:10" })).toBeInTheDocument();
-    expect(within(preview).getByText(/applies from 2026-12-04/)).toBeInTheDocument();
+    expect(within(preview).getByText(/applies from Fri, 4 Dec 2026/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm and save" })).toHaveAttribute("type", "submit");
 
     fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));

@@ -20,7 +20,7 @@ export default async function StaffNetworkPage() {
     <>
       <PageIntro title="Network">The ordered stops of each line direction, as passengers see them.</PageIntro>
       <p className="occupancy-back enter" style={{ ["--i" as string]: 1 }}>
-        <Link href="/staff">Staff area</Link> · <Link href="/staff/timetables">Timetables</Link>
+        <Link href="/staff">Staff area</Link>
       </p>
       {lines && lines.length > 0 ? (
         <StopSequenceForm lines={lines} />

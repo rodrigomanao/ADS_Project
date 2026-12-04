@@ -2472,6 +2472,62 @@ The agent asked two questions:
 
 **Human review and intervention:** @rodrigomanao asked for it after trying the save and reviews it before committing.
 
+### PR-2026-12-04-05 — Add-a-stop card and the Network/Timetables switch (feature 003)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright for screenshots
+- **Context:** a screenshot of the "Add a stop" card on `/staff/network`
+
+**Prompt:** "This add stop is all bad too. I also want a different button, in a different place, to switch between network and timetables."
+
+**Effect:**
+- "Add a stop" is a card with three numbered steps: new or existing stop (segmented), where to add it, and the travel time drawn as a small route (stop before, minutes, the new stop, minutes, stop after) with − and + steppers. The "also add it" lines are chips. Long hints were shortened.
+- On the route, + between two stops (on hover, always on touch screens) picks the place, and the stop being added shows there, dashed in amber, until it is added.
+- New `app/staff/MaintenanceSwitch.tsx`: a Network / Timetables pill at the top of the choice card of both pages; the dark pill slides to the other page before it opens (GSAP; at once with reduced motion). The back line keeps only "Staff area".
+- Follow-up the same day ("this is half broken", with a screenshot): the site's running-text link hairline showed under the switch's links; the switch now removes it and has a softer shadow.
+- Behaviour, labels used by the e2e test and the server actions are unchanged.
+- **Tests changed because the controls changed:** an existing stop is picked after "Existing stop". New tests for + on the route with the stop being added, the minute steppers and the switch.
+- **Checks:** web lint, typecheck, 360 tests and build pass; both widths checked in the browser on `make up`, and the switch opens the other page. `npm run e2e` was not run.
+
+**Human review and intervention:** @rodrigomanao asked for it after trying the page and reviews it before committing.
+
+### PR-2026-12-04-06 — A day that already starts a version (feature 003)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** a screenshot of the preview with "A timetable version already starts on this date."
+
+**Prompt:** "And I keep getting this error."
+
+**Effect:**
+- Cause: `core` refuses a second version starting on the same day (`TIMETABLE_VERSION_EXISTS`, 409, in the 003 contract). An earlier save on 2026-12-05 had worked but was not visible then (see PR-2026-12-04-04). The rule is unchanged.
+- `saveTimetable` now returns the day that is taken with that refusal. The preview says which day already starts a version (and when it is the one just saved), and offers "Apply from <next day>", which changes the day and keeps the preview open. The preview shows the day as "Sat, 5 Dec 2026".
+- Open question for the 003 owner, now visible: the editor always opens the timetable in effect today (FR-003), so a version for a later day starts again from today's trips, not from a version already saved for a later day.
+- **Tests:** a new test for the refusal and the offered day; the preview test reads the new date format.
+- **Checks:** web lint, typecheck, 361 tests and build pass; on `make up` the weekday timetable gave the refusal for Sat 5 Dec, and saving with "Apply from Sun, 6 Dec 2026" worked. `npm run e2e` was not run.
+
+**Human review and intervention:** @rodrigomanao reported the error and reviews the change before committing.
+
+### PR-2026-12-04-07 — A disabled button that looked like loading (feature 003 and site-wide)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** a screenshot of "Add to the list" on `/staff/network`, with a name typed and no minutes
+
+**Prompt:** "And this button is always loading."
+
+**Effect:**
+- Cause: the button was disabled because the minutes from the stop before were missing, but `.btn:disabled` used the busy (progress) cursor across the site, and a disabled primary button was a faded amber.
+- Site-wide: a disabled button shows the not-allowed cursor; the busy cursor stays only on a button that is waiting (`aria-busy`).
+- Maintenance pages: a disabled primary button is grey. Next to "Add to the list" the page says what is missing (the name, or the minutes from or to a named stop), linked to the button as its description.
+- **Tests:** a new test for the message and when the button turns on.
+- **Checks:** web lint, typecheck, 362 tests and build pass; on `make up` the button showed "Give the minutes from Serpins" and the not-allowed cursor. `npm run e2e` was not run.
+
+**Human review and intervention:** @rodrigomanao reported it and reviews the change before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

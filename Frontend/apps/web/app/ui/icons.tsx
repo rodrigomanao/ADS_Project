@@ -152,3 +152,10 @@ export const CloseIcon = () => (
     <path d="m7 7 10 10M17 7 7 17" />
   </Icon>
 );
+
+export const ClockIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Icon>
+);

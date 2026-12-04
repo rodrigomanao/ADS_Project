@@ -23,7 +23,7 @@ export default async function StaffTimetablesPage() {
     <>
       <PageIntro title="Timetables">New timetable versions for each line, direction and service day.</PageIntro>
       <p className="occupancy-back enter" style={{ ["--i" as string]: 1 }}>
-        <Link href="/staff">Staff area</Link> · <Link href="/staff/network">Network</Link>
+        <Link href="/staff">Staff area</Link>
       </p>
       {lines && lines.length > 0 ? (
         <TimetableForm lines={lines} firstAllowedDate={nextDay(today)} />

@@ -394,8 +394,13 @@ a:not(.btn, .brand):hover {
 }
 
 .btn:disabled {
-  cursor: progress;
+  cursor: not-allowed;
   opacity: 0.7;
+}
+
+/* Only a button that is waiting for an answer shows the busy cursor. */
+.btn[aria-busy="true"] {
+  cursor: progress;
 }
 
 .btn__arrow {
@@ -6822,4 +6827,401 @@ textarea.input {
   .maint-saved .btn {
     grid-column: 1 / -1;
   }
+}
+
+/* Network / Timetables switch at the top of the choice card (2026-12-04). */
+.maint-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+}
+
+.maint-switch__pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  box-shadow: 0 6px 16px -8px rgb(34 30 25 / 55%);
+}
+
+.maint-switch__link {
+  position: relative;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-muted);
+  font-weight: 800;
+  text-decoration: none;
+  transition: color 200ms var(--ease);
+}
+
+.maint-switch__link svg {
+  width: 17px;
+  height: 17px;
+}
+
+.maint-switch__link:hover {
+  color: var(--ink);
+}
+
+.maint-switch__link.is-current {
+  color: #ffffff;
+}
+
+.maint-switch__link:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+/* Add a stop: numbered steps in one card. */
+.maint__add-stop {
+  gap: 18px;
+}
+
+.maint__add-title {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.maint__add-title svg {
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.maint__step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.maint__step-number {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.maint__step-body {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.maint__step-body.field,
+.maint__step-body .field {
+  margin: 0;
+}
+
+.maint__input {
+  width: 100%;
+  max-width: 420px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+
+.maint__input::placeholder {
+  color: var(--ink-subtle, #a59a8c);
+  font-weight: 500;
+}
+
+.maint__input:focus-visible {
+  border-color: color-mix(in srgb, var(--accent-strong) 55%, var(--accent-ink));
+  box-shadow: 0 0 0 4px rgb(242 165 45 / 20%);
+  outline: none;
+}
+
+.maint__select {
+  padding-right: 40px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6257' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  background-size: 18px;
+  cursor: pointer;
+}
+
+/* The travel time as a short route: stop before — minutes — new stop — minutes — stop after. */
+.maint__span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.maint__span-stop {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 800;
+}
+
+.maint__span-stop::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.maint__span-stop--new {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.maint__span-stop--new::before {
+  border-color: var(--accent-strong);
+}
+
+.maint__minutes {
+  padding: 3px;
+}
+
+.maint__minutes .delay-stepper__input {
+  width: 3ch;
+}
+
+.maint__also {
+  margin: 0 0 0 42px;
+  padding: 0;
+  border: 0;
+}
+
+.maint__also legend {
+  padding: 0;
+  font-weight: 800;
+}
+
+.maint__also-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+
+.maint__chip {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.maint__chip:has(input:checked) {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.maint__chip input {
+  accent-color: var(--accent-ink);
+}
+
+.maint__add-actions {
+  padding-left: 42px;
+}
+
+/* + between two stops of the route, and the stop being added. */
+.maint-route__gap {
+  position: relative;
+  height: 0;
+}
+
+.maint-route__insert {
+  position: absolute;
+  left: 2px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 2px solid var(--accent-strong);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--accent-ink);
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.8);
+  transition:
+    opacity 140ms var(--ease),
+    transform 140ms var(--ease-out);
+}
+
+.maint-route__insert svg {
+  width: 12px;
+  height: 12px;
+}
+
+.maint-route__gap .maint-route__insert {
+  top: -12px;
+}
+
+.maint-route__insert--after {
+  bottom: -10px;
+}
+
+.maint-route__stop:hover .maint-route__insert--after,
+.maint-route__gap:hover .maint-route__insert,
+.maint-route__list:hover > .maint-route__gap .maint-route__insert,
+.maint-route__insert:focus-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.maint-route__insert:hover {
+  background: var(--accent-strong);
+  color: var(--ink);
+}
+
+.maint-route__insert:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+.maint-route__ghost {
+  margin: 4px 0;
+  border: 1.5px dashed var(--accent-strong);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 800;
+}
+
+.maint-route__ghost .maint-route__dot {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+@media (hover: none) {
+  .maint-route__insert {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 600px) {
+  .maint__also,
+  .maint__add-actions {
+    margin-left: 0;
+    padding-left: 0;
+  }
+}
+
+/* The travel time as a small vertical route, like the route above (2026-12-04). */
+.maint__span {
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.maint__span::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 4px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  opacity: 0.35;
+}
+
+.maint__span-stop {
+  position: relative;
+  gap: 12px;
+}
+
+.maint__span-stop--new {
+  padding: 0;
+  background: none;
+}
+
+.maint__span .maint__minutes {
+  margin-left: 26px;
+}
+
+.maint__also legend {
+  font-family: var(--font-text);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+/* The switch's links are tabs, not running text: no hairline under them. */
+.maint-switch .maint-switch__link,
+.maint-switch .maint-switch__link:hover {
+  padding: 0 14px;
+  background: none;
+  color: var(--ink-muted);
+}
+
+.maint-switch .maint-switch__link:hover {
+  color: var(--ink);
+}
+
+.maint-switch .maint-switch__link.is-current {
+  color: #ffffff;
+}
+
+.maint-switch__pill {
+  box-shadow: 0 2px 6px -2px rgb(34 30 25 / 35%);
+}
+
+/* A button that cannot be used yet looks off, not faded amber (which read as loading); the reason sits beside it. */
+.maint .btn--primary:disabled {
+  border-color: var(--border);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.maint__add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+
+.maint__missing {
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+  font-weight: 700;
 }

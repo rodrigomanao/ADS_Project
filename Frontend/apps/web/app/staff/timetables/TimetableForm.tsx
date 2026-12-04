@@ -2,7 +2,8 @@
 
 import gsap from "gsap";
 import { useActionState, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { checkGrid, copyTrips, nextTrip, retimeFollowing, shiftTrip, shiftTrips, tripAt, type GridTrip } from "../../../lib/staff-maintenance";
+import { checkGrid, copyTrips, nextTrip, nextDay, retimeFollowing, shiftTrip, shiftTrips, tripAt, type GridTrip } from "../../../lib/staff-maintenance";
+import { MaintenanceSwitch } from "../MaintenanceSwitch";
 import { ChoiceList } from "../../ui/ChoiceList";
 import DatePicker from "../../ui/DatePicker";
 import { CloseIcon, CopyIcon, MinusIcon, PlusIcon } from "../../ui/icons";
@@ -269,6 +270,7 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
       }}
     >
       <aside className="glass glass--card maint__controls enter" style={{ ["--i" as string]: 2 }} aria-label="Choose the timetable">
+        <MaintenanceSwitch current="timetables" />
         <ChoiceList
           label="Line"
           name="lineId"
@@ -568,14 +570,29 @@ export function TimetableForm({ lines, firstAllowedDate }: Props) {
           <section ref={previewBox} className="glass glass--card maint__preview" aria-label="Changes before saving">
             <h3>Before saving</h3>
             <p>
-              A new version with {trips.length} trips that applies from {effectiveFrom}; earlier days keep the timetable in
+              A new version with {trips.length} trips that applies from {longDay(effectiveFrom)}; earlier days keep the timetable in
               effect.
             </p>
             <TimetableChanges changes={comparison} />
-            {state.kind === "refused" && !pending && (
-              <p role="alert" className="notice notice--error">
-                {state.message}
-              </p>
+            {state.kind === "refused" && !pending && state.dateTaken === effectiveFrom ? (
+              <div role="alert" className="notice notice--error maint__taken">
+                <p>
+                  A version of this timetable already starts on {longDay(effectiveFrom)}
+                  {savedVersion?.selection === selection && savedVersion.effectiveFrom === effectiveFrom ? " (the one you just saved)" : ""}. Each day
+                  can start one version only; choose a later day for this one.
+                </p>
+                <button type="button" className="btn btn--outline" onClick={() => setEffectiveFrom(nextDay(effectiveFrom))}>
+                  Apply from {longDay(nextDay(effectiveFrom))}
+                </button>
+              </div>
+            ) : (
+              state.kind === "refused" &&
+              !pending &&
+              !state.dateTaken && (
+                <p role="alert" className="notice notice--error">
+                  {state.message}
+                </p>
+              )
             )}
             <div className="maint__actions-row">
               <button type="button" className="btn btn--ghost maint__discard" onClick={discard}>
