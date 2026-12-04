@@ -7773,3 +7773,119 @@ textarea.input {
 .line-dialog__panel.is-growing {
   overflow: hidden;
 }
+
+/* Toast with the newest unread notifications (2026-12-04): after signing in, and when a new one arrives. */
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  width: min(400px, calc(100vw - 32px));
+  padding: 16px 14px 16px 16px;
+  border: 1px solid rgb(34 30 25 / 8%);
+  border-radius: 20px;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 20px 44px -18px rgb(34 30 25 / 40%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.toast__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.toast__icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.toast__icon::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #e5484d;
+}
+
+.toast__body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.toast__heading {
+  margin: 0;
+  font-weight: 800;
+}
+
+.toast__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+  line-height: 1.35;
+  list-style: none;
+}
+
+.toast__list strong {
+  color: var(--ink);
+}
+
+.toast__more {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+}
+
+.toast .toast__link {
+  justify-self: start;
+  margin-top: 2px;
+  font-size: 0.9rem;
+}
+
+.toast__close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.toast__close:hover {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+
+.toast__close svg {
+  width: 15px;
+  height: 15px;
+}
+
+@media (max-width: 600px) {
+  .toast {
+    right: 16px;
+    bottom: 16px;
+  }
+}

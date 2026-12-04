@@ -3132,6 +3132,24 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao reported it and reviews the change before committing.
 
+### PR-2026-12-04-23 — Notification toast after signing in and when a new one arrives
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** the notification bell (PR-2026-12-04-21) and feature 009's inbox API
+
+**Prompt:** "When the person signs in, I want the notification to appear as a toast and then disappear. But only when they sign in, and when another new notification appears."
+
+**Effect:**
+- New `app/ui/NotificationToast.tsx`: a toast in the bottom right corner with up to three of the newest unread notifications ("Delay · Line …: 5 min late"), "and N more", "See all" to the notifications and "Close"; it slides in (GSAP), stays 7 seconds (longer while pointed at or focused), slides out; `role="status"`; drawn in the page's body (inside the header, with its backdrop filter, a fixed box stuck to the header).
+- `app/ui/NotificationBell.tsx`: shows it only (a) after a sign-in: the session's expiry, which a new sign-in changes, is kept in `localStorage` once its toast was shown; (b) when the unread number goes up (the last number is kept per tab in `sessionStorage`). Other pages, reloads and the same number show none. Storage errors only mean a toast may show again.
+- `app/api/notifications/unread/route.ts`: answers the session key too and, with `?latest=1` (asked only for a toast), the newest unread notifications from 009's `listNotifications`, each as a short title and line.
+- **Tests:** toast once after signing in and not again in the same sign-in; toast when the number goes up, none when it stays; the route's short lines; the route test now passes a request (its answer gained `session`).
+- **Checks:** web lint, typecheck, 606 tests and build pass. On `make up`, signing in through the form: the toast named the unread notification ("Stop closed · Not served: Arregaça"), left after about 7 seconds, and did not come back on another page or after a reload. A new notification arriving while signed in was checked by the component test only, not on the stack.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
