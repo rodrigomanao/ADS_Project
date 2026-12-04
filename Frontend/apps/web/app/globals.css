@@ -7693,3 +7693,78 @@ textarea.input {
   margin-top: auto;
   padding-top: 24px;
 }
+
+/* The notification bell of a signed-in passenger (2026-12-04): a red badge with the unread number, as on a phone. */
+.header-bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--ink);
+  transition:
+    background-color 160ms var(--ease),
+    transform 120ms var(--ease-out);
+}
+
+.site-header .header-bell,
+.site-header .header-bell:hover {
+  padding: 0;
+  background: none;
+}
+
+.site-header .header-bell:hover {
+  background: rgb(34 30 25 / 6%);
+}
+
+.header-bell:active {
+  transform: scale(0.94);
+}
+
+.header-bell:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+.header-bell svg {
+  width: 22px;
+  height: 22px;
+}
+
+.header-bell__badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border: 2px solid #ffffff;
+  border-radius: var(--radius-pill);
+  background: #e5484d;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1;
+  animation: bell-badge-in 260ms var(--ease-out);
+}
+
+@keyframes bell-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-bell__badge {
+    animation: none;
+  }
+
+  .header-bell:active {
+    transform: none;
+  }
+}

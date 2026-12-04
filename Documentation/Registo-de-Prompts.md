@@ -3098,6 +3098,24 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
 
+### PR-2026-12-04-21 — Notification bell in the header
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** `app/ui/SiteHeader.tsx`, feature 009's `countUnread` and notifications page; a screenshot of an app icon with a red number badge
+
+**Prompt:** "In the nav bar I want a bell with a number when there are notifications, like this, and clicking it goes straight there."
+
+**Effect:**
+- New `app/ui/NotificationBell.tsx` in the header of a signed-in passenger (not staff): a bell to `/account/notifications` with a red badge of the unread number ("99+" above 99), named for screen readers ("Notifications, 3 unread"); the badge pops in, with no motion when reduced motion is asked.
+- New `app/api/notifications/unread/route.ts`: the passenger's unread number from `notification` (009 `countUnread`, 1.5 s limit); 401 without a passenger session; `null` when `notification` does not answer, and then the bell shows no badge. The header is part of the layout, which Next.js keeps across pages, so the bell asks again on each page, when the tab comes back and every 30 seconds.
+- `BellIcon` in `app/ui/icons.tsx`; styles in `globals.css`.
+- **Tests:** `tests/notification-bell.test.tsx` (badge, "99+", no badge for 0 or unknown, the route's answers); a header test that a passenger has the bell and staff do not. `tests/signed-in.test.tsx`'s mock of `next/navigation` gained `usePathname`, which the bell uses (setup only; no assertion changed).
+- **Checks:** web lint, typecheck, 604 tests and build pass; on `make up` with a passenger account with one unread notification, the bell showed 1 at 1440 and 390 px and opened the notifications page.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
