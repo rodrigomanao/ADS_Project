@@ -50,7 +50,7 @@ describe("quick use in the stop card", () => {
       departure("next", "04:57"),
       departure("later", "05:10"),
     ]);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Quick use · 04:57 to Coimbra-B" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Quick use on the 04:57 to Coimbra-B" })));
     expect(validate).toHaveBeenCalledWith({
       validationRequestId: "req-1", ticketId: "pass", lineId: "line-1", directionId: "outbound", tripId: "next", stopId: "arnado",
     });
@@ -66,7 +66,7 @@ describe("quick use in the stop card", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /Quick use/ })));
     expect(validate.mock.calls[0][0]).toMatchObject({ ticketId: "single" });
     expect(screen.queryByRole("combobox", { name: "Ticket" })).toBeNull();
-    expect(screen.getByText("With your 24-hour pass")).toBeInTheDocument();
+    expect(screen.getByText("To Coimbra-B · 24-hour pass")).toBeInTheDocument();
   });
 
   it("asks a visitor to sign in", async () => {

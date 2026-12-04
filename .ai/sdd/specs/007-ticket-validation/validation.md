@@ -62,6 +62,12 @@ Not run for this addition: a visitor and staff in the browser (covered by tests 
 
 Not run for this addition: a visitor and staff in the browser, and a passenger with several tickets (tests only).
 
+Fixed afterwards (PR-2026-12-04-07): with a long destination the button ("Quick use · 05:05 to Vale das Flores") did
+not wrap and widened the card, cutting off the departure times. The button now says "Quick use · <time>", the
+destination and ticket go on the line below, and both may wrap. Checked at Coimbra-B: card width 298 px with no
+overflow and times shown (the passenger view was mimicked with the same markup, because the browser's session had no
+active tickets); lint, typecheck and 385 tests pass.
+
 ## Not run
 
 - `make verify` (whole stack) and the CI workflow.

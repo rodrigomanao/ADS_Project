@@ -89,10 +89,18 @@ function QuickUseForm({ passenger, stopId, next }: { passenger: Passenger; stopI
               ))}
             </select>
           )}
-          <button type="submit" className="btn btn--primary quick-use__go" disabled={sender.busy}>
-            {sender.busy ? "Validating…" : `Quick use · ${next.time} to ${next.destination}`}
+          <button
+            type="submit"
+            className="btn btn--primary quick-use__go"
+            aria-label={`Quick use on the ${next.time} to ${next.destination}`}
+            disabled={sender.busy}
+          >
+            {sender.busy ? "Validating…" : `Quick use · ${next.time}`}
           </button>
-          {tickets.length === 1 && <span className="quick-use__hint">With your {tickets[0].name.toLowerCase()}</span>}
+          <span className="quick-use__hint">
+            To {next.destination}
+            {tickets.length === 1 ? ` · ${tickets[0].name.toLowerCase()}` : ""}
+          </span>
         </form>
       ) : null}
       {sender.last && <OutcomeNotice outcome={sender.last.outcome} />}

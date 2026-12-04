@@ -2491,6 +2491,19 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 asked for the change and reviews it before the pull request. No co-author line in the commit.
 
+### PR-2026-12-04-07 — Fix the quick use button widening the stop card (007)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; built-in browser
+- **Context:** a screenshot of the Coimbra-B stop card with the departure times cut off on the right
+
+**Prompt:** "Fix this."
+
+**Effect:** the quick use button kept its long label on one line (`.btn` does not wrap) and widened the card. Button now "Quick use · <time>" (full text in its accessible name), destination and ticket on the hint line, wrapping allowed (`app/QuickUse.tsx`, `globals.css`); test names updated. Checks in validation.md.
+
+**Human review and intervention:** @hramos08 reported the problem and reviews the fix. No co-author line in the commit.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
