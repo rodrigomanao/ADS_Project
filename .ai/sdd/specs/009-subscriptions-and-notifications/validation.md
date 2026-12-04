@@ -233,3 +233,17 @@ Local, working tree, not committed, without the merge of `main` (which has pull 
   1280 and 375 px; preference and marking with an ended session show "session has expired" and change nothing. No
   error in the page or in the log of `notification`.
 - **Not run**: with the real `core` event (T043), other browsers, `make verify`, CI.
+
+## US4 in `core` (T040 to T042, 2026-12-04)
+
+Branch `003-schedule-changed`, from `main` `2c1dbd9`; local commit `e746401` with T040 and T041; the tests of T042 stay uncommitted until T043.
+
+- **T040** `MaintenanceConcurrencyTest` (PostgreSQL; held between the reading and the writing of one operation; 5
+  repetitions, except the reading test): 35 of 36 failed before the lock, with lost trips, lost times, foreign key
+  errors and deadlocks. The other checks that reading does not wait, and passed before too. With the lock 36 of 36, in
+  four runs.
+- **T041** the lock: with the tests of `timetable` (those of 003 unchanged, H2 and PostgreSQL), `orderedstops` and
+  `disruptions`, 435 tests, no failure, Checkstyle passes.
+- **T042** `ScheduleChangedPublicationTest`: 15 of 15 fail for lack of the event, as they must before T043. They were not
+  yet seen passing, so they may still need correction in T043.
+- **Not run**: full `./mvnw verify` of `core` (it would fail in T042), gateway, `make verify`, CI.

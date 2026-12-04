@@ -96,9 +96,9 @@ with Testcontainers on `127.0.0.1`.
 
 ### Producer (003 T023, other branch)
 
-- [ ] T040 [US4] Write in `C/src/test/java/metro/core/timetable/` the **interleaved** tests (PostgreSQL): a timetable saved during a stop change keeps its trips; a stop change during a timetable save; two stop changes; a change that propagates to another direction — seen failing before T041. [C-17; P-12]
-- [ ] T041 [US4] Lock in `TimetableMaintenanceService` as P-12, in its own commit — T040 and the tests of 003 pass, unchanged. Depends on T040. [C-17; P-12]
-- [ ] T042 [US4] Write the publication tests: envelope and `data` as `schedule-changed.md`; version without trips; refused, conflicting and failed saves publish nothing; failure of the outbox undoes the version; 10 saves of one version at once → one event; broker down → saved, and published after; stop changes and the preview publish nothing; no personal data — seen failing before T043. [003 T023; Q-06; RNF-04; RNF-05]
+- [X] T040 [US4] Write in `C/src/test/java/metro/core/timetable/` the **interleaved** tests (PostgreSQL): a timetable saved during a stop change keeps its trips; a stop change during a timetable save; two stop changes; a change that propagates to another direction — seen failing before T041. [C-17; P-12]
+- [X] T041 [US4] Lock in `TimetableMaintenanceService` as P-12, in its own commit — T040 and the tests of 003 pass, unchanged. Depends on T040. [C-17; P-12]
+- [X] T042 [US4] Write the publication tests: envelope and `data` as `schedule-changed.md`; version without trips; refused, conflicting and failed saves publish nothing; failure of the outbox undoes the version; 10 saves of one version at once → one event; broker down → saved, and published after; stop changes and the preview publish nothing; no personal data — seen failing before T043. [003 T023; Q-06; RNF-04; RNF-05]
 - [ ] T043 [US4] Publish in `TimetableMaintenanceService.replaceTimetable` through the outbox — T042 and `./mvnw verify` pass; 003 `tasks.md` and `validation.md` updated with what was run. Depends on T039, T041, T042. [003 T023]
 
 ### Consumer (this branch)

@@ -2251,7 +2251,22 @@ Ran: web tests (298) and lint; `make up` and Playwright, on Loja de Cidadão wit
 
 **Prompt (verbatim):** "Sim, commit e core"
 
-**Effect:** Local commits of US4 in this branch; T040 to T042 in their own branch from `main`.
+**Effect:** Local commits of US4 in this branch; T040 (tests) and T042 (failing tests) in their own branch from `main`, with the lock of T041.
+
+**Human review and intervention:** Pending.
+
+### PR-2026-12-04-03 — Local commits of T040 to T042
+
+- **Date used:** 2026-12-04
+- **Text status:** verbatim; the prompt was in Portuguese
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** the question whether to commit the `core` part and the documents locally; a first answer, "Sim, faz os
+  commits", was interrupted by this one
+
+**Prompt (verbatim):** "Faz os commits, mas deixe apenas eu como autor"
+
+**Effect:** Local commits of T040 and T041 in `003-schedule-changed`, and of the documents in this branch, with the student
+as the only author. The tests of T042 stay uncommitted until T043.
 
 **Human review and intervention:** Pending.
 
