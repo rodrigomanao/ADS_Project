@@ -2,16 +2,22 @@ package metro.core.timetable;
 
 import java.text.Normalizer;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
+import metro.core.events.EventsConfig;
+import metro.core.events.OutboxRepository;
 import metro.core.orderedstops.DirectionalNetworkRepository;
 import metro.core.orderedstops.LineStopsV2Response;
 import metro.core.security.ApiError;
@@ -22,6 +28,7 @@ import metro.core.timetable.JdbcTimetableMaintenanceRepository.PositionedStopTim
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Staff maintenance of the network and timetables (RF-18, feature 003 US3). Timetable changes follow Q-06: they
@@ -29,7 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Stop-sequence changes may rewrite the times of existing versions (owner decision of 2026-12-03, O-01).
  *
- * <p>Publishing {@code ScheduleChanged} (T023) waits for the U4 event contract and is not done here yet.
+ * <p>Each version saved is announced by {@code ScheduleChanged}, through the outbox in the same transaction (T023;
+ * contracts/schedule-changed.md). Stop-sequence changes are not.
  */
 @Service
 public class TimetableMaintenanceService {
@@ -41,12 +49,17 @@ public class TimetableMaintenanceService {
 
     private final DirectionalNetworkRepository network;
     private final JdbcTimetableMaintenanceRepository repository;
+    private final OutboxRepository outbox;
+    private final JsonMapper json;
     private final Clock clock;
 
     public TimetableMaintenanceService(
-            DirectionalNetworkRepository network, JdbcTimetableMaintenanceRepository repository) {
+            DirectionalNetworkRepository network, JdbcTimetableMaintenanceRepository repository,
+            OutboxRepository outbox, JsonMapper json) {
         this.network = Objects.requireNonNull(network);
         this.repository = Objects.requireNonNull(repository);
+        this.outbox = Objects.requireNonNull(outbox);
+        this.json = Objects.requireNonNull(json);
         this.clock = Clock.system(NETWORK_ZONE);
     }
 
@@ -54,6 +67,7 @@ public class TimetableMaintenanceService {
     public TimetableVersionResponse replaceTimetable(String lineId, String directionId, String rawServiceDayType,
             TimetableUpdateRequest request) {
         ServiceDayType serviceDayType = ServiceDayType.parse(rawServiceDayType);
+        repository.lockDirections();
         requireDirection(lineId, directionId);
         LocalDate today = LocalDate.now(clock);
         if (!request.effectiveFrom().isAfter(today)) {
@@ -82,7 +96,32 @@ public class TimetableMaintenanceService {
             repository.insertTrip(versionId + "-trip-" + sequenceNumber, versionId, lineId, directionId,
                     sequenceNumber, trips.get(index));
         }
-        return new TimetableVersionResponse(versionId, lineId, directionId, serviceDayType, request.effectiveFrom());
+        TimetableVersionResponse saved = new TimetableVersionResponse(
+                versionId, lineId, directionId, serviceDayType, request.effectiveFrom());
+        announce(saved);
+        return saved;
+    }
+
+    /** Writes the event of contracts/schedule-changed.md to the outbox; it carries no account and no free text. */
+    private void announce(TimetableVersionResponse saved) {
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("timetableVersionId", saved.timetableVersionId());
+        data.put("lineId", saved.lineId());
+        data.put("directionId", saved.directionId());
+        data.put("serviceDayType", saved.serviceDayType().name());
+        data.put("effectiveFrom", saved.effectiveFrom().toString());
+        data.put("createdAt", now.toString());
+
+        UUID eventId = UUID.randomUUID();
+        Map<String, Object> envelope = new LinkedHashMap<>();
+        envelope.put("eventId", eventId.toString());
+        envelope.put("eventType", "ScheduleChanged");
+        envelope.put("version", 1);
+        envelope.put("occurredAt", now.toString());
+        envelope.put("producer", "core");
+        envelope.put("data", data);
+        outbox.add(eventId, EventsConfig.SCHEDULE_CHANGED, json.writeValueAsString(envelope), now);
     }
 
     /**
@@ -96,6 +135,7 @@ public class TimetableMaintenanceService {
     @Transactional
     public StopSequenceChangeResponses.Saved replaceStopSequence(
             String lineId, String directionId, StopSequenceUpdateRequest request) {
+        repository.lockDirections();
         Plan plan = plan(lineId, directionId, request);
         if (!plan.failingTrips().isEmpty()) {
             throw new ApiException(ErrorCode.STOP_TIMES_NOT_INCREASING);
