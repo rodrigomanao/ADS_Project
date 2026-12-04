@@ -1,17 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
-import { REASON_TEXT, type ValidationDecision, type ValidationRequest } from "../../../lib/validations-api";
-import { loadTrips, validate } from "./actions";
-import {
-  clearPendingValidation,
-  parsePendingValidation,
-  readPendingValidation,
-  storePendingValidation,
-  type OfferedTrip,
-  type ValidationOutcome,
-} from "./attempt";
+import { useEffect, useState, type FormEvent } from "react";
+import { loadTrips } from "./actions";
+import type { OfferedTrip } from "./attempt";
+import { OutcomeNotice, TIME } from "./Outcome";
+import { useValidation } from "./useValidation";
 
 export type ValidatorLine = {
   lineId: string;
@@ -31,20 +25,9 @@ type Props = {
   chosenTicket?: string;
 };
 
-const TIME = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/Lisbon",
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-const noUpdates = () => () => {};
-
 /**
  * The validator form (007 US1; FR-003, FR-005). The passenger picks a ticket, a line and direction, one of today's
- * trips and a stop of it. The attempt is stored in this tab before it is sent and removed once its decision is known,
- * so that a lost answer can be sent again unchanged and is never counted twice; a new attempt gets a new identifier.
+ * trips and a stop of it; `useValidation` sends the attempt and keeps it until its decision is known.
  */
 export default function Validator({ accountId, tickets, lines, firstRequestId, chosenTicket }: Props) {
   const [ticketId, setTicketId] = useState(
@@ -56,21 +39,12 @@ export default function Validator({ accountId, tickets, lines, firstRequestId, c
   const [loaded, setLoaded] = useState<{ key: string; trips: OfferedTrip[] | "unavailable" } | null>(null);
   const [tripId, setTripId] = useState("");
   const [stopId, setStopId] = useState("");
-  const [requestId, setRequestId] = useState(firstRequestId);
-  const [busy, setBusy] = useState(false);
-  const [outcome, setOutcome] = useState<ValidationOutcome | null>(null);
-
-  const stored = useSyncExternalStore(noUpdates, readPendingValidation, () => null);
-  // An attempt left from a lost answer (here or before a reload); not while one is being sent.
-  const pending = busy ? null : parsePendingValidation(stored, accountId);
+  const { requestId, busy, last, pending, send } = useValidation(accountId, firstRequestId);
+  const outcome = last?.outcome ?? null;
   const tripsKey = `${lineId}|${directionId}`;
   const trips = loaded?.key === tripsKey ? loaded.trips : "loading";
   const line = lines.find((item) => item.lineId === lineId);
   const trip = Array.isArray(trips) ? trips.find((item) => item.tripId === tripId) : undefined;
-
-  useEffect(() => {
-    if (stored && !parsePendingValidation(stored, accountId)) clearPendingValidation();
-  }, [stored, accountId]);
 
   useEffect(() => {
     if (!lineId || !directionId) return;
@@ -100,19 +74,6 @@ export default function Validator({ accountId, tickets, lines, firstRequestId, c
     setTripId(id);
     const chosen = Array.isArray(trips) ? trips.find((item) => item.tripId === id) : undefined;
     setStopId(chosen?.stops[0]?.stopId ?? "");
-  }
-
-  async function send(request: ValidationRequest) {
-    setBusy(true);
-    setOutcome(null);
-    storePendingValidation({ accountId, request });
-    const result = await validate(request).catch((): ValidationOutcome => ({ kind: "unknown" }));
-    if (result.kind === "decided" || result.kind === "invalid") {
-      clearPendingValidation();
-      setRequestId(result.nextRequestId);
-    }
-    setOutcome(result);
-    setBusy(false);
   }
 
   function submit(event: FormEvent) {
@@ -242,47 +203,6 @@ export default function Validator({ accountId, tickets, lines, firstRequestId, c
         </button>
       </form>
       {outcome && !(outcome.kind === "unknown" && pending) && <OutcomeNotice outcome={outcome} />}
-    </div>
-  );
-}
-
-function OutcomeNotice({ outcome }: { outcome: ValidationOutcome }) {
-  switch (outcome.kind) {
-    case "decided":
-      return <Decision decision={outcome.decision} />;
-    case "invalid":
-      return (
-        <p role="alert" className="notice notice--error">
-          This validation could not be sent. Please check your choices and try again.
-        </p>
-      );
-    case "signed-out":
-      return (
-        <p role="alert" className="notice notice--error">
-          Your session has ended. <Link href="/login">Sign in again</Link> to validate.
-        </p>
-      );
-    case "unknown":
-      return (
-        <p role="alert" className="notice notice--error">
-          We could not get an answer. Send the same validation again; it will not be counted twice.
-        </p>
-      );
-  }
-}
-
-function Decision({ decision }: { decision: ValidationDecision }) {
-  if (decision.result === "ACCEPTED") {
-    return (
-      <div role="status" className="notice notice--success validator__decision" data-result="ACCEPTED">
-        <strong>Ticket validated. Have a good trip.</strong>
-        {decision.ticketExpiresAt && <span> Your pass is valid until {TIME.format(new Date(decision.ticketExpiresAt))}.</span>}
-      </div>
-    );
-  }
-  return (
-    <div role="alert" className="notice notice--error validator__decision" data-result="REFUSED">
-      <strong>Ticket not validated.</strong> <span>{decision.reason ? REASON_TEXT[decision.reason] : ""}</span>
     </div>
   );
 }

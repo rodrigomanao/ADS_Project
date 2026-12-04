@@ -5978,3 +5978,40 @@ textarea.input {
 .validations__table tr[data-result="ACCEPTED"] strong {
   color: var(--line-green);
 }
+
+/* Feature 007: use a ticket from an open trip card of the timetables. */
+.use-ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 2px;
+}
+
+.use-ticket__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+
+.use-ticket__form label {
+  flex: 1 0 100%;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.use-ticket__form select {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.use-ticket__none,
+.use-ticket__note {
+  margin: 4px 0 0;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+}

@@ -42,6 +42,17 @@ it sorted departures as text; it now sorts by time with the day offset and label
 Known limitation: the validator page offers only trips of the current service day; a trip of the previous service day
 still running after midnight is accepted by `ticketing` (V-06) but not offered by the page.
 
+## "Use a ticket" on the timetables — 2026-12-04 at about 02:00 (Portugal), by the agent
+
+Added after the first build (research V-11, T023).
+
+| Check | Command or action | Result |
+|---|---|---|
+| `web` lint, types, tests, build | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` | **Pass**: 379 tests (8 new in `use-ticket.test.tsx`; `validate.test.tsx` unchanged and passing after the move to `useValidation`) |
+| Page, on `make up` (web rebuilt) | test passenger at `/timetables`, Coimbra-B to Lousã – Estação, weekday, open the 06:44 trip with a change; "Use a ticket at Coimbra-B" with the 24-hour pass → Validate, then Validate again | "Ticket validated. Have a good trip." with the pass's expiry; then "This ticket was already validated on this trip."; the change note shown; no console errors |
+
+Not run for this addition: a visitor and staff in the browser (covered by tests only).
+
 ## Not run
 
 - `make verify` (whole stack) and the CI workflow.

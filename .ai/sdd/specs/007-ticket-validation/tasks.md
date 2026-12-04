@@ -61,6 +61,7 @@ concurrency, boundary and access tests.
 
 - [x] T020 Run `./mvnw verify` in `ticketing` and `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` in `web`; record the results in `validation.md`
 - [x] T021 Update research.md (V-05, V-11, V-12 changes), the specs README and the prompt log
+- [x] T023 [US1] "Use a ticket" on each leg of an open trip card of `web/app/timetables/JourneyPlanner.tsx` (`UseTicket.tsx`; passengers, today's trips not yet ended; boarding stop of the leg); attempt handling moved to the shared hook `web/app/account/validate/useValidation.ts`; tests in `web/tests/use-ticket.test.tsx` (V-11, added 2026-12-04)
 - [ ] T022 Run quickstart scenarios on `make up` and the development deployment (not done by the agent unless recorded in `validation.md`)
 
 ## Dependencies

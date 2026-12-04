@@ -105,6 +105,11 @@ Each item: decision, rationale, alternatives. Ids `V-xx` are local to this plan.
   `core`'s timetable, and a stop of that trip; shows the decision and its reason in words. The attempt identifier is
   created when the form opens and kept in `sessionStorage` until a decision is shown, as 006's purchase key (P-09).
   `/staff/validations`: day, line, trip, result filters, totals, and a ticket lookup box; linked from `app/staff/page.tsx`.
+- **Added after the first build (2026-12-04, PR-2026-12-04-05)**: the open trip card of `/timetables` also offers
+  "Use a ticket" on each leg of a trip of today that has not ended: one of the passenger's active tickets, validated
+  on that trip at the stop where the leg boards. The same request and attempt handling as `/account/validate` (shared
+  hook `useValidation`); no new rule and no API change. A visitor is asked to sign in; staff see nothing. On a trip
+  with a change, the card repeats Q-01: a single ticket is for one trip, so the second bus needs another ticket or a pass.
 - **Rationale**: Q-02 (a page stands in for the device), C-01, RF-12.
 
 ## V-12 Observability

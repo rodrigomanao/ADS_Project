@@ -2459,6 +2459,22 @@ The agent asked two questions:
 
 **Human review and intervention:** @hramos08 asked for the code and reviews it before the pull request. No co-author line in the commit.
 
+### PR-2026-12-04-05 — Use a ticket from the timetables trip card (007)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; built-in browser
+- **Context:** a screenshot of the open trip cards of `/timetables`; the 007 validator page and its server actions
+
+**Prompt:** "In this area you could offer the option to use one of the tickets."
+
+**Effect:**
+- **Web:** each leg of an open trip card of today (not yet ended) gets "Use a ticket at <boarding stop>": the passenger's active tickets and a Validate button, sending the same validation as `/account/validate`. The attempt handling (stored attempt, "Send it again", new identifier after a decision) moved into the shared hook `app/account/validate/useValidation.ts`; the decision text moved to `Outcome.tsx`. A single ticket accepted here is no longer offered. Visitors get a sign-in link; staff see nothing. On a trip with a change the card repeats Q-01 (a single ticket is for one trip). 8 new tests.
+- **Docs:** research V-11, tasks T023, validation.md.
+- **Checks:** web lint, typecheck, 379 tests and build pass. On `make up`, the agent validated the test passenger's pass from the trip card (accepted, then "already validated on this trip").
+
+**Human review and intervention:** @hramos08 asked for the change and reviews it before the pull request. No co-author line in the commit.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

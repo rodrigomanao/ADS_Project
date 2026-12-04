@@ -1,7 +1,10 @@
+import { cookies } from "next/headers";
 import { getLineStops } from "../../lib/core-api";
+import { SESSION_COOKIE, readSession } from "../../lib/session";
+import { listOwnTickets } from "../../lib/tickets-api";
 import { cachedLines } from "../../lib/timetable-cache";
 import PageIntro from "../ui/PageIntro";
-import { JourneyPlanner, type PlannerLine, type PlannerStop, type QuickTrip } from "./JourneyPlanner";
+import { JourneyPlanner, type PlannerLine, type PlannerStop, type QuickTrip, type Viewer } from "./JourneyPlanner";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +18,7 @@ type Props = { searchParams: Promise<{ from?: string; to?: string; stop?: string
  * Opened from the stop card of the map ("See all timetables"), which passes the stop as the origin.
  */
 export default async function TimetablesPage({ searchParams }: Props) {
-  const [params, lines] = await Promise.all([searchParams, cachedLines()]);
+  const [params, lines, viewer] = await Promise.all([searchParams, cachedLines(), viewerOf()]);
 
   let stops: PlannerStop[] = [];
   let planned: PlannerLine[] = [];
@@ -60,6 +63,7 @@ export default async function TimetablesPage({ searchParams }: Props) {
           quick={quick}
           initialFrom={known(params.from ?? params.stop)}
           initialTo={known(params.to)}
+          viewer={viewer}
         />
       ) : (
         <>
@@ -71,4 +75,28 @@ export default async function TimetablesPage({ searchParams }: Props) {
       )}
     </div>
   );
+}
+
+/**
+ * Who is looking (007): a signed-in passenger gets their active tickets, to use one on a trip of today; without
+ * tickets from `ticketing` (unavailable) the planner offers none, and the timetables still work (FR-013).
+ */
+async function viewerOf(): Promise<Viewer> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const session = token ? readSession(token) : null;
+  if (!token || !session) return { kind: "visitor" };
+  if (session.profile !== "PASSENGER") return { kind: "staff" };
+  const tickets = await listOwnTickets(token);
+  if (tickets.kind === "unauthenticated") return { kind: "visitor" };
+  return {
+    kind: "passenger",
+    accountId: session.accountId,
+    tickets:
+      tickets.kind === "success"
+        ? tickets.data
+            .filter((ticket) => ticket.status === "ACTIVE")
+            .map((ticket) => ({ id: ticket.id, name: ticket.name, expiresAt: ticket.expiresAt }))
+        : [],
+    firstRequestId: crypto.randomUUID(),
+  };
 }
