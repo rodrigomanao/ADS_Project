@@ -8555,3 +8555,99 @@ textarea.input {
   max-width: none;
   padding: 12px clamp(16px, 3vw, 40px);
 }
+
+/* No glass at the top of the page; a layer of liquid glass eases in with the scroll (GlassNav, GSAP). No dividing
+   line: the blur and a soft shadow separate the header from the page (2026-12-04). */
+.site-header .site-header__bar,
+.site-header .site-header__bar[data-scrolled="true"] {
+  position: relative;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: nav-in 700ms var(--ease-out) both;
+}
+
+.site-header__glass {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 72%), rgb(255 255 255 / 52%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 80%),
+    0 14px 34px -22px rgb(34 30 25 / 35%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.site-header__glass::after {
+  border-radius: 0;
+}
+
+.site-header .site-header__inner {
+  position: relative;
+  z-index: 1;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header__glass {
+    background: rgb(255 255 255 / 95%);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-header__bar:hover .site-header__glass::before {
+    opacity: 1;
+  }
+}
+
+/* The entrance of the header runs on its content and does not stay applied once it ends (fill "backwards"): an
+   animation kept on the bar made it its own backdrop, and the glass inside it blurred nothing. */
+.site-header .site-header__bar,
+.site-header .site-header__bar[data-scrolled="true"] {
+  animation: none;
+}
+
+.site-header .site-header__inner {
+  animation: nav-in 700ms var(--ease-out) backwards;
+}
+
+/* The glass is the bar itself again, scaled by --glass (0 at the top of the page, 1 once scrolled; GlassNav tweens
+   it with GSAP): the blur, the fill and the shadow grow together. The inner layer only carries the grain and the
+   pointer light, at the same strength. */
+.site-header .site-header__bar,
+.site-header .site-header__bar[data-scrolled="true"] {
+  --glass: 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / calc(var(--glass) * 0.7)), rgb(255 255 255 / calc(var(--glass) * 0.5)));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / calc(var(--glass) * 0.8)),
+    0 14px 34px -22px rgb(34 30 25 / calc(var(--glass) * 0.35));
+  -webkit-backdrop-filter: blur(calc(var(--glass) * 24px)) saturate(calc(1 + var(--glass) * 0.8));
+  backdrop-filter: blur(calc(var(--glass) * 24px)) saturate(calc(1 + var(--glass) * 0.8));
+}
+
+.site-header__glass {
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  opacity: var(--glass);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header .site-header__bar,
+  .site-header .site-header__bar[data-scrolled="true"] {
+    background: rgb(255 255 255 / calc(var(--glass) * 0.95));
+  }
+}
+
+.site-header__glass {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
