@@ -3093,6 +3093,7 @@ student did not say what was tested or the result.
 **Effect:**
 - `app/account/page.tsx`: the tickets card and the "Service changes" card (009) are in one right-hand column (`account-side`); the profile stays on the left. The three newest tickets stay (006 test), in tighter rows.
 - `globals.css`: `.account-side` styles; "Service changes" stacks its text and buttons.
+- Follow-up ("make the left card the same height as the right ones"): the profile card stretches to the right column's height and its sign-out row sits at the bottom (checked: both columns from 295 to 858 px at 1440 px).
 - **Checks:** web lint, typecheck, 600 tests and build pass; on `make up` with a passenger account and three tickets bought locally, at 1440 and 390 px.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.

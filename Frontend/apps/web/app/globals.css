@@ -7677,3 +7677,19 @@ textarea.input {
 .account-side .account-follows__links {
   justify-content: flex-start;
 }
+
+/* Both columns end at the same height (2026-12-04): the profile card grows to the right column's height, and its
+   sign-out row sits at the bottom. */
+.account-layout {
+  align-items: stretch;
+}
+
+.account-layout .profile-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.account-layout .profile-card .account-signout {
+  margin-top: auto;
+  padding-top: 24px;
+}
