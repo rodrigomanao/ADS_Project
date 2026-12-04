@@ -3186,6 +3186,22 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; the page belongs to feature 009 (@Gmoreira346).
 
+### PR-2026-12-04-26 — Header as a full-width bar of liquid glass
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** `app/ui/GlassNav.tsx`, `app/ui/SiteHeader.tsx` and the header styles (a floating rounded glass box)
+
+**Prompt:** "I am not sure I like the nav bar like this. I think it would look better outside a box but still with the liquid glass. Try changing that."
+
+**Effect:**
+- `app/ui/GlassNav.tsx`: the glass is a bar the whole width of the window at the top, with the content inside at the page's width. At the top of the page the glass is light; once the page scrolls under it (`data-scrolled`), it thickens (more blur and fill) and casts a soft shadow. The light that follows the pointer stays.
+- `globals.css`: the bar has no radius and no side margins, a light highlight on top and a hairline below; phone padding; a plain fill where backdrop filters are not supported.
+- **Checks:** web lint, typecheck, 606 tests and build pass; on `make up` at 1440 and 390 px, at the top of a page and scrolled (`data-scrolled` true, the content blurred under the glass).
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
