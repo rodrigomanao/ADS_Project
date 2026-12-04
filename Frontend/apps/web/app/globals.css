@@ -8419,3 +8419,54 @@ textarea.input {
     transform: none;
   }
 }
+
+/* Timeline geometry from one place (2026-12-04): the rail, the day rings and the nodes share its centre line, and
+   the rail starts at the centre of the first day ring. */
+.inbox-layout .inbox__list {
+  --pad: 36px;
+  --rail-x: 12px;
+  padding-left: var(--pad);
+}
+
+.inbox-layout .inbox__list::before {
+  top: 16px;
+  left: calc(var(--rail-x) - 1.5px);
+}
+
+.inbox__day {
+  line-height: 20px;
+}
+
+.inbox__day::before {
+  top: 10px;
+  left: calc(var(--rail-x) - var(--pad) - 6px);
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--bg);
+  transform: translateY(-50%);
+}
+
+.inbox__node {
+  left: calc(var(--rail-x) - var(--pad) - 8.5px);
+}
+
+@media (max-width: 600px) {
+  .inbox-layout .inbox__list {
+    --pad: 28px;
+    --rail-x: 8px;
+  }
+
+  .inbox-layout .inbox__list::before {
+    left: calc(var(--rail-x) - 1.5px);
+  }
+
+  .inbox__node {
+    left: calc(var(--rail-x) - var(--pad) - 8.5px);
+  }
+
+  .inbox__day::before {
+    left: calc(var(--rail-x) - var(--pad) - 6px);
+  }
+}
