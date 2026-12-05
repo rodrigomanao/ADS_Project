@@ -3019,6 +3019,26 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 asked for the planning, answered C-01 and C-02, and reviews the artifacts before tasks. No co-author line in the commit.
 
+### PR-2026-12-05-02 — Build feature 011 history
+
+- **Date used:** 2026-12-05
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; built-in browser
+- **Context:** the 011 spec, plan, research, data model, contract, quickstart and tasks; the existing code of `ticketing` (006, 007), `core` (003, 004), `notification` (009) and `web`
+
+**Prompt:** "The plans look good to me. Now, based on the plan you just made, could you generate the code to make it happen?"
+
+**Effect:**
+- **ticketing:** `GET /api/v1/staff/history/validations` (period of at most 31 days, filters, totals, pages of 50 with a cursor); `GET /api/v1/history/tickets` and `/api/v1/history/validations` (the caller's own, accepted and refused); the staff ticket answer gains `name`, `pricePaidCents` and `stateChanges` (additive, 007). `EXPIRED` is derived at the expiry time (`derived: true`).
+- **core:** optional `from`/`to` on `GET /api/v1/disruptions` (additive, 004); staff timetable versions, list and one version; new error codes `INVALID_PARAMETER` and `TIMETABLE_VERSION_NOT_FOUND`.
+- **notification:** `GET /api/v1/staff/history/changes` and `/subscriptions` (counts only, C-02); `readAt` on a read notification (additive, 009); new code `INVALID_PARAMETER`.
+- **web:** `/account/history` and `/staff/history` with tabs, a part that fails shown as unavailable; links from the account page and the staff home.
+- `NoDeletionTest` in each service. It found that 003's stop-order change deletes stop times and trips (R-02); 003 was not changed.
+- **Docs:** tasks.md, validation.md, contract and research H-11 updated to what was built.
+- **Checks:** see validation.md. The services' `verify`, web lint, typecheck, tests and build ran. The quickstart was run through the API on `make up`, partly. The signed-in pages were not checked in the browser.
+
+**Human review and intervention:** @hramos08 approved the plan and asked for the code. The changes to 004, 007 and 009 operations need their owners' review. No co-author line in the commit.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

@@ -6,7 +6,7 @@ info:
     Feature 011 (RF-21, RNF-07, TD-06; C-01, C-02). Operations live in the service that owns the records (research
     H-01); `x-service` names it. Token, profiles and common errors as in 005 contracts/access-token.md and the
     existing contracts of 004, 007 and 009: every error has code, message and correlationId. 400 INVALID_PARAMETER for
-    a bad period or cursor; 401 without a valid token; 403 for the wrong profile; 503 SERVICE_UNAVAILABLE when the data
+    a bad period or cursor (core and notification gain this code; ticketing had it); 401 without a valid token; 403 for the wrong profile; 503 SERVICE_UNAVAILABLE when the data
     store is down. All operations are read-only. Changes to existing operations are additive (new optional
     parameters, new fields) and are marked "changed".
 servers:
@@ -54,19 +54,24 @@ paths:
         - { name: ticketId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         '200':
-          description: The ticket. Fields of 007 kept; `pricePaidCents`, `name` and `stateChanges` added.
+          description: >
+            TicketUsage of 007, unchanged (ticketId, ticketType, status, purchasedAt, expiresAt, attempts oldest
+            first), plus `name`, `pricePaidCents` and `stateChanges` (items as in TicketHistory).
           content:
             application/json:
               schema:
-                allOf:
-                  - $ref: '#/components/schemas/TicketHistory'
-                  - type: object
-                    required: [validations]
-                    properties:
-                      validations:
-                        type: array
-                        description: Attempts naming the ticket, oldest first (ValidationDecision of 007).
-                        items: { $ref: '#/components/schemas/ValidationRecord' }
+                type: object
+                required: [ticketId, ticketType, status, purchasedAt, attempts, name, pricePaidCents, stateChanges]
+                properties:
+                  ticketId: { type: string, format: uuid }
+                  ticketType: { type: string, enum: [SINGLE, PASS_24H] }
+                  status: { type: string, enum: [ACTIVE, USED, EXPIRED] }
+                  purchasedAt: { type: string, format: date-time }
+                  expiresAt: { type: [string, 'null'], format: date-time }
+                  attempts: { type: array, items: { $ref: '#/components/schemas/ValidationRecord' } }
+                  name: { type: string }
+                  pricePaidCents: { type: integer }
+                  stateChanges: { $ref: '#/components/schemas/TicketHistory/properties/stateChanges' }
         '404': { $ref: '#/components/responses/Error' }
   # ---------------------------------------------------------------- ticketing, passenger
   /api/v1/history/tickets:
@@ -166,7 +171,7 @@ paths:
                     properties:
                       trips:
                         type: array
-                        description: Same trip and call shape as the timetable answer of 003.
+                        description: Same trip and stop-time shape as the timetable answer of 003 (tripId, stops).
                         items: { type: object }
         '404': { $ref: '#/components/responses/Error' }
   # ---------------------------------------------------------------- notification, staff
@@ -222,7 +227,7 @@ paths:
       security: [{ bearerAuth: [] }]
       responses:
         '200':
-          description: Page of 009; each notification gains `readAt` (date-time or null).
+          description: Page of 009; a read notification gains `readAt` (date-time); an unread one is answered as before.
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -249,11 +254,15 @@ components:
         message: { type: string }
         correlationId: { type: string }
     ValidationRecord:
-      description: ValidationDecision of 007 contracts/validation-api.yaml, plus countsAsUse.
+      description: >
+        ValidationDecision of 007 contracts/validation-api.yaml, unchanged (id, validationRequestId, ticketId,
+        ticketType, lineId, directionId, tripId, stopId, serviceDate, result, reason, decidedAt, ticketExpiresAt;
+        ticketExpiresAt is null here). Built: no countsAsUse field; a REFUSED attempt is never a use (the web says so).
       type: object
-      required: [validationId, decidedAt, ticketId, lineId, tripId, stopId, serviceDate, result, countsAsUse]
+      required: [id, decidedAt, ticketId, lineId, tripId, stopId, serviceDate, result]
       properties:
-        validationId: { type: string, format: uuid }
+        id: { type: string, format: uuid }
+        validationRequestId: { type: string, format: uuid }
         decidedAt: { type: string, format: date-time }
         ticketId: { type: string, format: uuid }
         ticketType: { type: [string, 'null'], enum: [SINGLE, PASS_24H, null] }
@@ -264,7 +273,7 @@ components:
         serviceDate: { type: string, format: date }
         result: { type: string, enum: [ACCEPTED, REFUSED] }
         reason: { type: [string, 'null'] }
-        countsAsUse: { type: boolean, description: true only when ACCEPTED }
+        ticketExpiresAt: { type: 'null' }
     ValidationHistoryPage:
       type: object
       required: [from, to, accepted, refused, records]

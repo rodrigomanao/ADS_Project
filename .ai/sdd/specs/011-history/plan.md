@@ -4,7 +4,7 @@
 
 **Input**: Feature specification from `.ai/sdd/specs/011-history/spec.md`
 
-**Status**: Draft, awaiting review by the student and by the owners of the operations changed (004, 006/007, 009).
+**Status**: Built 2026-12-05 (tasks.md); awaiting review by the student and by the owners of the operations changed (004, 006/007, 009).
 
 ## Summary
 
@@ -122,7 +122,8 @@ them, as the existing staff and account pages do.
 ## Risks and open items
 
 - **R-01**: changing operations of 004, 007 and 009 (additive) needs those owners' review (A-04).
-- **R-02**: the no-deletion scan may find a delete in 003's timetable replacement (H-09 open); then 003 decides.
+- **R-02**: confirmed while building: 003's stop-order change deletes and rewrites stop times of every version of a
+  direction (H-09). Listed as known in core's `NoDeletionTest`; the owner of 003 decides whether to keep it.
 - **R-03**: Team-Plan dates 011 for Dec 1–4; the build follows the freeze, so US3 and US4 may be reported as not
   delivered (RF-21 is a candidate requirement).
 - **O-01**: confirm with @rodrigomanao the place of the two links in the web navigation (010).

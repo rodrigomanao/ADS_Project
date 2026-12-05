@@ -88,8 +88,11 @@ change (A-04).
 - **Rationale**: no change to other owners' schemas; detects a future deleting change in review.
 - **Alternatives**: database triggers refusing `DELETE` (stronger, but migrations in three schemas owned by others and
   in conflict with `make reset`); revoking rights (TD-02 shares one database user).
-- **Open**: if `core` replaces a staff timetable by deleting its future version (003), the scan finds it; then 003's
-  owner decides. To be checked during tasks.
+- **Found while building (2026-12-05)**: `JdbcTimetableMaintenanceRepository.replaceStopSequence` (003, D-5) deletes
+  the `scheduled_stop_time` rows of every version of a direction and re-inserts them remapped, and deletes trips left
+  without times. Old versions are therefore not kept "as they were" after a stop-order change (FR-009 holds for
+  timetable changes only). 011 did not change 003; the two deletions are listed as known in core's `NoDeletionTest`
+  (R-02), for the owner of 003 to decide.
 
 ## H-10 Web
 
@@ -97,3 +100,15 @@ change (A-04).
   with tabs Tickets, Validations, Notifications. Server code calls the services with the session token (as
   `lib/validations-api.ts`, `lib/notifications-api.ts`). Text from the services is rendered as text (no HTML).
 - **Navigation**: links from the staff home and the account page. Existing pages stay (A-04).
+
+## H-11 Changes made while building (2026-12-05)
+
+- Records reuse `ValidationDecision` of 007 unchanged; the planned `countsAsUse` field was not added: a refused attempt
+  is never a use, and the web says so next to it. The staff ticket answer keeps 007's field names (`ticketId`,
+  `attempts`) and adds `name`, `pricePaidCents`, `stateChanges`. The contract was updated.
+- `core` and `notification` had no `INVALID_PARAMETER` code (they answer bad parameters with `VALIDATION_FAILED`);
+  011 added it to both, for the period and cursor errors, as `ticketing` already had. `core` also gained
+  `TIMETABLE_VERSION_NOT_FOUND`.
+- `readAt` is left out of a notification while it is unread, so 009's existing answers do not change.
+- The staff summary of a change drops `because`, which describes one passenger's subscriptions.
+- The web pages call each part as a function, so each tab awaits only its own service.

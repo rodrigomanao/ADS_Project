@@ -14,7 +14,7 @@ export type Preference = { changeType: ChangeType; enabled: boolean };
 export type Named = { id: string; name: string };
 
 /** What every notification has. */
-type Received = { id: number; changeId: string; because: string[]; receivedAt: string; read: boolean };
+type Received = { id: number; changeId: string; because: string[]; receivedAt: string; read: boolean; readAt?: string };
 
 /** A disruption, as it was when the passenger was notified. Fields without a value are left out. */
 export type DisruptionNotification = Received & {
@@ -151,7 +151,8 @@ function readNotification(value: unknown): Notification | undefined {
   if (!isReceived(value) || !isText(value.type) || value.type === "") return undefined;
   if (!isChangeType(value.type)) {
     const { id, changeId, because, receivedAt, read } = value;
-    return { id, changeId, because, receivedAt, read, type: "OTHER" };
+    const readAt = isDate(value.readAt) ? value.readAt : undefined;
+    return { id, changeId, because, receivedAt, read, ...(readAt ? { readAt } : {}), type: "OTHER" };
   }
   const follows = value.type === "SCHEDULE" ? isScheduleChange(value) : isDisruption(value);
   return follows ? (value as unknown as Notification) : undefined;
@@ -260,3 +261,6 @@ export function countUnread(token: string): Promise<NotificationsResult<Unread>>
 export function markRead(token: string, notificationIds: number[]): Promise<NotificationsResult<Unread>> {
   return call(token, "/api/v1/notifications/read", ok(isUnread), { method: "POST", body: { notificationIds } });
 }
+
+/** The same call, for the staff history operations of 011 (lib/history-api.ts). */
+export { call as callNotification };

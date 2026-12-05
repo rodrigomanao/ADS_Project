@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import metro.ticketing.history.TicketHistory;
 import metro.ticketing.security.ApiException;
 import metro.ticketing.security.ErrorCode;
 import metro.ticketing.tickets.Ticket;
@@ -34,8 +35,10 @@ public class StaffValidationController {
             List<ValidationDecision> attempts) {
     }
 
+    /** {@code name}, {@code pricePaidCents} and {@code stateChanges} were added by 011 (FR-005). */
     public record TicketUsage(UUID ticketId, TicketTypeCode ticketType, TicketState status, Instant purchasedAt,
-            Instant expiresAt, List<ValidationDecision> attempts) {
+            Instant expiresAt, List<ValidationDecision> attempts, String name, int pricePaidCents,
+            List<TicketHistory.Change> stateChanges) {
     }
 
     private final ValidationRepository attempts;
@@ -74,8 +77,10 @@ public class StaffValidationController {
         List<ValidationDecision> listed = attempts.ofTicket(ticketId).stream()
                 .map(attempt -> ValidationDecision.of(attempt, null))
                 .toList();
-        return new TicketUsage(ticket.id(), ticket.type(), ticket.stateAt(clock.instant()), ticket.purchasedAt(),
-                ticket.expiresAt(), listed);
+        Instant now = clock.instant();
+        return new TicketUsage(ticket.id(), ticket.type(), ticket.stateAt(now), ticket.purchasedAt(),
+                ticket.expiresAt(), listed, ticket.name(), ticket.pricePaidCents(),
+                TicketHistory.changes(ticket, tickets.stateChanges(ticketId), now));
     }
 
     private static String blankAsAny(String value) {

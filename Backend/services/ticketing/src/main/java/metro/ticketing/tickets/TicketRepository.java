@@ -6,7 +6,10 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -20,6 +23,13 @@ public class TicketRepository {
             SELECT id, account_id, purchase_request_id, type_code, type_name, conditions,
                 price_paid_cents, status, purchased_at, expires_at
             FROM ticket""";
+
+    /** A stored change of state ({@code ACTIVE} or {@code USED}) of a ticket (006 data-model.md). */
+    public record StateChange(UUID ticketId, String status, Instant at) {
+    }
+
+    private static final String STATE_CHANGES = """
+            SELECT c.ticket_id, c.status, c.changed_at FROM ticket_state_change c""";
 
     private final JdbcClient jdbc;
 
@@ -118,6 +128,30 @@ public class TicketRepository {
                     .update();
         }
         return added;
+    }
+
+    /** The stored changes of state of a ticket, oldest first (011 FR-005). */
+    public List<StateChange> stateChanges(UUID ticketId) {
+        return jdbc.sql(STATE_CHANGES + " WHERE c.ticket_id = :id ORDER BY c.changed_at, c.id")
+                .param("id", ticketId)
+                .query(TicketRepository::stateChange).list();
+    }
+
+    /** The stored changes of state of every ticket of an account, by ticket, oldest first (011 FR-010). */
+    public Map<UUID, List<StateChange>> stateChangesOfAccount(UUID accountId) {
+        Map<UUID, List<StateChange>> byTicket = new LinkedHashMap<>();
+        jdbc.sql(STATE_CHANGES + " JOIN ticket t ON t.id = c.ticket_id WHERE t.account_id = :accountId"
+                        + " ORDER BY c.changed_at, c.id")
+                .param("accountId", accountId)
+                .query(TicketRepository::stateChange).list()
+                .forEach(change -> byTicket.computeIfAbsent(change.ticketId(), id -> new ArrayList<>())
+                        .add(change));
+        return byTicket;
+    }
+
+    private static StateChange stateChange(ResultSet row, int n) throws SQLException {
+        return new StateChange(row.getObject("ticket_id", UUID.class), row.getString("status"),
+                row.getObject("changed_at", OffsetDateTime.class).toInstant());
     }
 
     private static Ticket ticket(ResultSet row, int n) throws SQLException {

@@ -246,5 +246,7 @@ All are owned by the feature named in brackets; this feature only reads them.
   only their current value (009).
 - **A-06**: `EXPIRED` is not written as a state change (006); it is shown from the ticket's expiry time.
 - **A-07**: Timetable versions that applied are shown even when they were seeded from the official publications (Q-08).
+- **A-08**: A change of stop order (003 D-5) rewrites the stop times of every version of the direction, so an old
+  version opened after such a change shows the stop order of today (research H-09, R-02). Not changed by 011.
 - **Dependencies**: 003, 004, 006, 007 and 009 built (Team-Plan: start after 004 and 007); 005 for the session and
   profiles; 010 for the web route guard.

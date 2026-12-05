@@ -109,7 +109,8 @@ class InboxRepository {
     /** The newest first, only those older than {@code before} when it is given. */
     List<Notification> page(UUID accountId, Long before, int limit) {
         return jdbc.sql("""
-                        SELECT id, change_id, content::text AS content, received_at, read_at IS NOT NULL AS read
+                        SELECT id, change_id, content::text AS content, received_at, read_at IS NOT NULL AS read,
+                            read_at
                         FROM notification WHERE account_id = :accountId AND id < :before ORDER BY id DESC LIMIT :limit
                         """)
                 .param("accountId", accountId)
@@ -139,9 +140,11 @@ class InboxRepository {
     }
 
     private Notification notification(ResultSet row, int n) throws SQLException {
+        OffsetDateTime readAt = row.getObject("read_at", OffsetDateTime.class);
         return new Notification(row.getLong("id"), row.getObject("change_id", UUID.class),
                 json.readValue(row.getString("content"), Content.class),
-                row.getObject("received_at", OffsetDateTime.class).toInstant(), row.getBoolean("read"));
+                row.getObject("received_at", OffsetDateTime.class).toInstant(), row.getBoolean("read"),
+                readAt == null ? null : readAt.toInstant());
     }
 
     private Follower follower(ResultSet row, int n) throws SQLException {

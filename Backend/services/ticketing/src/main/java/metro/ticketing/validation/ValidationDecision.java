@@ -15,7 +15,7 @@ public record ValidationDecision(UUID id, UUID validationRequestId, UUID ticketI
         String lineId, String directionId, String tripId, String stopId, LocalDate serviceDate,
         ValidationResult result, Reason reason, Instant decidedAt, Instant ticketExpiresAt) {
 
-    static ValidationDecision of(Attempt attempt, Instant ticketExpiresAt) {
+    public static ValidationDecision of(Attempt attempt, Instant ticketExpiresAt) {
         return new ValidationDecision(attempt.id(), attempt.validationRequestId(), attempt.ticketId(),
                 attempt.ticketType(), attempt.lineId(), attempt.directionId(), attempt.tripId(), attempt.stopId(),
                 attempt.serviceDate(), attempt.result(), attempt.reason(), attempt.decidedAt(), ticketExpiresAt);

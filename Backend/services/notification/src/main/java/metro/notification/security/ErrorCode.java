@@ -7,6 +7,7 @@ public enum ErrorCode {
     UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Sign in to perform this operation."),
     FORBIDDEN(HttpStatus.FORBIDDEN, "This operation is not allowed for your profile."),
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "Some fields are missing or invalid."),
+    INVALID_PARAMETER(HttpStatus.BAD_REQUEST, "A parameter is missing or invalid."),
     TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "This line, stop or trip does not exist."),
     NETWORK_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "The network data is temporarily unavailable."),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable."),
