@@ -3328,6 +3328,22 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; 004, 006 and 009 belong to @Gmoreira346.
 
+### PR-2026-12-05-02 — Feature 002 T022 closed
+
+- **Date used:** 2026-12-05
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; `gh`
+- **Context:** the list of what is missing (T022 of 002) and the repository's issues
+
+**Prompt:** "This is working. Which issue closes it?"
+
+**Effect:**
+- No open issue covers T022; the deployment requirements' issues (#59 RNF-13, #60 RNF-14, #61 RNF-15, #63 RNF-17) were already closed.
+- `.ai/sdd/specs/002-ci-cd-pipeline/tasks.md`: T022 ticked, with the production promotion run 46552852531 (2026-12-01, `Pipeline.md` §11) and the owner's confirmation; 002 has no open task.
+- `.ai/sdd/specs/README.md`: the 002 row no longer says "US3 blocked by Q-07".
+
+**Human review and intervention:** @rodrigomanao confirmed production works and reviews the change before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
