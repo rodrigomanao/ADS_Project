@@ -8830,3 +8830,8 @@ textarea.input {
   inset: 0;
   overflow: hidden;
 }
+
+/* After registering (2026-12-05): the account greets the new passenger once. */
+.account-welcome {
+  margin: 0 0 20px;
+}

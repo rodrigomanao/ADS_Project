@@ -3344,6 +3344,24 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao confirmed production works and reviews the change before committing.
 
+### PR-2026-12-05-03 — Signed in right after registering
+
+- **Date used:** 2026-12-05
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** `app/register/actions.ts`, `app/api/session/route.ts`, `app/account/page.tsx`, spec 005 User Story 1
+
+**Prompt:** "When the user creates an account, they should be signed in straight away."
+
+**Effect:**
+- `app/register/actions.ts`: after `core` creates the account (201), the action signs the passenger in with the same email and password (`POST /api/v1/auth/login`, as the sign-in route), keeps the token in the `HttpOnly` session cookie (`Secure` behind HTTPS) and opens `/account?welcome=1`. If that sign-in does not work, it goes to `/login?registered=1`, as before.
+- `app/account/page.tsx`: with `welcome=1`, a notice "Your account is ready and you are signed in. …".
+- Spec 005: User Story 1 scenario 1 and a new clarification C-04 (decided by @rodrigomanao, 2026-12-05). `core` is unchanged.
+- **Tests:** the registration test that expected the sign-in page now covers the case where signing in right after does not work (the requirement changed); new tests: signed in with the same details, cookie set, account opened; and the account's welcome notice only with `welcome=1`.
+- **Checks:** web lint, typecheck, 640 tests and build pass; on `make up`, registering a new passenger through the form ended signed in on the account page.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; feature 005 belongs to @Gmoreira346.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

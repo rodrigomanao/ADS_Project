@@ -7,6 +7,28 @@ vi.mock("next/navigation", () => ({
   redirect: (url: string) => redirect(url),
 }));
 
+// The session cookie the registration sets after signing the new passenger in (2026-12-05).
+const setCookie = vi.fn();
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ set: setCookie }),
+  headers: async () => new Headers(),
+}));
+
+function token(): string {
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const now = Math.floor(Date.now() / 1000);
+  return [encode({ alg: "RS256" }), encode({ sub: "a", profile: "PASSENGER", iat: now, exp: now + 3600 }), "sig"].join(".");
+}
+
+const created = () =>
+  jsonResponse(201, {
+    id: "0b6f5c1e-0000-4000-8000-000000000001",
+    name: "Ana Silva",
+    email: "ana@example.test",
+    profile: "PASSENGER",
+    createdAt: "2026-11-28T10:00:00Z",
+  });
+
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -27,6 +49,7 @@ describe("Registration page", () => {
   beforeEach(() => {
     fetchMock.mockReset();
     redirect.mockReset();
+    setCookie.mockReset();
     vi.stubGlobal("fetch", fetchMock);
   });
 
@@ -101,21 +124,35 @@ describe("Registration page", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it("leads to the sign-in page after a successful registration", async () => {
-    fetchMock.mockResolvedValue(
-      jsonResponse(201, {
-        id: "0b6f5c1e-0000-4000-8000-000000000001",
-        name: "Ana Silva",
-        email: "ana@example.test",
-        profile: "PASSENGER",
-        createdAt: "2026-11-28T10:00:00Z",
-      }),
+  // 2026-12-05, @rodrigomanao: a new passenger is signed in at once and taken to their account.
+  it("signs the new passenger in with the same details and opens their account", async () => {
+    const accessToken = token();
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith("/api/v1/auth/login")
+        ? jsonResponse(200, { accessToken, tokenType: "Bearer", expiresIn: 3600, profile: "PASSENGER" })
+        : created(),
+    );
+    render(<RegisterPage />);
+
+    fillAndSubmit("Ana Silva", "ana@example.test", "correct-horse-1");
+
+    await vi.waitFor(() => expect(redirect).toHaveBeenCalledWith("/account?welcome=1"));
+    const login = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/api/v1/auth/login"));
+    expect(JSON.parse(login?.[1]?.body as string)).toEqual({ email: "ana@example.test", password: "correct-horse-1" });
+    expect(setCookie).toHaveBeenCalledWith("metro_session", accessToken, expect.objectContaining({ httpOnly: true }));
+  });
+
+  // Before 2026-12-05 this was always the case; now only when signing in right after registering does not work.
+  it("leads to the sign-in page when signing in right after registering does not work", async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith("/api/v1/auth/login") ? jsonResponse(503, { message: "down" }) : created(),
     );
     render(<RegisterPage />);
 
     fillAndSubmit("Ana Silva", "ana@example.test", "correct-horse-1");
 
     await vi.waitFor(() => expect(redirect).toHaveBeenCalledWith("/login?registered=1"));
+    expect(setCookie).not.toHaveBeenCalled();
   });
 
   it("shows a general message when core cannot be reached", async () => {

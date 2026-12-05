@@ -35,7 +35,9 @@ can sign in and has the passenger profile.
 **Acceptance Scenarios**:
 
 1. **Given** no account exists for an identifier, **When** a visitor registers with valid data,
-   **Then** a passenger account is created and the visitor is told that registration succeeded. [FR-001, FR-004]
+   **Then** a passenger account is created, the visitor is signed in with it and reaches their account, which says
+   that registration succeeded; if signing in does not work then, the sign-in page says it instead. [FR-001, FR-004;
+   C-04]
 2. **Given** an account already exists for an identifier, **When** a visitor registers with that
    identifier, **Then** registration is refused with a clear message and no second account is created. [FR-002]
 3. **Given** the registration form, **When** required data is missing or invalid, **Then** the visitor
@@ -182,6 +184,15 @@ Answered by the student (@Gmoreira346), choosing the recommended option in each 
 - **C-02** Q: How long does a sign-in stay valid? → A: 8 hours. (FR-011)
 - **C-03** Q: Can a passenger close their account? → A: No; out of scope for the final delivery,
   consistent with TD-06 (history kept without deletion). (FR-013)
+
+### Session 2026-12-05
+
+Decided by @rodrigomanao (owner of the web foundation, 010).
+
+- **C-04** Q: After registering, does the passenger sign in by hand? → A: No: the web signs them in with the details
+  they registered with (the same `POST /api/v1/auth/login` as the sign-in page) and opens their account. If that
+  sign-in does not work, the sign-in page says the account was created, as before. `core` is unchanged.
+  (User Story 1, scenario 1)
 
 ## Assumptions
 
