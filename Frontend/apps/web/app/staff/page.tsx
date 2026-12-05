@@ -8,7 +8,7 @@ import { lisbonNow } from "../../lib/service-day";
 import { getOccupancyCounts } from "../../lib/ticketing-api";
 import { listAllTypes } from "../../lib/tickets-api";
 import { cachedLines } from "../../lib/timetable-cache";
-import { AlertIcon, ArrowRightIcon, CheckSquareIcon, MapIcon, PeopleIcon, TicketIcon } from "../ui/icons";
+import { AlertIcon, ArrowRightIcon, CalendarIcon, CheckSquareIcon, MapIcon, PeopleIcon, TicketIcon } from "../ui/icons";
 import PageIntro from "../ui/PageIntro";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +60,14 @@ const TASKS: Task[] = [
     requirement: "RF-13, RF-14 · feature 008",
     icon: <PeopleIcon />,
     href: "/staff/occupancy",
+  },
+  {
+    title: "History",
+    text: "Validations, tickets, disruptions, timetables and notifications over time.",
+    colour: "var(--accent)",
+    requirement: "RF-21, RNF-07 · feature 011",
+    icon: <CalendarIcon />,
+    href: "/staff/history",
   },
 ];
 

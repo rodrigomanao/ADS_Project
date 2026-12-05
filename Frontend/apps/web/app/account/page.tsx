@@ -118,6 +118,9 @@ export default async function AccountPage({ searchParams }: Props = {}) {
             <Link href="/tickets" className="btn btn--ghost">
               Buy tickets
             </Link>
+            <Link href="/account/history" className="btn btn--ghost">
+              My history
+            </Link>
           </footer>
         </section>
 

@@ -1,0 +1,347 @@
+openapi: 3.1.0
+info:
+  title: MetroIsJustABus — history (011)
+  version: 1.0.0
+  description: >
+    Feature 011 (RF-21, RNF-07, TD-06; C-01, C-02). Operations live in the service that owns the records (research
+    H-01); `x-service` names it. Token, profiles and common errors as in 005 contracts/access-token.md and the
+    existing contracts of 004, 007 and 009: every error has code, message and correlationId. 400 INVALID_PARAMETER for
+    a bad period or cursor (core and notification gain this code; ticketing had it); 401 without a valid token; 403 for the wrong profile; 503 SERVICE_UNAVAILABLE when the data
+    store is down. All operations are read-only. Changes to existing operations are additive (new optional
+    parameters, new fields) and are marked "changed".
+servers:
+  - url: http://core:8080
+    description: core (web server code calls it directly)
+  - url: http://ticketing:8080
+    description: ticketing; /api/ticketing through the gateway
+  - url: http://notification:8080
+    description: notification; /api/notification through the gateway
+paths:
+  # ---------------------------------------------------------------- ticketing, staff
+  /api/v1/staff/history/validations:
+    get:
+      operationId: listValidationHistory
+      x-service: ticketing
+      x-access: staff
+      summary: Attempts of a period, newest first, with totals (FR-001 to FR-004)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - { name: lineId, in: query, schema: { type: string, maxLength: 255 } }
+        - { name: tripId, in: query, schema: { type: string, maxLength: 255 } }
+        - { name: ticketId, in: query, schema: { type: string, format: uuid } }
+        - { name: result, in: query, schema: { type: string, enum: [ACCEPTED, REFUSED] } }
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationHistoryPage' }
+        '400': { $ref: '#/components/responses/InvalidParameter' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v1/staff/tickets/{ticketId}:
+    get:
+      operationId: getTicketUsage
+      x-service: ticketing
+      x-access: staff
+      summary: "changed: one ticket with price paid, state changes and attempts (FR-005; 007 FR-012)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: ticketId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: >
+            TicketUsage of 007, unchanged (ticketId, ticketType, status, purchasedAt, expiresAt, attempts oldest
+            first), plus `name`, `pricePaidCents` and `stateChanges` (items as in TicketHistory).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ticketId, ticketType, status, purchasedAt, attempts, name, pricePaidCents, stateChanges]
+                properties:
+                  ticketId: { type: string, format: uuid }
+                  ticketType: { type: string, enum: [SINGLE, PASS_24H] }
+                  status: { type: string, enum: [ACTIVE, USED, EXPIRED] }
+                  purchasedAt: { type: string, format: date-time }
+                  expiresAt: { type: [string, 'null'], format: date-time }
+                  attempts: { type: array, items: { $ref: '#/components/schemas/ValidationRecord' } }
+                  name: { type: string }
+                  pricePaidCents: { type: integer }
+                  stateChanges: { $ref: '#/components/schemas/TicketHistory/properties/stateChanges' }
+        '404': { $ref: '#/components/responses/Error' }
+  # ---------------------------------------------------------------- ticketing, passenger
+  /api/v1/history/tickets:
+    get:
+      operationId: listOwnTicketHistory
+      x-service: ticketing
+      x-access: passenger
+      summary: The caller's tickets, newest first, with state changes (FR-010)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: All tickets of the caller; empty list when none.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TicketHistory' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/v1/history/validations:
+    get:
+      operationId: listOwnValidations
+      x-service: ticketing
+      x-access: passenger
+      summary: The caller's attempts, accepted and refused, newest first (FR-011, C-01)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: One page of 50.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [records]
+                properties:
+                  records: { type: array, items: { $ref: '#/components/schemas/ValidationRecord' } }
+                  before: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  # ---------------------------------------------------------------- core, staff
+  /api/v1/disruptions:
+    get:
+      operationId: listDisruptions
+      x-service: core
+      x-access: staff
+      summary: "changed: optional period (FR-006; 004 FR-021). Without from/to, unchanged (all)."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: >
+            DisruptionResponse of 004, newest created first. With a period, those whose period overlaps it or whose
+            creation or closure falls in it (Lisbon days); both parameters or neither; at most 31 days.
+        '400': { $ref: '#/components/responses/InvalidParameter' }
+  /api/v2/staff/lines/{lineId}/directions/{directionId}/timetables/{serviceDayType}/versions:
+    get:
+      operationId: listTimetableVersions
+      x-service: core
+      x-access: staff
+      summary: Every timetable version, newest effective first (FR-009)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/LineId'
+        - $ref: '#/components/parameters/DirectionId'
+        - $ref: '#/components/parameters/ServiceDayType'
+      responses:
+        '200':
+          description: Versions; 404 when the line or direction does not exist.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TimetableVersionSummary' } }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v2/staff/lines/{lineId}/directions/{directionId}/timetables/{serviceDayType}/versions/{timetableVersionId}:
+    get:
+      operationId: getTimetableVersion
+      x-service: core
+      x-access: staff
+      summary: One version with its trips and times, as it was (FR-009)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/LineId'
+        - $ref: '#/components/parameters/DirectionId'
+        - $ref: '#/components/parameters/ServiceDayType'
+        - { name: timetableVersionId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/TimetableVersionSummary'
+                  - type: object
+                    required: [trips]
+                    properties:
+                      trips:
+                        type: array
+                        description: Same trip and stop-time shape as the timetable answer of 003 (tripId, stops).
+                        items: { type: object }
+        '404': { $ref: '#/components/responses/Error' }
+  # ---------------------------------------------------------------- notification, staff
+  /api/v1/staff/history/changes:
+    get:
+      operationId: listProcessedChanges
+      x-service: notification
+      x-access: staff
+      summary: Processed disruptions and timetable changes of a period, with counts (FR-008, C-02)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: Newest processed first; no account identifier.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [records]
+                properties:
+                  records: { type: array, items: { $ref: '#/components/schemas/ChangeRecord' } }
+                  before: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/InvalidParameter' }
+  /api/v1/staff/history/subscriptions:
+    get:
+      operationId: getSubscriptionCounts
+      x-service: notification
+      x-access: staff
+      summary: Subscription counts of one line, stop or trip (FR-007, C-02)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: kind, in: query, required: true, schema: { type: string, enum: [LINE, STOP, TRIP] } }
+        - { name: targetId, in: query, required: true, schema: { type: string, maxLength: 255 } }
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Counts; zeros for a target nobody followed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubscriptionCounts' }
+        '400': { $ref: '#/components/responses/InvalidParameter' }
+  # ---------------------------------------------------------------- notification, passenger
+  /api/v1/notifications:
+    get:
+      operationId: listOwnNotifications
+      x-service: notification
+      x-access: passenger
+      summary: "changed: inbox of 009, plus readAt (FR-012). Does not mark anything as read."
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Page of 009; a read notification gains `readAt` (date-time); an unread one is answered as before.
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    From: { name: from, in: query, required: true, description: First service day, inclusive., schema: { type: string, format: date } }
+    To: { name: to, in: query, required: true, description: Last service day, inclusive; at most 30 days after from., schema: { type: string, format: date } }
+    Before: { name: before, in: query, required: false, description: Opaque cursor from the previous page., schema: { type: string, maxLength: 200 } }
+    LineId: { name: lineId, in: path, required: true, schema: { type: string } }
+    DirectionId: { name: directionId, in: path, required: true, schema: { type: string } }
+    ServiceDayType: { name: serviceDayType, in: path, required: true, schema: { type: string, enum: [WEEKDAY, SATURDAY, SUNDAY_OR_HOLIDAY] } }
+  responses:
+    Error:
+      description: Error of the common shape.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    InvalidParameter:
+      description: INVALID_PARAMETER — period missing, reversed, longer than 31 days, or bad cursor.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    Error:
+      type: object
+      required: [code, message, correlationId]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        correlationId: { type: string }
+    ValidationRecord:
+      description: >
+        ValidationDecision of 007 contracts/validation-api.yaml, unchanged (id, validationRequestId, ticketId,
+        ticketType, lineId, directionId, tripId, stopId, serviceDate, result, reason, decidedAt, ticketExpiresAt;
+        ticketExpiresAt is null here). Built: no countsAsUse field; a REFUSED attempt is never a use (the web says so).
+      type: object
+      required: [id, decidedAt, ticketId, lineId, tripId, stopId, serviceDate, result]
+      properties:
+        id: { type: string, format: uuid }
+        validationRequestId: { type: string, format: uuid }
+        decidedAt: { type: string, format: date-time }
+        ticketId: { type: string, format: uuid }
+        ticketType: { type: [string, 'null'], enum: [SINGLE, PASS_24H, null] }
+        lineId: { type: string }
+        directionId: { type: string }
+        tripId: { type: string }
+        stopId: { type: string }
+        serviceDate: { type: string, format: date }
+        result: { type: string, enum: [ACCEPTED, REFUSED] }
+        reason: { type: [string, 'null'] }
+        ticketExpiresAt: { type: 'null' }
+    ValidationHistoryPage:
+      type: object
+      required: [from, to, accepted, refused, records]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        accepted: { type: integer }
+        refused: { type: integer }
+        records: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/ValidationRecord' } }
+        before: { type: [string, 'null'] }
+    TicketHistory:
+      type: object
+      required: [id, ticketType, name, pricePaidCents, purchasedAt, status, stateChanges]
+      properties:
+        id: { type: string, format: uuid }
+        ticketType: { type: string, enum: [SINGLE, PASS_24H] }
+        name: { type: string }
+        pricePaidCents: { type: integer }
+        purchasedAt: { type: string, format: date-time }
+        expiresAt: { type: [string, 'null'], format: date-time }
+        status: { type: string, enum: [ACTIVE, USED, EXPIRED] }
+        stateChanges:
+          type: array
+          items:
+            type: object
+            required: [status, at, derived]
+            properties:
+              status: { type: string, enum: [ACTIVE, USED, EXPIRED] }
+              at: { type: string, format: date-time }
+              derived: { type: boolean, description: true for EXPIRED (research H-06) }
+    TimetableVersionSummary:
+      type: object
+      required: [timetableVersionId, lineId, directionId, serviceDayType, effectiveFrom, inEffect]
+      properties:
+        timetableVersionId: { type: string }
+        lineId: { type: string }
+        directionId: { type: string }
+        serviceDayType: { type: string }
+        effectiveFrom: { type: string, format: date }
+        effectiveTo: { type: [string, 'null'], format: date }
+        sourceDocumentName: { type: [string, 'null'] }
+        sourceUrl: { type: [string, 'null'] }
+        retrievedAt: { type: [string, 'null'], format: date-time }
+        inEffect: { type: boolean }
+    ChangeRecord:
+      type: object
+      required: [changeId, kind, processedAt, notified, read]
+      properties:
+        changeId: { type: string, format: uuid }
+        kind: { type: string, enum: [DISRUPTION, SCHEDULE] }
+        processedAt: { type: string, format: date-time }
+        summary: { type: [object, 'null'], description: Notification content of 009 (P-07); null when nobody was notified. }
+        notified: { type: integer }
+        read: { type: integer }
+    SubscriptionCounts:
+      type: object
+      required: [kind, targetId, active, cancelled, days]
+      properties:
+        kind: { type: string, enum: [LINE, STOP, TRIP] }
+        targetId: { type: string }
+        active: { type: integer }
+        cancelled: { type: integer }
+        days:
+          type: array
+          items:
+            type: object
+            required: [date, created, cancelled]
+            properties:
+              date: { type: string, format: date }
+              created: { type: integer }
+              cancelled: { type: integer }
