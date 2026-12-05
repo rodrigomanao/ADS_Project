@@ -3003,6 +3003,22 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 reported the problem and reviews the fix. No co-author line in the commit.
 
+### PR-2026-12-05-01 — Specify and plan feature 011 history
+
+- **Date used:** 2026-12-04 to 2026-12-05
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5; Spec Kit skills `speckit-specify` and `speckit-plan`
+- **Context:** `AGENTS.md`, `.ai/steering/`, `Structure.md` (TD-06, §4.1), `Team-Plan.md`, the specs and data models of 003, 004, 006, 007 and 009, and the existing controllers and pages of `core`, `ticketing`, `notification` and `web`
+
+**Prompt:** "Could you start planning feature 011, using the speckit skills I provided? When you commit, do not add yourself as co-author."
+
+**Effect:**
+- `spec.md` (US1 to US4, FR-001 to FR-016, SC-001 to SC-006, A-01 to A-07) and `checklists/requirements.md`. Two questions asked to the student and answered on 2026-12-05: C-01, passengers see accepted and refused validation attempts; C-02, staff see subscriptions and notifications as counts per change and per target, without identifying passengers.
+- `plan.md`, `research.md` (H-01 to H-10), `data-model.md`, `contracts/history-api.yaml`, `quickstart.md`: read in place in each owning service, no new table, migration or event; additive changes to operations of 004, 007 and 009; two web pages; a no-deletion test per service.
+- **Checks:** the contract parses as YAML. No code written, nothing built or tested.
+
+**Human review and intervention:** @hramos08 asked for the planning, answered C-01 and C-02, and reviews the artifacts before tasks. No co-author line in the commit.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
