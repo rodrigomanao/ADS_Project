@@ -68,7 +68,7 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
   - 2026-12-03, branch `feat/003-staff-maintenance` (not merged): staff decisions D-1 to D-5 built and verified (`./mvnw verify` 475 tests, web 331 tests, Playwright e2e 3/3 against `make up`). Open: T023 `ScheduleChanged` (waits for U4), comparison with the official PDFs, and team confirmation of D-1 to D-5 and O-01 to O-03 (spec › Clarifications). The timetable-source migration is now V9 (main has `V8__disruptions`).
   - RF-01, RF-03, RF-04, network part of RF-18. The specification defines weekdays, Saturdays, Sundays/holidays, both directions, and the official sources. A-01 was superseded on 2026-11-30; the feature 003 plan defines the direction-aware extension to feature 001's data and API. Timetable changes follow Q-06.
 - **011 history** [@hramos08] | Start after: 004 Built, 007 Built
-  - [ ] Spec (scope per TD-06)  - [ ] Plan  - [ ] Built (API)  - [ ] Built (staff history page; passenger "my history")  - [ ] Dev
+  - [x] Spec (scope per TD-06)  - [x] Plan  - [x] Built (API)  - [ ] Built (staff history page; passenger "my history")  - [ ] Dev
 
 #### Disruptions and notifications (`core`, `notification` + web) — @MikeCelos
 - **004 disruptions** [@MikeCelos] | Start after: 003 Plan, U4

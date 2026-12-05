@@ -3,6 +3,7 @@ package metro.ticketing.validation;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -21,6 +22,14 @@ public class ValidationRepository {
 
     /** Filters of the staff activity (007 FR-011); null means "any". */
     public record Filter(LocalDate serviceDate, String lineId, String tripId, ValidationResult result) {
+    }
+
+    /**
+     * Filters of the staff history (011 FR-001 to FR-004): service days from {@code from} to {@code to}, included;
+     * null means "any".
+     */
+    public record PeriodFilter(LocalDate from, LocalDate to, String lineId, String tripId, UUID ticketId,
+            ValidationResult result) {
     }
 
     /** Totals of the matching attempts, whatever the row limit. */
@@ -107,6 +116,74 @@ public class ValidationRepository {
         return jdbc.sql(COLUMNS + " WHERE ticket_id = :ticketId ORDER BY decided_at, id")
                 .param("ticketId", ticketId)
                 .query(ValidationRepository::attempt).list();
+    }
+
+    /**
+     * The attempts matching the filter, newest first, older than ({@code beforeAt}, {@code beforeId}) when given, at
+     * most {@code limit} (011 FR-001, research H-04).
+     */
+    public List<Attempt> history(PeriodFilter filter, Instant beforeAt, UUID beforeId, int limit) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        StringBuilder sql = new StringBuilder(COLUMNS).append(where(filter, params));
+        sql.append(before(beforeAt, beforeId, params));
+        sql.append(" ORDER BY decided_at DESC, id DESC LIMIT :limit");
+        params.put("limit", limit);
+        return jdbc.sql(sql.toString()).params(params).query(ValidationRepository::attempt).list();
+    }
+
+    /** Accepted and refused attempts matching the filter (011 FR-004). */
+    public Totals totals(PeriodFilter filter) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        return totals("SELECT result, count(*) AS n FROM validation_attempt" + where(filter, params)
+                + " GROUP BY result", params);
+    }
+
+    /** The attempts of an account, accepted and refused, newest first, paged as {@link #history} (011 FR-011). */
+    public List<Attempt> ofAccount(UUID accountId, Instant beforeAt, UUID beforeId, int limit) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("accountId", accountId);
+        String sql = COLUMNS + " WHERE account_id = :accountId" + before(beforeAt, beforeId, params)
+                + " ORDER BY decided_at DESC, id DESC LIMIT :limit";
+        params.put("limit", limit);
+        return jdbc.sql(sql).params(params).query(ValidationRepository::attempt).list();
+    }
+
+    private Totals totals(String sql, Map<String, Object> params) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        jdbc.sql(sql).params(params).query((row, n) -> counts.put(row.getString("result"), row.getInt("n"))).list();
+        return new Totals(counts.getOrDefault("ACCEPTED", 0), counts.getOrDefault("REFUSED", 0));
+    }
+
+    private static String before(Instant beforeAt, UUID beforeId, Map<String, Object> params) {
+        if (beforeAt == null) {
+            return "";
+        }
+        params.put("beforeAt", OffsetDateTime.ofInstant(beforeAt, ZoneOffset.UTC));
+        params.put("beforeId", beforeId);
+        return " AND (decided_at < :beforeAt OR (decided_at = :beforeAt AND id < :beforeId))";
+    }
+
+    private static String where(PeriodFilter filter, Map<String, Object> params) {
+        StringBuilder where = new StringBuilder(" WHERE service_date BETWEEN :from AND :to");
+        params.put("from", filter.from());
+        params.put("to", filter.to());
+        if (filter.lineId() != null) {
+            where.append(" AND line_id = :lineId");
+            params.put("lineId", filter.lineId());
+        }
+        if (filter.tripId() != null) {
+            where.append(" AND trip_id = :tripId");
+            params.put("tripId", filter.tripId());
+        }
+        if (filter.ticketId() != null) {
+            where.append(" AND ticket_id = :ticketId");
+            params.put("ticketId", filter.ticketId());
+        }
+        if (filter.result() != null) {
+            where.append(" AND result = :result");
+            params.put("result", filter.result().name());
+        }
+        return where.toString();
     }
 
     private static String where(Filter filter, Map<String, Object> params) {

@@ -86,6 +86,12 @@ class DisruptionService {
         return disruptions.all();
     }
 
+    /** Those of the Lisbon service days of the period, in any state, newest first (011 FR-006). */
+    List<Disruption> list(Period period) {
+        return disruptions.inPeriod(NetworkTime.scheduled(period.from(), 0, LocalTime.MIDNIGHT),
+                NetworkTime.scheduled(period.to(), 1, LocalTime.MIDNIGHT));
+    }
+
     /** What the open disruptions change on a service date; empty for a date other than today and yesterday. */
     Optional<DisruptionEffects.Answer> effects(LocalDate date) {
         Instant now = now();

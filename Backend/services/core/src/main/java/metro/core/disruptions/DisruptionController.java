@@ -1,10 +1,12 @@
 package metro.core.disruptions;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import metro.core.security.ApiException;
 import metro.core.security.ErrorCode;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Staff operations of contracts/disruptions-api.yaml. */
@@ -38,12 +41,18 @@ public class DisruptionController {
                 .body(DisruptionResponse.from(result.disruption(), service.now()));
     }
 
-    /** listDisruptions (x-access: staff). */
+    /**
+     * listDisruptions (x-access: staff). With {@code from} and {@code to}, only those of that period (011 FR-006);
+     * without them, all, as before.
+     */
     @GetMapping
     @PreAuthorize("hasRole('STAFF')")
-    List<DisruptionResponse> list() {
+    List<DisruptionResponse> list(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         Instant now = service.now();
-        return service.list().stream().map(disruption -> DisruptionResponse.from(disruption, now)).toList();
+        List<Disruption> found = from == null && to == null ? service.list() : service.list(Period.of(from, to));
+        return found.stream().map(disruption -> DisruptionResponse.from(disruption, now)).toList();
     }
 
     /** closeDisruption (x-access: staff): safe to repeat. */

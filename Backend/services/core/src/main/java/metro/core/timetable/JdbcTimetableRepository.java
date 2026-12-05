@@ -53,7 +53,8 @@ public class JdbcTimetableRepository implements TimetableRepository {
         return Optional.of(new TimetableSnapshot(source, findTrips(selected.versionId())));
     }
 
-    private List<ScheduledTrip> findTrips(String versionId) {
+    /** The trips of a version with their stop times, in order (also used by 011 for past versions). */
+    List<ScheduledTrip> findTrips(String versionId) {
         List<TripStopRow> rows = jdbc.sql("""
                         SELECT scheduled_trip.trip_id, scheduled_stop_time.stop_id,
                                network_stop.name AS stop_name, scheduled_stop_time.local_time,

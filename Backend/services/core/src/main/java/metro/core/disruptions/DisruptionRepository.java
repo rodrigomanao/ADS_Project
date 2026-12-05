@@ -138,6 +138,18 @@ class DisruptionRepository {
                 jdbc.sql("SELECT disruption_id, stop_id FROM disruption_stop ORDER BY disruption_id, stop_id"));
     }
 
+    /**
+     * Those whose period overlaps [start, end), or that were created or closed in it, newest first (011 FR-006).
+     */
+    List<Disruption> inPeriod(Instant start, Instant end) {
+        return read(jdbc.sql(SELECT + """
+                        WHERE (disruption.period_start < :end AND disruption.period_end > :start)
+                           OR (disruption.created_at >= :start AND disruption.created_at < :end)
+                           OR (disruption.closed_at >= :start AND disruption.closed_at < :end)
+                        """ + NEWEST_FIRST).param("start", utc(start)).param("end", utc(end)),
+                jdbc.sql("SELECT disruption_id, stop_id FROM disruption_stop ORDER BY disruption_id, stop_id"));
+    }
+
     /** Those not closed whose period ends after this instant, newest first. */
     List<Disruption> openAfter(Instant instant) {
         // The stops are not filtered by closure: one that commits between the two queries would take them away.
