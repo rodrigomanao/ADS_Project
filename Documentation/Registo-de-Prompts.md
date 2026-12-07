@@ -3471,6 +3471,22 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; feature 007 belongs to @Paulo71092.
 
+### PR-2026-12-07-06 — Stop card: "See all timetables" back, taller card
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** the stop card after PR-2026-12-07-05 ("Timetables →" beside the heading)
+
+**Prompt:** "I didn't like it. It was fine with the button saying timetables above quick use. And I want the quick use part to show whole in the card without scrolling; if you have to make the card a little taller, do it."
+
+**Effect:**
+- `app/StationDepartures.tsx`: "See all timetables" is a button above "Quick use" again; the link beside the heading removed.
+- `globals.css`: the map's card is 536 px tall instead of 456, so the quick use panel fits whole over the departures and three departures show when it is closed.
+- **Checks:** web lint, 654 tests and build pass. On `make up` at the stop Ricardo, with a single ticket and two 24-hour passes: closed, three departures fully visible; open, both ticket cards and the button fit; after an accepted attempt the answer shows inside the panel; the panel's content height equals its room (no scrolling).
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

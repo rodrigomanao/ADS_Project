@@ -9301,31 +9301,9 @@ textarea.input {
   white-space: normal;
 }
 
-/* "All timetables" beside the "Next departures" heading of the stop card (2026-12-07). */
-.departures__head {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  justify-content: space-between;
-}
 
-.departures__head .station-card__label {
-  margin: 0;
-}
-
-.departures .departures__all {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
-.departures__all svg {
-  width: 14px;
-  height: 14px;
-}
-
-.departures__head .station-card__label {
-  white-space: nowrap;
+/* A little taller (2026-12-07), so the quick use panel fits whole over the departures (two kinds of ticket and the
+   answer included) and three departures show when it is closed. */
+.station-card {
+  height: 536px;
 }
