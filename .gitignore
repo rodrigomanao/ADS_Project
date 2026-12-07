@@ -6,3 +6,8 @@
 /.local/
 /.claude/
 /skills-lock.json
+
+# Environment files may hold secrets; commit only an example without real values.
+.env
+.env.*
+!.env.example

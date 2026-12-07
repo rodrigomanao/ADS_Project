@@ -327,6 +327,15 @@ abstract class AbstractTimetableMaintenanceApiTest {
     }
 
     @Test
+    void aStopIdLongerThanItsColumnIsRejected() throws Exception {
+        String body = timetableBody(today().plusDays(1), "07:00", "07:45").replace("stop-republica", "s".repeat(256));
+        mockMvc.perform(asStaff(putTimetable("WEEKDAY", body)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("trips[0].stops[0].stopId"));
+    }
+
+    @Test
     void anEntryMustNameAStop() throws Exception {
         mockMvc.perform(asStaff(putStops("{\"stops\": [{}]}")))
                 .andExpect(status().isBadRequest())

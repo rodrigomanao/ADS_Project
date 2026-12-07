@@ -67,6 +67,7 @@ public record StopSequenceUpdateRequest(
 
     /** The new time of one stop of one trip, as staff typed it. */
     public record TypedStopTime(
-            @NotBlank String tripId, @NotBlank String stopId, @NotNull LocalTime scheduledTime, @Min(0) int dayOffset) {
+            @NotBlank @Size(max = 255) String tripId, @NotBlank @Size(max = 255) String stopId,
+            @NotNull LocalTime scheduledTime, @Min(0) int dayOffset) {
     }
 }
