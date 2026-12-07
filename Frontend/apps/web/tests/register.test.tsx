@@ -9,9 +9,10 @@ vi.mock("next/navigation", () => ({
 
 // The session cookie the registration sets after signing the new passenger in (2026-12-05).
 const setCookie = vi.fn();
+let requestHeaders = new Headers();
 vi.mock("next/headers", () => ({
   cookies: async () => ({ set: setCookie }),
-  headers: async () => new Headers(),
+  headers: async () => requestHeaders,
 }));
 
 function token(): string {
@@ -140,6 +141,22 @@ describe("Registration page", () => {
     const login = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/api/v1/auth/login"));
     expect(JSON.parse(login?.[1]?.body as string)).toEqual({ email: "ana@example.test", password: "correct-horse-1" });
     expect(setCookie).toHaveBeenCalledWith("metro_session", accessToken, expect.objectContaining({ httpOnly: true }));
+  });
+
+  // 013, 2026-12-07: behind the HTTPS gateway the cookie set after registering is Secure.
+  it("sets a Secure cookie when the gateway says the browser used HTTPS", async () => {
+    requestHeaders = new Headers({ "x-forwarded-proto": "https" });
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith("/api/v1/auth/login")
+        ? jsonResponse(200, { accessToken: token(), tokenType: "Bearer", expiresIn: 3600, profile: "PASSENGER" })
+        : created(),
+    );
+    render(<RegisterPage />);
+
+    fillAndSubmit("Ana Silva", "ana@example.test", "correct-horse-1");
+
+    await vi.waitFor(() => expect(setCookie).toHaveBeenCalledWith("metro_session", expect.any(String), expect.objectContaining({ secure: true })));
+    requestHeaders = new Headers();
   });
 
   // Before 2026-12-05 this was always the case; now only when signing in right after registering does not work.

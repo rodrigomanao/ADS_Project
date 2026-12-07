@@ -49,6 +49,16 @@ export async function getSession(): Promise<Session | null> {
   return readSession(store.get(SESSION_COOKIE)?.value);
 }
 
+/**
+ * Whether the browser reached the site over HTTPS (013, 2026-12-07). Behind the gateway the request reaches Next.js
+ * over plain HTTP, and the gateway says what the browser used in `X-Forwarded-Proto` (its first value, if a proxy
+ * added more); a request that reaches Next.js over HTTPS itself counts too.
+ */
+export function isHttps(headers: Headers, url?: URL): boolean {
+  const forwarded = headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  return forwarded === "https" || url?.protocol === "https:";
+}
+
 /** Cookie attributes for the session (P-06). `Secure` whenever the page is served over HTTPS. */
 export function sessionCookieOptions(maxAgeSeconds: number, secure: boolean) {
   return { httpOnly: true, sameSite: "lax" as const, path: "/", secure, maxAge: maxAgeSeconds };

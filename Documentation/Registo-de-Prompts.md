@@ -3436,6 +3436,44 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; each owner may correct the ticks of their feature.
 
+### PR-2026-12-07-02 — HTTPS on the development and production VMs
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright, Docker (Ubuntu 24.04, ShellCheck 0.10.0)
+- **Context:** the earlier analysis of HTTPS (option B: self-signed certificate at the gateway), `infra/dev/gateway/nginx.conf` after PR #105, `infra/dev/compose.yaml`, `.github/scripts/deploy.sh`, the deploy, promote and rollback workflows, `Makefile`
+
+**Prompt:** "I have just merged a colleague's changes. I still want to move from HTTP to HTTPS on the VMs, both development and production."
+
+**Effect:**
+- Branch `013-https` from `003-staff-ui` (the smoke test of the deployment exists only there).
+- `nginx.conf` (now a template of the nginx image): HTTPS on 443 with TLS 1.2 and 1.3 and the environment's certificate; port 80 answers `/gateway/health` and redirects the rest to HTTPS; the rate limits and headers of PR #105 unchanged; no HSTS (self-signed).
+- `compose.yaml`: port 443 (`GATEWAY_TLS_PORT`), the certificate directory `TLS_DIR` mounted read-only, `HTTPS_PORT_SUFFIX` for the redirect.
+- `deploy.sh`: makes the VM's self-signed certificate once in `~/metro-state/<env>/tls/` (named for localhost, the host name and the VM's addresses; key 600) and keeps it; checks the site and services over `https://localhost` (`curl -k`). `deploy.yml`, `promote.yml`, `rollback.yml`: pass the optional environment variable `GATEWAY_TLS_PORT`; the smoke test runs over HTTPS (`playwright.config.ts`: `E2E_IGNORE_HTTPS_ERRORS`).
+- Web: `isHttps` in `lib/session.ts` (reads `X-Forwarded-Proto`) for the `Secure` flag of the session cookie at sign-in and after registering.
+- `Makefile`: a local self-signed certificate in `.local/tls/`, HTTPS on `https://localhost:8443`, `http://localhost:8000` redirects, `make health` over HTTPS.
+- Docs: `Pipeline.md` §11, `tech-stack.md`, the 013 line of `Team-Plan.md`.
+- **Tests:** the session cookie is `Secure` with `X-Forwarded-Proto: https` and not over HTTP (sign-in and registration).
+- **Checks:** web lint, typecheck, 652 tests; `check-workflows.sh`; ShellCheck 0.10.0 on `deploy.sh` (one warning found and fixed). On `make up`: redirect keeping path and query, TLS 1.2 and 1.3, `Secure; HttpOnly` cookie after signing in and after registering through the browser over HTTPS, smoke test 4/4 over HTTPS in the Playwright image. The certificate step run on Ubuntu 24.04 (made once, kept on the next run). **Not run on the VMs**; port 443 from the VPN checked afterwards (PR-2026-12-07-03).
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews the change before merging.
+
+### PR-2026-12-07-03 — Port 443 reachable from the DEI VPN
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; `nc`, `curl`
+- **Context:** the HTTPS change of PR-2026-12-07-02, which needed port 443 checked from the VPN
+
+**Prompt:** "I have just connected to the DEI VPN. See if you can reach them."
+
+**Effect:**
+- `nc -vz` from the VPN: development `10.17.0.203` (port 80 open; 443, 8443 and 8080 refused) and production `10.17.0.202` (80 and 8080 open; 443 and 8443 refused); `10.17.0.151`, the development address before 2026-11-26, does not answer. Refused means the network lets the port through and nothing listens yet, so HTTPS stays on 443 and `GATEWAY_TLS_PORT` is not needed.
+- Both sites answer over HTTP (`/gateway/health`, the home page and `/api/ticketing/health`); production's core `/health` answers on 8080, which development refuses since PR #105 bound it to the VM's loopback.
+- `Documentation/Pipeline.md` §11: the check recorded; the note that core's 8080 stays reachable over HTTP corrected (PR #105).
+
+**Human review and intervention:** @rodrigomanao connected the VPN and asked for the check.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

@@ -112,6 +112,7 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
   - [x] Production environment with approval gate and promotion of the tested SHA-tagged images (@rodrigomanao) Built (RNF-13, RNF-17) (D-08: manual *Promote to production* of a commit that passed development; a failed one is refused, run 46529123215; 002 T025)
   - [x] Post-deployment validation and rollback exercised (@rodrigomanao) Built (RNF-15) (on development, 2026-11-30: failed deployment returned automatically, manual rollback there and back; 002 T016, T024; on production not exercised)
   - [ ] Prometheus, Grafana and Loki deployed with dashboards for services and events (@Paulo71092) Built (RNF-08)
+  - 2026-12-07 (@rodrigomanao, branch `013-https`): HTTPS at the gateway on both VMs, with a self-signed certificate made on each VM by `deploy.sh`; HTTP redirects (RNF-11; `Pipeline.md` §11). Checked locally; not yet on the VMs.
   - [ ] Production running the final version (statement, final delivery)
 
 ### Milestone gates

@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   SESSION_COOKIE,
   areaFor,
+  isHttps,
   callCore,
   readSession,
   sessionCookieOptions,
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
 
   if (status === 200 && body && "accessToken" in body && readSession(body.accessToken)) {
     const response = NextResponse.json({ profile: body.profile, redirectTo: areaFor(body.profile) });
-    const secure = request.nextUrl.protocol === "https:";
+    const secure = isHttps(request.headers, request.nextUrl);
     response.cookies.set(SESSION_COOKIE, body.accessToken, sessionCookieOptions(body.expiresIn, secure));
     return response;
   }

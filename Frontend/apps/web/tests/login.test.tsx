@@ -45,10 +45,10 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
-function loginRequest(email: string, password: string): NextRequest {
+function loginRequest(email: string, password: string, extra: Record<string, string> = {}): NextRequest {
   return new NextRequest("http://localhost:3000/api/session", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...extra },
     body: JSON.stringify({ email, password }),
   });
 }
@@ -94,6 +94,18 @@ describe("Sign-in and session", () => {
     expect(cookie).toMatch(/SameSite=lax/i);
     expect(cookie).toMatch(/Max-Age=28800/);
     expect(cookie).toMatch(/Path=\//);
+  });
+
+  // 013, 2026-12-07: behind the HTTPS gateway the request reaches Next.js over HTTP; the cookie is Secure anyway.
+  it("marks the cookie Secure when the gateway says the browser used HTTPS, and not over plain HTTP", async () => {
+    const answer = () => jsonResponse(200, { accessToken: fakeToken("PASSENGER"), tokenType: "Bearer", expiresIn: 28800, profile: "PASSENGER" });
+    fetchMock.mockImplementation(async () => answer());
+
+    const proxied = await POST(loginRequest("ana@example.test", "correct-horse-1", { "X-Forwarded-Proto": "https" }));
+    expect(sessionCookie(proxied)).toMatch(/;\s*Secure/i);
+
+    const plain = await POST(loginRequest("ana@example.test", "correct-horse-1", { "X-Forwarded-Proto": "http" }));
+    expect(sessionCookie(plain)).not.toMatch(/;\s*Secure/i);
   });
 
   it("sends staff to the staff area", async () => {

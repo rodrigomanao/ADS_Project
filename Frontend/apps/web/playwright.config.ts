@@ -20,6 +20,8 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:8000",
     ...(channel ? { channel } : {}),
+    // The environments' certificates are self-signed (013): the deployment smoke test accepts them.
+    ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === "1",
     headless: true,
     viewport: { width: 1440, height: 1000 },
     trace: "retain-on-failure",

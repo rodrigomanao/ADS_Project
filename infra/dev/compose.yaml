@@ -18,14 +18,19 @@
 #   RABBITMQ_PASSWORD     - secret: password of the RabbitMQ user `metro` (U6)
 #   METRO_JWT_PUBLIC_KEY  - variable: public key matching CORE_JWT_PRIVATE_KEY, for the services
 #                           that verify tokens (contracts/access-token.md of feature 005); may be empty
-#   GATEWAY_PORT          - optional: host port of the gateway (default 80)
+#   GATEWAY_PORT          - optional: host port of the gateway's plain HTTP (default 80; redirects to HTTPS)
+#   GATEWAY_TLS_PORT      - optional: host port of the gateway's HTTPS (default 443)
+#   TLS_DIR               - directory with the environment's cert.pem and key.pem (013; deploy.sh makes it
+#                           on each VM, `make up` locally); never in git
+#   HTTPS_PORT_SUFFIX     - optional: ":<port>" when GATEWAY_TLS_PORT is not 443, for the HTTP redirect
 #
 # Local use without the pipeline (generate your own key; never commit it):
 #   IMAGE_TAG=<sha> DEV_DB_PASSWORD=<pwd> RABBITMQ_PASSWORD=<pwd> CORE_JWT_PRIVATE_KEY="$(cat key.pem)" \
 #     docker compose -f infra/dev/compose.yaml up -d
 # (or simply `make up`, which builds from the working tree and generates local secrets in .local/).
 #
-# Public entry point: the gateway on port 80 (web at /, services at /api/<service>/). core keeps
+# Public entry point: the gateway, HTTPS on port 443 (web at /, services at /api/<service>/; port 80 redirects
+# to it). core keeps
 # port 8080 for the deployment check and for /health from the DEI network; web keeps 3000 for the
 # deployment check. ticketing, notification, RabbitMQ and PostgreSQL publish no port on the VM.
 
@@ -149,10 +154,16 @@ services:
   gateway:
     image: nginx:1.28-alpine
     restart: unless-stopped
+    # HTTPS (013, 2026-12-07): nginx.conf is a template (filled when the gateway starts); TLS_DIR holds the
+    # environment's cert.pem and key.pem (made by deploy.sh on each VM, by `make up` locally), never in git.
+    environment:
+      HTTPS_PORT_SUFFIX: ${HTTPS_PORT_SUFFIX:-}
     volumes:
-      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./gateway/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - ${TLS_DIR:?set TLS_DIR}:/etc/nginx/tls:ro
     ports:
       - "${GATEWAY_PORT:-80}:80"
+      - "${GATEWAY_TLS_PORT:-443}:443"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/gateway/health"]
       interval: 10s
