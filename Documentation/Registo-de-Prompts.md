@@ -3039,6 +3039,27 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 approved the plan and asked for the code. The changes to 004, 007 and 009 operations need their owners' review. No co-author line in the commit.
 
+### PR-2026-12-07-01 — Security review: secrets, input validation, access and rate limiting
+
+- **Date used:** 2026-12-07
+- **Text status:** normalized and translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** `AGENTS.md`, `tech-stack.md`, `Structure.md` (RNF-09, RNF-11), the security configuration, controllers, request records and repositories of `core`, `ticketing` and `notification`, the web's `lib/session.ts`, `proxy.ts` and route handlers, `infra/dev/compose.yaml`, `nginx.conf`, `.gitignore`, `.gitleaks.toml` and the git history
+
+**Prompt (generic security checklist pasted by the student):** "1. Keep API keys out of the frontend: search the client code and `NEXT_PUBLIC`/`VITE`/`EXPO_PUBLIC` variables for secret keys, move them to the server, check that env files are git-ignored, and warn me if a key was ever exposed. 2. Validate and sanitize every input on the server (type, maximum size, format); always use parameterized queries; escape content before showing it; enable Row Level Security if Supabase/Firebase is used. 3. Make sure every backend route checks the session on the server. 4. Add rate limiting to every route, stricter on AI, login, registration and email routes, with a 429 answer. Ask me before any change that needs a decision of mine." Follow-up after the review: "Yes, go ahead" (to: rate limiting only in Nginx, 5 per minute on sign-in and registration and 60 per minute on the rest, core's port bound to the host's loopback), then "You can commit, but without adding yourself as co-author."
+
+**Effect:**
+- **Review (no change needed):** no secret in client code, in tracked files or in the git history (nothing to revoke); every SQL statement is parameterized; no raw HTML rendering in the web; every service refuses requests without a valid token and checks the profile per operation; passengers' data is read by the token's `sub`. Not applicable: Supabase/Firebase (no RLS), AI and email features.
+- **Gateway (`infra/dev/gateway/nginx.conf`):** per-IP rate limits: `POST /api/session` and `POST /register` 5 per minute (burst 5), every other request 60 per minute (burst 60), `/_next/static/` not counted; above the limit a JSON 429 with `Retry-After: 60`.
+- **`infra/dev/compose.yaml`:** core published only on `127.0.0.1:8080`, so browsers cannot bypass the gateway's limits and body size; the deployment health check and `make` still use `localhost:8080`.
+- **`.gitignore`:** `.env` and `.env.*` ignored (except `.env.example`).
+- **Input sizes, set to the database column sizes:** `ticketType` at most 20 characters (ticketing purchase); line, trip and stop ids at most 255 in disruptions, timetables and stop times (core). Before, a longer value reached the database. Tests added for each.
+- **Checks:** `nginx -t` passes. In a throwaway Nginx, 5 sign-in POSTs passed and the 6th got the JSON 429; about 60 other requests passed and the next got 429; `/_next/static/` and `/gateway/health` were not limited. `ticketing` `./mvnw verify`: 210 tests pass. `core` `./mvnw verify`: Checkstyle passes; the full run ended with 40 errors in 9 classes, all "too many clients already" from the test PostgreSQL (no assertion failed); those 9 classes, which include the new tests, pass when run alone (200 tests). Not run: `notification` (unchanged), the web checks (unchanged), `make verify`, the gateway in the full stack.
+
+**Open point for the team:** the RNF-09 load test (10 concurrent users) must not run from one IP through the gateway, or it will meet the 60-per-minute limit; it can target the services directly or the limit can be raised for it.
+
+**Human review and intervention:** @hramos08 pasted the checklist, chose the rate-limiting option and the limits, and reviews the change before the pull request. No co-author line in the commit.
+
 ### PR-2026-12-04-10 — Staff network and timetable pages redesign (feature 003)
 
 - **Date used:** 2026-12-04

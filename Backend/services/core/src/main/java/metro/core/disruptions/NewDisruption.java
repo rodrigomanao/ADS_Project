@@ -27,6 +27,8 @@ record NewDisruption(UUID requestId, DisruptionType type, DisruptionScope scope,
 
     private static final int MAX_DELAY = 180;
     private static final int MAX_NOTICE = 500;
+    /** Line, trip and stop ids are VARCHAR(255) columns (V1, V4, V8). */
+    private static final int MAX_ID = 255;
     private static final int MAX_YEAR = 9999;
 
     /**
@@ -121,14 +123,14 @@ record NewDisruption(UUID requestId, DisruptionType type, DisruptionScope scope,
         }
         List<String> stops = affectedStopIds.isEmpty() ? null : affectedStopIds;
         if (checkPresence(errors, "affectedStopIds", stops, type == DisruptionType.DIVERSION)
-                && !stops.stream().allMatch(stop -> stop != null && storable(stop))) {
+                && !stops.stream().allMatch(stop -> stop != null && storableId(stop))) {
             error(errors, "affectedStopIds", "has an invalid value");
         }
     }
 
     private static void checkText(List<ApiError.FieldMessage> errors, String field, String value, boolean belongs) {
         if (checkPresence(errors, field, value == null || value.isBlank() ? null : value, belongs)
-                && !storable(value)) {
+                && !storableId(value)) {
             error(errors, field, "has an invalid value");
         }
     }
@@ -163,6 +165,11 @@ record NewDisruption(UUID requestId, DisruptionType type, DisruptionScope scope,
     /** The database stores neither a null character nor half of a character. */
     private static boolean storable(String text) {
         return text.indexOf('\0') < 0 && StandardCharsets.UTF_8.newEncoder().canEncode(text);
+    }
+
+    /** A storable id that fits its VARCHAR(255) column. */
+    private static boolean storableId(String text) {
+        return storable(text) && text.codePointCount(0, text.length()) <= MAX_ID;
     }
 
     private static boolean outOfRange(int year) {

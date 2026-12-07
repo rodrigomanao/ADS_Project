@@ -35,6 +35,7 @@ public record TimetableUpdateRequest(
     }
 
     /** The time at one stop; {@code dayOffset} counts days after the service day (after midnight). */
-    public record StopTime(@NotBlank String stopId, @NotNull LocalTime scheduledTime, @Min(0) int dayOffset) {
+    public record StopTime(@NotBlank @Size(max = 255) String stopId, @NotNull LocalTime scheduledTime,
+            @Min(0) int dayOffset) {
     }
 }

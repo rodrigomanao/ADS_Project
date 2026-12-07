@@ -68,7 +68,9 @@ services:
       SPRING_RABBITMQ_USERNAME: metro
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}
     ports:
-      - "8080:8080"
+      # Only on the host's loopback (deployment health check, local tools): browsers reach the platform through
+      # the gateway, which enforces the request limits and body size (decided 2026-12-07).
+      - "127.0.0.1:8080:8080"
     depends_on:
       db:
         condition: service_healthy

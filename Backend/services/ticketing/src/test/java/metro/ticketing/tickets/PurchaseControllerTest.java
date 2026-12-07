@@ -139,6 +139,7 @@ class PurchaseControllerTest {
         "purchaseRequestId, '\"not-a-uuid\"', '\"SINGLE\"', 150",
         "ticketType, -, null, 150",
         "ticketType, -, '\" \"', 150",
+        "ticketType, -, '\"SINGLE_SINGLE_SINGLE_\"', 150",
         "priceCents, -, '\"SINGLE\"', null",
         "priceCents, -, '\"SINGLE\"', 0",
         "priceCents, -, '\"SINGLE\"', -5",
