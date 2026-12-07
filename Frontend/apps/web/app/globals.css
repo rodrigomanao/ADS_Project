@@ -9383,3 +9383,20 @@ textarea.input {
 .ticket-pick {
   --bloom-size: 1800px;
 }
+
+/* The quick use panel sits on the bottom of the stop card's content and may grow upwards over the stop's name, up to
+   the whole card, so its answer is never cut (2026-12-07). Its smallest height (the departures' area) is set by
+   QuickUse. */
+.station-card .station-card__content--stop {
+  position: relative;
+}
+
+.station-card .departures {
+  position: static;
+}
+
+.station-card .quick-use--sheet {
+  top: auto;
+  bottom: 0;
+  max-height: 100%;
+}

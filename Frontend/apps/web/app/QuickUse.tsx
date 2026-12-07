@@ -61,6 +61,16 @@ function QuickUseForm({ passenger, stopId, next }: { passenger: Passenger; stopI
   const go = useRef<HTMLButtonElement>(null);
   const reduce = () => typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // The panel is anchored to the bottom of the card and covers at least the departures; when its content needs more
+  // room (a closed-stop notice above, a long answer), it grows upwards over the stop's name instead of being cut.
+  useLayoutEffect(() => {
+    const sheet = panel.current;
+    const departures = sheet?.parentElement;
+    const content = departures?.parentElement;
+    if (!sheet || !departures || !content) return;
+    sheet.style.minHeight = `${content.clientHeight - departures.offsetTop}px`;
+  });
+
   // Opening: the panel rises over the departures and its parts follow (GSAP); the focus goes to the chosen ticket.
   useLayoutEffect(() => {
     if (!open || !panel.current) return;
