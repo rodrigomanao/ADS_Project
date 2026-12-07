@@ -8,7 +8,7 @@ vi.mock("next/headers", () => ({
     get: (name: string) => (name === "metro_session" && cookieToken ? { name, value: cookieToken } : undefined),
   }),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), redirect: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), redirect: vi.fn(), usePathname: () => "/" }));
 vi.mock("../lib/core-api", async (original) => ({
   ...(await original<typeof import("../lib/core-api")>()),
   getLines: vi.fn(async () => ({ kind: "unavailable" })),
@@ -53,6 +53,19 @@ describe("signed in", () => {
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
+  // 2026-12-04, @rodrigomanao: a bell in the header leads a passenger to the notifications.
+  it("shows a passenger the bell to the notifications, and staff no bell", async () => {
+    cookieToken = token("PASSENGER");
+    vi.stubGlobal("fetch", vi.fn(async () => me("Ana Silva")));
+    const { unmount } = render(await SiteHeader());
+    expect(screen.getByRole("link", { name: "Notifications" })).toHaveAttribute("href", "/account/notifications");
+    unmount();
+
+    cookieToken = token("STAFF");
+    render(await SiteHeader());
+    expect(screen.queryByRole("link", { name: /^Notifications/ })).not.toBeInTheDocument();
+  });
+
   it("falls back to the area's name when core does not answer", async () => {
     cookieToken = token("STAFF");
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("core is down"))));
@@ -78,6 +91,18 @@ describe("signed in", () => {
 
     expect(screen.getByRole("link", { name: /create a passenger account/i })).toHaveAttribute("href", "/register");
     expect(screen.getByRole("link", { name: /^sign in$/i })).toHaveAttribute("href", "/login");
+  });
+
+  // 2026-12-05, @rodrigomanao: right after registering, the account says the passenger is signed in, once.
+  it("welcomes a passenger who has just registered, and only then", async () => {
+    cookieToken = token("PASSENGER");
+    vi.stubGlobal("fetch", vi.fn(async () => me("Ana Silva")));
+    const { unmount } = render(await AccountPage({ searchParams: Promise.resolve({ welcome: "1" }) }));
+    expect(screen.getByText(/Your account is ready and you are signed in/)).toBeInTheDocument();
+    unmount();
+
+    render(await AccountPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByText(/Your account is ready/)).toBeNull();
   });
 
   it("puts sign-out on the account page", async () => {

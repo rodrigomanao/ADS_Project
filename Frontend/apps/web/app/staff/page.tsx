@@ -8,7 +8,7 @@ import { lisbonNow } from "../../lib/service-day";
 import { getOccupancyCounts } from "../../lib/ticketing-api";
 import { listAllTypes } from "../../lib/tickets-api";
 import { cachedLines } from "../../lib/timetable-cache";
-import { AlertIcon, ArrowRightIcon, CalendarIcon, CheckSquareIcon, MapIcon, PeopleIcon, TicketIcon } from "../ui/icons";
+import { AlertIcon, ArrowRightIcon, CalendarIcon, MapIcon, PeopleIcon, TicketIcon } from "../ui/icons";
 import PageIntro from "../ui/PageIntro";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: "Staff area — MetroIsJustABus",
 };
 
-type Task = { title: string; text: string; colour: string; icon: ReactNode; requirement: string; href?: string };
+type Task = { title: string; text: string; colour: string; icon: ReactNode; requirement: string; href: string };
 
 /** The operations tasks every staff member may perform (Q-05). Each one is delivered by its own feature. */
 const TASKS: Task[] = [
@@ -46,14 +46,6 @@ const TASKS: Task[] = [
     href: "/staff/ticket-types",
   },
   {
-    title: "Validation activity",
-    text: "Ticket usage and the record of successful validations.",
-    colour: "var(--line-green)",
-    requirement: "RF-12 · feature 007",
-    icon: <CheckSquareIcon />,
-    href: "/staff/validations",
-  },
-  {
     title: "Occupancy",
     text: "Occupancy and available capacity of each scheduled trip.",
     colour: "var(--line-blue)",
@@ -63,9 +55,9 @@ const TASKS: Task[] = [
   },
   {
     title: "History",
-    text: "Validations, tickets, disruptions, timetables and notifications over time.",
+    text: "Validation activity and ticket usage, disruptions, timetables and notifications over time.",
     colour: "var(--accent)",
-    requirement: "RF-21, RNF-07 · feature 011",
+    requirement: "RF-12, RF-21, RNF-07 · features 007, 011",
     icon: <CalendarIcon />,
     href: "/staff/history",
   },
@@ -97,8 +89,8 @@ async function liveFacts(token: string | undefined): Promise<Record<string, stri
 }
 
 /**
- * Landing page of the staff area (plan.md P-12). The delivered tools come first, as large links with a live fact
- * from their service; the tools still to come are listed below, quietly, with the feature that delivers each.
+ * Landing page of the staff area (plan.md P-12): every tool as a large link with a live fact from its service and
+ * the feature that delivers it (all are delivered, so the "On the way" list was removed on 2026-12-07).
  * Access by profile is enforced by `proxy.ts` (T024) and, for every operation, by the services (FR-007).
  */
 export default async function StaffPage() {
@@ -107,8 +99,7 @@ export default async function StaffPage() {
     liveFacts(token).catch(() => ({}) as Record<string, string>),
     signedInUser(),
   ]);
-  const ready = TASKS.filter((task) => task.href);
-  const coming = TASKS.filter((task) => !task.href);
+  const ready = TASKS;
 
   return (
     <>
@@ -136,7 +127,7 @@ export default async function StaffPage() {
                   </span>
                 </div>
                 <h3 className="staff-tool__title">
-                  <Link className="staff-tool__link" href={task.href as string}>
+                  <Link className="staff-tool__link" href={task.href}>
                     {task.title}
                   </Link>
                 </h3>
@@ -155,24 +146,6 @@ export default async function StaffPage() {
         </ul>
       </section>
 
-      <section className="staff-section enter" style={{ "--i": 3 } as CSSProperties} aria-labelledby="staff-coming">
-        <h2 id="staff-coming" className="staff-section__title">
-          On the way
-        </h2>
-        <ul className="glass glass--card staff-coming">
-          {coming.map((task) => (
-            <li key={task.title} className="staff-coming__row" style={{ "--tile-colour": task.colour } as CSSProperties}>
-              <span className="staff-coming__icon">{task.icon}</span>
-              <span className="staff-coming__main">
-                <span className="staff-coming__title">{task.title}</span>
-                <span className="staff-coming__text">{task.text}</span>
-              </span>
-              <span className="staff-coming__req">{task.requirement}</span>
-              <span className="staff-coming__badge">Not available yet</span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </>
   );
 }

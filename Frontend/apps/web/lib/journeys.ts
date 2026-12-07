@@ -71,6 +71,18 @@ function journey(legs: Leg[], departs: number, arrives: number): Journey {
  * arrives later than another, nor a change when a direct trip leaves no earlier and arrives no later. Sorted
  * by departure; at most `limit`.
  */
+/**
+ * The `limit` journeys that leave before `before` (minutes after midnight), in departure order: the page before a
+ * page that starts at `before`, so going back is the same step as going forward (2026-12-04, @rodrigomanao: with
+ * trips more than an hour apart, "Earlier" used to show the same page again). The useful-journey rule only drops a
+ * journey that leaves earlier than a better one, so these are exactly the first `limit` journeys from the first of
+ * them.
+ */
+export function planJourneysBefore(timetables: PlanTimetable[], fromId: string, toId: string, before: number, limit = 5): Journey[] {
+  const earlier = planJourneys(timetables, fromId, toId, 0, Number.POSITIVE_INFINITY).filter((journey) => journey.departs < before);
+  return earlier.slice(Math.max(0, earlier.length - limit));
+}
+
 export function planJourneys(timetables: PlanTimetable[], fromId: string, toId: string, after: number, limit = 5): Journey[] {
   if (fromId === toId) return [];
   // Every stop call of every trip, by stop.

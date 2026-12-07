@@ -117,8 +117,8 @@ actually checked (`AGENTS.md`).
 
 - [~] T030 [P] Update `Backend/services/ticketing/README.md` (what it owns now, how to run its tests) and `Documentation/Pipeline.md` if the CI needs Docker for Testcontainers in `ticketing` — done when the CI job "Backend (ticketing)" passes on the pull request. [plan] — README updated 2026-12-01; waits for the CI job on the pull request.
 - [ ] T031 Run the eight quickstart scenarios on the development deployment and record what was run and the results in `.ai/sdd/specs/008-occupancy/validation.md` — done when every scenario has a recorded real result (scenarios that need 007 note "with hand-published events"). [SC-001–SC-005]
-- [ ] T032 Replace the hand-published events with 007's real `TicketValidated` once 007 publishes it, adjusting only the mapping if its final contract differs from the proposal — done when a validation made in 007's validator page appears on the staff page. [U4; depends on 007]
-- [ ] T033 Tick 008 in `Documentation/Team-Plan.md` (Spec, Plan, Built, Dev as evidence allows) and update `.ai/sdd/specs/README.md` — done when both match `validation.md`. [AGENTS.md]
+- [X] T032 Replace the hand-published events with 007's real `TicketValidated` once 007 publishes it, adjusting only the mapping if its final contract differs from the proposal — done when a validation made in 007's validator page appears on the staff page. [U4; depends on 007] — Done 2026-12-07: 007 publishes `TicketValidated` (PR #103) and 008's listener counts it with no mapping change; on `make up`, a validation in `/account/validate` (trip 06:46, line 1) moved that trip on `/staff/occupancy` from 0 to 1 of 80 (`validation.md`).
+- [X] T033 Tick 008 in `Documentation/Team-Plan.md` (Spec, Plan, Built, Dev as evidence allows) and update `.ai/sdd/specs/README.md` — done when both match `validation.md`. [AGENTS.md] — Done 2026-12-07: Spec and Built ticked in `Team-Plan.md`; Plan not (approval by every affected owner not recorded) and Dev not (T031); README row updated.
 
 ---
 
@@ -137,5 +137,5 @@ actually checked (`AGENTS.md`).
 ## Implementation strategy
 
 MVP = Phases 1–3 (counting with hand-published events, verified by tests) — the core of RF-13. Then US2
-(RF-14 for staff), then US3 (RF-14 for passengers). Feature freeze is 2026-12-04: if time runs short, US3 is
+(RF-14 for staff), then US3 (RF-14 for passengers). If time runs short, US3 is
 the part to cut, and that is recorded in `validation.md`.

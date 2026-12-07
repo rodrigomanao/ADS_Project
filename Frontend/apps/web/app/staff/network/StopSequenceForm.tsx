@@ -1,8 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { useActionState, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { checkTrip, normaliseTime } from "../../../lib/staff-maintenance";
+import { MaintenanceSwitch } from "../MaintenanceSwitch";
+import { ChoiceList } from "../../ui/ChoiceList";
+import { SavedCard } from "../../ui/SavedCard";
+import { CloseIcon, MinusIcon, PlusIcon } from "../../ui/icons";
+import { Segmented } from "../../ui/Segmented";
 import type { MaintainedLine } from "../maintenance-data";
 import {
   previewStopSequence,
@@ -31,6 +37,45 @@ const NEW = "__new__";
 const AT_START = "__start__";
 const AT_END = "__end__";
 
+const COLOURS = ["var(--line-red)", "var(--line-blue)", "var(--line-green)"];
+
+function moves(): boolean {
+  return typeof window.matchMedia === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** Whole minutes between two stops, with − and + (2026-12-04): the label names the stops in the route above it. */
+function MinutesField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (value: string) => void }) {
+  const current = Number.parseInt(value, 10);
+  const step = (by: number) => onChange(String(Math.min(999, Math.max(0, (Number.isNaN(current) ? 0 : current) + by))));
+  return (
+    <span className="delay-stepper maint__minutes">
+      <button type="button" className="time-field__step" aria-label={`${label}: one less`} onClick={() => step(-1)}>
+        <MinusIcon />
+      </button>
+      <label htmlFor={id} className="visually-hidden">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="number"
+        min={0}
+        max={999}
+        inputMode="numeric"
+        placeholder="–"
+        className="delay-stepper__input"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <span className="delay-stepper__unit" aria-hidden="true">
+        min
+      </span>
+      <button type="button" className="time-field__step" aria-label={`${label}: one more`} onClick={() => step(1)}>
+        <PlusIcon />
+      </button>
+    </span>
+  );
+}
+
 const DAY_LABELS: Record<string, string> = { WEEKDAY: "Weekdays", SATURDAY: "Saturdays", SUNDAY_OR_HOLIDAY: "Sundays and holidays" };
 
 /** The times of a trip as staff edit them, checked like the timetable grid (FR-010). */
@@ -52,6 +97,8 @@ export function StopSequenceForm({ lines }: Props) {
   const counter = useRef(0);
   const nextKey = () => (counter.current += 1);
   const [state, formAction, pending] = useActionState(saveStopSequence, { kind: "idle" } as StopSequenceState);
+  // The saved card closes with "Keep editing"; it belongs to one save.
+  const [closedSave, setClosedSave] = useState<StopSequenceState | null>(null);
   const [lineId, setLineId] = useState(lines[0].lineId);
   const line = lines.find((item) => item.lineId === lineId) ?? lines[0];
   const [directionId, setDirectionId] = useState(line.directions[0].directionId);
@@ -109,6 +156,17 @@ export function StopSequenceForm({ lines }: Props) {
   });
   const [alsoLines, setAlsoLines] = useState<string[]>([]);
 
+  // Choosing where to add from the route (2026-12-04): the + between two stops picks the place, and the route shows
+  // the stop to add there until it is added.
+  const addCard = useRef<HTMLElement>(null);
+  const [adding, setAdding] = useState(false);
+  const pickPlace = (value: string) => {
+    setPlace(value);
+    setAdding(true);
+    addCard.current?.scrollIntoView?.({ behavior: moves() ? "smooth" : "auto", block: "center" });
+    addCard.current?.querySelector<HTMLElement>("#newStopName, #addStop")?.focus({ preventScroll: true });
+  };
+
   const add = () => {
     const name = choice === NEW ? newName.trim() : (knownStops.get(choice) ?? choice);
     if (!name) return;
@@ -128,6 +186,7 @@ export function StopSequenceForm({ lines }: Props) {
     setToNew("");
     setToNext("");
     setAlsoLines([]);
+    setAdding(false);
   };
   const dirty =
     rows.length !== saved.length || rows.some((row, index) => row.stopId !== saved[index].stopId || row.name.trim() !== saved[index].name);
@@ -199,82 +258,231 @@ export function StopSequenceForm({ lines }: Props) {
   const added = rows.map((row) => Boolean(row.travel));
   const besideEachOther = added.some((isAdded, index) => isAdded && added[index + 1]);
 
-  return (
-    <form className="glass glass--card form maintenance" action={formAction}>
-      {state.kind === "refused" && (
-        <p role="alert" className="notice notice--error">
-          {state.message}
-        </p>
-      )}
-      {savedHere && !dirty && (
-        <p role="status" className="notice notice--success">
-          Stop sequence saved. Passengers and the network map see it now.
-          {savedOthers.length > 0 && <> Also changed: {savedOthers.map((item) => label(item.lineId, item.directionId)).join("; ")}.</>}
-        </p>
-      )}
-      <div className="maintenance__row">
-        <div className="field">
-          <label htmlFor="lineId">Line</label>
-          <select id="lineId" name="lineId" className="maintenance__select" value={line.lineId} onChange={(event) => setLineId(event.target.value)}>
-            {lines.map((item) => (
-              <option key={item.lineId} value={item.lineId}>
-                {item.designation}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="directionId">Direction</label>
-          <select id="directionId" name="directionId" className="maintenance__select" value={direction.directionId} onChange={(event) => setDirectionId(event.target.value)}>
-            {line.directions.map((item) => (
-              <option key={item.directionId} value={item.directionId}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+  const colour = COLOURS[lines.findIndex((item) => item.lineId === line.lineId)] ?? "var(--ink)";
 
-      <ol className="maintenance__list" aria-label="Stops in travel order">
-        {rows.map((row, index) => (
-          <li key={row.key}>
+  // Motion (GSAP): a direction's stops settle in along the rail; an added stop lights up; a removed stop fades out
+  // before it leaves the list; the review opens. None with reduced motion.
+  const rail = useRef<HTMLOListElement>(null);
+  const reviewBox = useRef<HTMLElement>(null);
+  const shownSelection = useRef<string | null>(null);
+  const knownKeys = useRef<Set<string>>(new Set());
+  useLayoutEffect(() => {
+    const list = rail.current;
+    const fresh = shownSelection.current !== selection;
+    shownSelection.current = selection;
+    const before = knownKeys.current;
+    knownKeys.current = new Set(rows.map((row) => row.key));
+    if (!list || !moves()) return;
+    if (fresh) {
+      const tween = gsap.fromTo(
+        list.querySelectorAll(":scope > li"),
+        { opacity: 0, x: -8 },
+        { opacity: 1, x: 0, duration: 0.35, ease: "power3.out", stagger: { amount: 0.3 }, clearProps: "opacity,transform" },
+      );
+      return () => {
+        tween.kill();
+      };
+    }
+    const added = rows.filter((row) => !before.has(row.key)).map((row) => list.querySelector(`[data-key="${CSS.escape(row.key)}"]`));
+    if (added.length === 0) return;
+    const tween = gsap.fromTo(
+      added,
+      { opacity: 0, y: -6, backgroundColor: "rgba(242, 165, 45, 0.3)" },
+      { opacity: 1, y: 0, backgroundColor: "rgba(242, 165, 45, 0)", duration: 1.2, ease: "power2.out", clearProps: "all" },
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [rows, selection]);
+  const removeRow = (index: number) => {
+    const item = rail.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(rows[index].key)}"]`);
+    const done = () => setRows(rows.filter((_, other) => other !== index));
+    if (!item || !moves()) return done();
+    gsap.to(item, { opacity: 0, x: 12, duration: 0.18, ease: "power2.in", onComplete: done });
+  };
+  useLayoutEffect(() => {
+    if (current?.kind !== "preview" || !reviewBox.current || !moves()) return;
+    const tween = gsap.fromTo(
+      reviewBox.current,
+      { opacity: 0, y: 12 },
+      { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", clearProps: "opacity,transform" },
+    );
+    reviewBox.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return () => {
+      tween.kill();
+    };
+  }, [current]);
+
+  // What is still needed before the stop can be added, said next to the button (2026-12-04: a disabled button
+  // alone looked like it was loading).
+  const missing =
+    choice === NEW && !newName.trim()
+      ? "Type the name of the new stop."
+      : asksToNew && !MINUTES.test(toNew.trim())
+        ? `Give the minutes from ${rows[insertAt - 1].name}.`
+        : asksToNext && !MINUTES.test(toNext.trim())
+          ? `Give the minutes to ${rows[insertAt].name}.`
+          : null;
+
+  // The stop being added, drawn where it will go (not a stop of the list yet, so hidden from assistive technology).
+  const ghost = (
+    <li key="ghost" className="maint-route__stop maint-route__ghost" aria-hidden="true">
+      <span className="maint-route__dot" />
+      <span className="maintenance__stop">
+        <span>{(choice === NEW ? newName.trim() : knownStops.get(choice)) || "New stop"}</span>
+        <span className="badge">Adding here</span>
+      </span>
+    </li>
+  );
+
+  return (
+    <form className="maint form" action={formAction}>
+      <aside className="glass glass--card maint__controls enter" style={{ ["--i" as string]: 2 }} aria-label="Choose the direction">
+        <MaintenanceSwitch current="network" />
+        <ChoiceList
+          label="Line"
+          name="lineId"
+          options={lines.map((item, index) => ({ value: item.lineId, label: item.designation, colour: COLOURS[index] }))}
+          value={line.lineId}
+          onChange={setLineId}
+        />
+        <ChoiceList
+          label="Direction"
+          name="directionId"
+          options={line.directions.map((item) => ({ value: item.directionId, label: item.label, colour }))}
+          value={direction.directionId}
+          onChange={setDirectionId}
+        />
+        <details className="maint__help">
+          <summary>How changes work</summary>
+          <p>
+            Stops can be added and removed; they cannot be moved or renamed. An added stop gets its times from the
+            minutes you give, in every trip that runs between its two neighbours. Removing a stop deletes its times from
+            every trip. Removing a stop that other lines also run between the same stops changes those lines too; the
+            review lists them.
+          </p>
+        </details>
+      </aside>
+
+      <div className="maint__main enter" style={{ ["--i" as string]: 3 }}>
+      <header className="maint__head" style={{ "--line": colour } as CSSProperties}>
+        <h2 className="maint__title">
+          <span className="board-line__mark" aria-hidden="true" />
+          {line.designation}
+          <span className="maint__towards">{direction.label}</span>
+        </h2>
+        <ul className="maint__facts" aria-label="Stops summary">
+          <li>
+            <strong>{rows.length}</strong> {rows.length === 1 ? "stop" : "stops"}
+          </li>
+          {dirty && <li className="is-changed">Edited</li>}
+        </ul>
+      </header>
+      <section className="glass glass--card maint-route" style={{ "--line": colour } as CSSProperties}>
+      <ol ref={rail} className="maint-route__list" aria-label="Stops in travel order">
+        {rows.length > 0 && (
+          <li className="maint-route__gap" role="presentation">
+            <button type="button" className="maint-route__insert" aria-label={`Add a stop before ${rows[0].name}`} onClick={() => pickPlace(AT_START)}>
+              <PlusIcon />
+            </button>
+          </li>
+        )}
+        {rows.flatMap((row, index) => [
+          ...(adding && insertAt === index ? [ghost] : []),
+          <li key={row.key} data-key={row.key} className={`maint-route__stop${row.stopId ? "" : " is-new"}`}>
+            <span className="maint-route__dot" aria-hidden="true" />
             <span className="maintenance__stop">
               <span className="maintenance__stop-name">{row.name}</span>
               {!row.stopId && <span className="badge">New</span>}
               {row.also && <span className="badge">Also on {row.also.map((key) => label(...(key.split("|") as [string, string]))).join("; ")}</span>}
             </span>
             <span className="maintenance__actions">
-              <button type="button" className="btn btn--ghost" onClick={() => setRows(rows.filter((_, other) => other !== index))} aria-label={`Remove ${row.name}`}>
-                ✕
+              <button type="button" className="maint-grid__action maint-grid__action--remove" onClick={() => removeRow(index)} aria-label={`Remove ${row.name}`}>
+                <CloseIcon />
               </button>
             </span>
-          </li>
-        ))}
+            <button
+              type="button"
+              className="maint-route__insert maint-route__insert--after"
+              aria-label={`Add a stop after ${row.name}`}
+              onClick={() => pickPlace(index === rows.length - 1 ? AT_END : row.key)}
+            >
+              <PlusIcon />
+            </button>
+          </li>,
+        ])}
+        {adding && insertAt === rows.length && ghost}
       </ol>
+      </section>
 
-      <fieldset className="maintenance__source">
-        <legend>Add a stop</legend>
-        <div className="maintenance__row">
-          <div className="field">
-            <label htmlFor="addStop">Stop</label>
-            <select id="addStop" className="maintenance__select" value={choice} onChange={(event) => setChoice(event.target.value)}>
-              <option value={NEW}>New stop…</option>
-              {[...knownStops].map(([stopId, name]) => (
-                <option key={stopId} value={stopId}>
-                  {name}
-                </option>
-              ))}
-            </select>
+      <section ref={addCard} className="glass glass--card maint__add-stop" aria-labelledby="addStopTitle">
+        <h3 id="addStopTitle" className="maint__add-title">
+          <PlusIcon />
+          Add a stop
+        </h3>
+
+        <div className="maint__step">
+          <span className="maint__step-number" aria-hidden="true">
+            1
+          </span>
+          <div className="maint__step-body">
+            <Segmented
+              label="Kind of stop"
+              options={[
+                { value: NEW, label: "New stop" },
+                { value: "existing", label: "Existing stop" },
+              ]}
+              value={choice === NEW ? NEW : "existing"}
+              onChange={(kind) => {
+                setAdding(true);
+                setChoice(kind === NEW ? NEW : (choice !== NEW ? choice : ([...knownStops.keys()].find((id) => !rows.some((row) => row.stopId === id)) ?? [...knownStops.keys()][0])));
+              }}
+            />
+            {choice === NEW ? (
+              <div className="field">
+                <label htmlFor="newStopName">Name of the new stop</label>
+                <input
+                  id="newStopName"
+                  className="maint__input"
+                  value={newName}
+                  maxLength={100}
+                  placeholder="For example, Praça da Canção"
+                  onChange={(event) => {
+                    setAdding(true);
+                    setNewName(event.target.value);
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="field">
+                <label htmlFor="addStop">Stop</label>
+                <select id="addStop" className="maint__input maint__select" value={choice} onChange={(event) => setChoice(event.target.value)}>
+                  {[...knownStops].map(([stopId, name]) => (
+                    <option key={stopId} value={stopId}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
-          {choice === NEW && (
-            <div className="field">
-              <label htmlFor="newStopName">Name of the new stop</label>
-              <input id="newStopName" className="maintenance__select" value={newName} maxLength={100} onChange={(event) => setNewName(event.target.value)} />
-            </div>
-          )}
-          <div className="field">
+        </div>
+
+        <div className="maint__step">
+          <span className="maint__step-number" aria-hidden="true">
+            2
+          </span>
+          <div className="maint__step-body field">
             <label htmlFor="addPlace">Where to add it</label>
-            <select id="addPlace" className="maintenance__select" value={placeValue} onChange={(event) => setPlace(event.target.value)}>
+            <select
+              id="addPlace"
+              className="maint__input maint__select"
+              value={placeValue}
+              onChange={(event) => {
+                setAdding(true);
+                setPlace(event.target.value);
+              }}
+            >
               {rows.length === 0 ? (
                 <option value={AT_END}>At the start</option>
               ) : (
@@ -288,60 +496,78 @@ export function StopSequenceForm({ lines }: Props) {
                 </>
               )}
             </select>
+            <span className="field__hint">Or press + between two stops of the route.</span>
           </div>
-          {asksToNew && (
-            <div className="field">
-              <label htmlFor="toNew">Minutes from the stop before</label>
-              <input id="toNew" type="number" min={0} max={999} inputMode="numeric" className="maintenance__select" value={toNew} onChange={(event) => setToNew(event.target.value)} />
-            </div>
-          )}
-          {asksToNext && (
-            <div className="field">
-              <label htmlFor="toNext">Minutes to the stop after</label>
-              <input id="toNext" type="number" min={0} max={999} inputMode="numeric" className="maintenance__select" value={toNext} onChange={(event) => setToNext(event.target.value)} />
-            </div>
-          )}
         </div>
+
+        {(asksToNew || asksToNext) && (
+          <div className="maint__step">
+            <span className="maint__step-number" aria-hidden="true">
+              3
+            </span>
+            <div className="maint__step-body">
+              <span className="disruption-form__label">Travel time</span>
+              <div className="maint__span" style={{ "--line": colour } as CSSProperties}>
+                {asksToNew && (
+                  <>
+                    <span className="maint__span-stop">{rows[insertAt - 1].name}</span>
+                    <MinutesField id="toNew" label="Minutes from the stop before" value={toNew} onChange={setToNew} />
+                  </>
+                )}
+                <span className="maint__span-stop maint__span-stop--new">{(choice === NEW ? newName.trim() : knownStops.get(choice)) || "New stop"}</span>
+                {asksToNext && (
+                  <>
+                    <MinutesField id="toNext" label="Minutes to the stop after" value={toNext} onChange={setToNext} />
+                    <span className="maint__span-stop">{rows[insertAt].name}</span>
+                  </>
+                )}
+              </div>
+              <span className="field__hint">The trips&apos; times follow from these minutes; later stops move to match.</span>
+            </div>
+          </div>
+        )}
+
         {sharingLines.length > 0 && (
-          <fieldset className="maintenance__also">
+          <fieldset className="maintenance__also maint__also">
             <legend>
               Also add it where other services run between {rows[insertAt - 1].name} and {rows[insertAt].name}?
             </legend>
-            {sharingLines.map((item) => (
-              <label key={item.lineId} className="maintenance__check">
-                <input
-                  type="checkbox"
-                  checked={alsoLines.includes(item.lineId)}
-                  onChange={(event) =>
-                    setAlsoLines(event.target.checked ? [...alsoLines, item.lineId] : alsoLines.filter((lineOf) => lineOf !== item.lineId))
-                  }
-                />
-                {item.text}
-              </label>
-            ))}
-            <p className="field__hint">
-              Leave them unticked to add the stop to this direction only. A ticked line gets the stop between the same two
-              stops, with the same minutes (swapped in the other direction). Lines that do not run straight between these
-              two stops are not offered.
-            </p>
+            <div className="maint__also-options">
+              {sharingLines.map((item) => (
+                <label key={item.lineId} className="maint__chip">
+                  <input
+                    type="checkbox"
+                    checked={alsoLines.includes(item.lineId)}
+                    onChange={(event) =>
+                      setAlsoLines(event.target.checked ? [...alsoLines, item.lineId] : alsoLines.filter((lineOf) => lineOf !== item.lineId))
+                    }
+                  />
+                  {item.text}
+                </label>
+              ))}
+            </div>
+            <p className="field__hint">Same minutes, swapped in the other direction. Leave them off to change this direction only.</p>
           </fieldset>
         )}
-        {(asksToNew || asksToNext) && (
-          <p className="field__hint">
-            The times of the trips are recalculated from these minutes: the new stop comes that long after the stop
-            before, and the following stops move to match. At the first position, the trips leave the new stop earlier.
-          </p>
-        )}
-        <button type="button" className="btn btn--outline" onClick={add} disabled={(choice === NEW && !newName.trim()) || !minutesReady}>
-          Add to the list
-        </button>
-      </fieldset>
 
-      <p className="field__hint">
-        Stops can be added and removed; they cannot be moved or renamed. An added stop gets its times from the minutes
-        you give, in every trip that runs between its two neighbours. Removing a stop deletes its times from every trip.
-        Removing a stop that other lines also run between the same stops changes those lines too; the review lists them.
-      </p>
+        <div className="maint__add-actions">
+          <button
+            type="button"
+            className="btn btn--primary maint__add-button"
+            onClick={add}
+            disabled={Boolean(missing)}
+            aria-describedby={missing ? "addMissing" : undefined}
+          >
+            <PlusIcon />
+            Add to the list
+          </button>
+          {missing && (
+            <span id="addMissing" className="maint__missing">
+              {missing}
+            </span>
+          )}
+        </div>
+      </section>
       {dirty && (
         <p role="status" className="notice notice--info">
           You have changes that are not saved yet. Press &quot;Review changes&quot; to see what they change, then confirm;
@@ -354,7 +580,7 @@ export function StopSequenceForm({ lines }: Props) {
         </p>
       )}
       {current?.kind === "preview" && (
-        <section className="notice notice--info maintenance__preview" aria-label="Changes before saving">
+        <section ref={reviewBox} className="glass glass--card maint__preview" aria-label="Changes before saving">
           <p>
             <strong>Before saving:</strong>{" "}
             {current.changes.length === 0 ? "the order of the stops does not change." : "these lines and directions will change."}
@@ -422,12 +648,27 @@ export function StopSequenceForm({ lines }: Props) {
               </fieldset>
             );
           })}
+          {state.kind === "refused" && !pending && (
+            <p role="alert" className="notice notice--error">
+              {state.message}
+            </p>
+          )}
           {besideEachOther && (
             <p role="alert" className="notice notice--error">
               Two new stops are next to each other. Save the first one, then add the second.
             </p>
           )}
           <div className="maintenance__row">
+            <button
+              type="button"
+              className="btn btn--ghost maint__discard"
+              onClick={() => {
+                setEdited(null);
+                setReview(null);
+              }}
+            >
+              Discard changes
+            </button>
             <button type="button" className="btn btn--ghost" onClick={() => setReview(null)}>
               Back to editing
             </button>
@@ -438,14 +679,36 @@ export function StopSequenceForm({ lines }: Props) {
           </div>
         </section>
       )}
+      {savedHere && !dirty && closedSave !== state && (
+        <SavedCard title="Stop sequence saved" onDone={() => setClosedSave(state)}>
+          Passengers and the network map see it now.
+          {savedOthers.length > 0 && <> Also changed: {savedOthers.map((item) => label(item.lineId, item.directionId)).join("; ")}.</>}
+        </SavedCard>
+      )}
       <input type="hidden" name="stops" value={JSON.stringify(entries)} />
       <input type="hidden" name="stopTimes" value={JSON.stringify(stopTimes)} />
       {current?.kind !== "preview" && (
-        <button type="button" className="btn btn--primary" onClick={ask} disabled={reviewing || rows.length === 0 || !dirty} aria-busy={reviewing}>
-          {reviewing && <span className="btn__spinner" aria-hidden="true" />}
-          Review changes
-        </button>
+        <div className="maint__bar">
+          <span className="maint__bar-text">{dirty ? "Review what your changes do, then save." : "No changes yet."}</span>
+          {dirty && (
+            <button
+              type="button"
+              className="btn btn--ghost maint__discard"
+              onClick={() => {
+                setEdited(null);
+                setReview(null);
+              }}
+            >
+              Discard changes
+            </button>
+          )}
+          <button type="button" className="btn btn--primary" onClick={ask} disabled={reviewing || rows.length === 0 || !dirty} aria-busy={reviewing}>
+            {reviewing && <span className="btn__spinner" aria-hidden="true" />}
+            Review changes
+          </button>
+        </div>
       )}
+      </div>
     </form>
   );
 }

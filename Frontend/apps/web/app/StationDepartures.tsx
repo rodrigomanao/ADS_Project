@@ -103,6 +103,8 @@ export function StationDepartures({ stopId, colours, quickUse = false }: Props) 
         <ArrowRightIcon />
       </Link>
       {quickUse && load.kind === "ready" && <QuickUse stopId={stopId} next={next} />}
+      {/* While the departures load, quick use's place is kept, so nothing above it moves when it comes. */}
+      {quickUse && load.kind === "loading" && <div className="quick-use__placeholder" aria-hidden="true" />}
     </div>
   );
 }

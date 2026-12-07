@@ -12,7 +12,7 @@
 - **Source**: RF-05 and RF-19 (one requirement, TD-07), RF-06, RF-07, RF-20, RNF-02 to RNF-06 and RNF-11, and
   the team decisions Q-04, Q-05, Q-06, TD-01, TD-02 and TD-06, all in
   [`Structure.md`](../../../../Documentation/Structure.md) (§4.1 for the decisions).
-- **Minimum for the feature freeze of 2026-12-04** (proposed by the student, not a team decision): US1 (create
+- **Minimum to deliver** (proposed by the student, not a team decision): US1 (create
   and close), US2 (show to the passenger) and US3 (announce).
 - **Out of scope**: notifying passengers, subscriptions and matching (009); the staff history page (011);
   timetable changes and `ScheduleChanged` (003, Q-06); computing a new route (Q-04); deleting disruptions (TD-06);

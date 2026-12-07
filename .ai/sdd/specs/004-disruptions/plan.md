@@ -34,7 +34,7 @@ already used by `ticketing` and with versions managed by the Spring Boot parent.
 **Constraints**: one disruption per request key under concurrency; `core` starts without the broker; consultation works
 without disruptions; migration valid on PostgreSQL and H2; no password or token in logs
 
-**Scale/Scope**: 4 operations, 1 new page, 4 changed consultations, 1 event; feature freeze 2026-12-04
+**Scale/Scope**: 4 operations, 1 new page, 4 changed consultations, 1 event
 
 ## Constitution Check
 
@@ -88,14 +88,14 @@ O-01 to O-06 are in the [spec](spec.md#open-questions). Their effect on the work
 ## Deviation from the team process
 
 `Team-Plan.md` asks for a reviewed specification, a plan approved by the affected owners, and U4, before 004 is built.
-On 2026-12-02 the student chose to start the code before them, because of the freeze of 2026-12-04. **Risk**: a change
+On 2026-12-02 the student chose to start the code before them, because of the time left before the final delivery. **Risk**: a change
 to the event contract, to `V8` before it is merged, or to C-01 to C-04 and A-01 to A-15 means rework. Nothing is merged
 without the reviews. Playwright, which `Team-Plan.md` also asks for, does not exist in the web; the journeys are run
 through the gateway (T034) and the Playwright test is left to 012, reported as not done here.
 
 ## Delivery order
 
-The freeze is in two days, so the work lands in three parts that can each be shown: (1) record, close and list, with the
+The work lands in three parts that can each be shown: (1) record, close and list, with the
 event written to the outbox; (2) effects and passenger pages; (3) publication through the broker. The staff page is in
 part 1. If time ends, part 3 is the last one, and what is missing is reported as not delivered.
 

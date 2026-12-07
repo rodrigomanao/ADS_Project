@@ -98,7 +98,12 @@ export default function NetworkMapSection() {
               The network map is temporarily unavailable.
             </p>
           ) : stop ? (
-            <div key={stop.stopId} className="station-card__content station-card__content--stop">
+            <div
+              key={stop.stopId}
+              className="station-card__content station-card__content--stop"
+              // Rows above the departures (label, name, lines, and the closed notice when there is one).
+              style={{ "--stop-rows": closedHere(stop.stopId).length > 0 ? 4 : 3 } as CSSProperties}
+            >
               <p className="station-card__eyebrow">Stop</p>
               <h3 className={stop.name.length > 16 ? "is-long" : undefined}>{stop.name}</h3>
               <ul className="station-card__tips" aria-label="Lines serving this stop">

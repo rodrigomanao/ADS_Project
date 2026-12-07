@@ -17,6 +17,7 @@ vi.mock("next/headers", () => ({
 }));
 
 import { previewStopSequence, saveStopSequence } from "../app/staff/network/actions";
+import { TimetableChanges, timetableChanges } from "../app/staff/timetables/TimetableChanges";
 import { StopSequenceForm } from "../app/staff/network/StopSequenceForm";
 import type { MaintainedLine } from "../app/staff/maintenance-data";
 import { saveTimetable } from "../app/staff/timetables/actions";
@@ -393,7 +394,8 @@ describe("staff maintenance forms", () => {
     const names = () => stopNames();
     expect(names()).toEqual(["Alpha", "Bravo", "Charlie"]);
 
-    fireEvent.change(screen.getByLabelText("Direction"), { target: { value: "return" } });
+    // Redesigned form (2026-12-04): line and direction are radio rows.
+    fireEvent.click(screen.getByRole("radio", { name: "Charlie → Alpha" }));
     expect(names()).toEqual(["Charlie", "Bravo", "Alpha"]);
     expect(screen.queryByText(/not saved yet/)).toBeNull();
     expect(screen.getByRole("button", { name: "Review changes" })).toBeDisabled();
@@ -416,10 +418,52 @@ describe("staff maintenance forms", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove Alpha" }));
     expect(sent()).toEqual([{ name: "Delta", minutesToNext: 3 }, { stopId: "stop-b" }, { stopId: "stop-c" }]);
 
+    // Redesigned card (2026-12-04): an existing stop is picked after choosing "Existing stop".
+    fireEvent.click(screen.getByRole("button", { name: "Existing stop" }));
     fireEvent.change(screen.getByLabelText("Stop"), { target: { value: "stop-a" } });
     fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "6" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
     expect(sent()).toEqual([{ name: "Delta", minutesToNext: 3 }, { stopId: "stop-b" }, { stopId: "stop-c" }, { stopId: "stop-a", minutesFromPrevious: 6 }]);
+  });
+
+  // 2026-12-04, @rodrigomanao: the place can be picked with + on the route, which shows the stop being added there.
+  it("picks the place from the route and shows the stop being added there until it is added", () => {
+    const { container } = render(<StopSequenceForm lines={LINES} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add a stop after Bravo" }));
+    expect((screen.getByLabelText("Where to add it") as HTMLSelectElement).selectedOptions[0].textContent).toBe("After Bravo");
+    fireEvent.change(screen.getByLabelText("Name of the new stop"), { target: { value: "Delta" } });
+    const ghost = container.querySelector(".maint-route__ghost");
+    expect(ghost).toHaveTextContent("Delta");
+    expect(ghost?.previousElementSibling).toHaveTextContent("Bravo");
+    expect(stopNames()).toEqual(["Alpha", "Bravo", "Charlie"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Minutes from the stop before: one more" }));
+    fireEvent.click(screen.getByRole("button", { name: "Minutes to the stop after: one more" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to the list" }));
+    expect(stopNames()).toEqual(["Alpha", "Bravo", "Delta", "Charlie"]);
+    expect(container.querySelector(".maint-route__ghost")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add a stop before Alpha" }));
+    expect((screen.getByLabelText("Where to add it") as HTMLSelectElement).value).toBe("__start__");
+  });
+
+  // 2026-12-04, @rodrigomanao: a disabled "Add to the list" looked like loading; it now says what is missing.
+  it("says what is still needed before a stop can be added", () => {
+    render(<StopSequenceForm lines={LINES} />);
+    const button = screen.getByRole("button", { name: "Add to the list" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription("Type the name of the new stop.");
+    fireEvent.change(screen.getByLabelText("Name of the new stop"), { target: { value: "Delta" } });
+    expect(button).toHaveAccessibleDescription("Give the minutes from Charlie.");
+    fireEvent.change(screen.getByLabelText("Minutes from the stop before"), { target: { value: "2" } });
+    expect(button).toBeEnabled();
+    expect(screen.queryByText(/Give the minutes/)).toBeNull();
+  });
+
+  it("links the two maintenance pages, marking the current one", () => {
+    render(<StopSequenceForm lines={LINES} />);
+    const nav = screen.getByRole("navigation", { name: "Maintenance" });
+    expect(within(nav).getByRole("link", { name: "Network" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Timetables" })).toHaveAttribute("href", "/staff/timetables");
   });
 
   function answerTimetable(trips: { tripId: string; stops: { stopId: string; name: string; scheduledTime: string; dayOffset: number }[] }[]) {
@@ -445,9 +489,12 @@ describe("staff maintenance forms", () => {
     const grid = screen.getByRole("table", { name: "Timetable grid" });
     expect(within(grid).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(expect.arrayContaining([expect.stringContaining("Trip 1")]));
     expect(within(grid).getAllByRole("rowheader").map((cell) => cell.textContent)).toEqual(["Alpha", "Bravo", "Charlie"]);
-    const date = screen.getByLabelText("Applies from") as HTMLInputElement;
-    expect(date.value).toBe("2026-12-04");
-    expect(date.min).toBe("2026-12-04");
+    // Redesigned form (2026-12-04): the day comes from the site's calendar, which disables days before tomorrow.
+    const date = document.querySelector<HTMLInputElement>('input[name="effectiveFrom"]');
+    expect(date?.value).toBe("2026-12-04");
+    fireEvent.click(screen.getByRole("button", { name: /^Applies from/ }));
+    expect(screen.getByRole("button", { name: "Friday, 4 December 2026" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Thursday, 3 December 2026" })).toBeDisabled();
     expect(screen.queryByText(/source/i)).toBeNull();
   });
 
@@ -494,7 +541,7 @@ describe("staff maintenance forms", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add empty trip" }));
     expect(screen.getByLabelText("Trip 2, Alpha")).toHaveValue("");
     expect(screen.getByLabelText("Trip 2, Charlie")).toHaveValue("");
-    expect(screen.getByLabelText(/Minutes for the copy \(⧉\) and shift \(⇥\) buttons/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Minutes for the copy")).toBeInTheDocument();
   });
 
   // 2026-12-03, @hramos08: changing one stop's time moves the later stops of the trip; trips go in departure order.
@@ -523,23 +570,126 @@ describe("staff maintenance forms", () => {
     expect(screen.getByLabelText("Trip 2, Alpha")).not.toHaveAttribute("aria-invalid", "true");
   });
 
-  it("copies a trip with a shift, shifts a whole trip and deletes a trip", async () => {
+  // 2026-12-04, @rodrigomanao: a trip is moved by dragging its header (or with the arrow keys), not with a button.
+  it("copies a trip with a shift, moves a whole trip and deletes a trip", async () => {
     answerTimetable(ONE_TRIP);
     const { container } = render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
     await screen.findByLabelText("Trip 1, Alpha");
 
-    fireEvent.change(screen.getByLabelText(/Minutes for the copy/), { target: { value: "15" } });
+    fireEvent.change(screen.getByLabelText("Minutes for the copy"), { target: { value: "15" } });
     fireEvent.click(screen.getByRole("button", { name: "Copy trip 1 with the shift" }));
     expect(screen.getByLabelText("Trip 2, Alpha")).toHaveValue("07:15");
     expect(screen.getByLabelText("Trip 2, Charlie")).toHaveValue("07:35");
 
-    fireEvent.change(screen.getByLabelText(/Minutes for the copy/), { target: { value: "-5" } });
-    fireEvent.click(screen.getByRole("button", { name: "Shift trip 2" }));
+    expect(screen.queryByRole("button", { name: /^Shift trip/ })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Move trip 2" }), { key: "ArrowLeft", shiftKey: true });
     expect(screen.getByLabelText("Trip 2, Alpha")).toHaveValue("07:10");
+    fireEvent.keyDown(screen.getByRole("button", { name: "Move trip 2" }), { key: "ArrowRight" });
+    expect(screen.getByLabelText("Trip 2, Alpha")).toHaveValue("07:11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "Move trip 2" }), { key: "ArrowLeft" });
 
     fireEvent.click(screen.getByRole("button", { name: "Remove trip 1" }));
     const sent = JSON.parse((container.querySelector('input[name="trips"]') as HTMLInputElement).value);
     expect(sent).toEqual([{ times: ["07:10", "", "07:30"] }]);
+  });
+
+  it("moves a trip by dragging its header sideways, a minute for every six pixels", async () => {
+    answerTimetable(ONE_TRIP);
+    render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+    await screen.findByLabelText("Trip 1, Alpha");
+
+    const handle = screen.getByRole("button", { name: "Move trip 1" });
+    fireEvent.pointerDown(handle, { button: 0, clientX: 100, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 160, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 160, pointerId: 1 });
+    expect(screen.getByLabelText("Trip 1, Alpha")).toHaveValue("07:10");
+    expect(screen.getByLabelText("Trip 1, Charlie")).toHaveValue("07:30");
+  });
+
+  it("says how far a moved trip moved, and lists every change only on request", () => {
+    const before = Array.from({ length: 10 }, (_, index) => ({ tripId: `t-${index}`, times: [`0${index}:00`, "", `0${index}:20`] }));
+    const after = before.map((trip) => shiftTrip(trip, 30));
+    const changes = timetableChanges(before, after, STOPS);
+    expect(changes[0]).toMatchObject({ kind: "changed", number: 1, from: "00:00", to: "00:30", moved: 30 });
+    render(<TimetableChanges changes={[...changes, ...timetableChanges(before, before.slice(1), STOPS)]} />);
+    expect(screen.getAllByRole("listitem").filter((item) => item.closest('[aria-label="Changed trips"]'))).toHaveLength(8);
+    fireEvent.click(screen.getByRole("button", { name: /^Show all \d+ changes$/ }));
+    expect(screen.getByText("Removed (1)")).toBeInTheDocument();
+    expect(screen.getByText("left 00:00")).toBeInTheDocument();
+  });
+
+  // 2026-12-04, @rodrigomanao: a save shows a saved card, as a purchase does, and the grid then shows the saved version.
+  it("after saving, shows the saved card and keeps the saved version as the grid", async () => {
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") return json(201, { timetableVersionId: "v-2", lineId: "line-1", directionId: "outbound", serviceDayType: "WEEKDAY", effectiveFrom: "2026-12-04" });
+      return url.includes("/timetables")
+        ? json(200, { lineId: "line-1", directionId: "outbound", serviceDayType: "WEEKDAY", trips: ONE_TRIP })
+        : json(200, { lineId: "line-1", directionId: "outbound", stops: STOPS });
+    });
+    render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+    await screen.findByLabelText("Trip 1, Alpha");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add empty trip" }));
+    fireEvent.change(screen.getByLabelText("Trip 2, Alpha"), { target: { value: "08:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Preview changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm and save" }));
+
+    const saved = await screen.findByRole("region", { name: "Saved" });
+    expect(within(saved).getByRole("status")).toHaveTextContent("Timetable saved2 trips, from Fri, 4 Dec 2026.");
+    expect(screen.queryByRole("region", { name: "Changes before saving" })).toBeNull();
+    expect(screen.getByLabelText("Trip 2, Alpha")).toHaveValue("08:00");
+    expect(screen.getByText("Saved · from Fri, 4 Dec 2026")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Discard changes" })).toBeNull();
+
+    fireEvent.click(within(saved).getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByRole("region", { name: "Saved" })).toBeNull();
+  });
+
+  // TIMETABLE_VERSION_EXISTS (contract, 409): the page says why and offers the next day (2026-12-04, @rodrigomanao).
+  it("when a version already starts on the chosen day, offers the next day", async () => {
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") return json(409, { code: "TIMETABLE_VERSION_EXISTS", message: "A timetable version already starts on this date." });
+      return url.includes("/timetables")
+        ? json(200, { lineId: "line-1", directionId: "outbound", serviceDayType: "WEEKDAY", trips: ONE_TRIP })
+        : json(200, { lineId: "line-1", directionId: "outbound", stops: STOPS });
+    });
+    const { container } = render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+    await screen.findByLabelText("Trip 1, Alpha");
+    fireEvent.click(screen.getByRole("button", { name: "Add empty trip" }));
+    fireEvent.change(screen.getByLabelText("Trip 2, Alpha"), { target: { value: "08:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Preview changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm and save" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("A version of this timetable already starts on Fri, 4 Dec 2026.");
+    fireEvent.click(within(alert).getByRole("button", { name: "Apply from Sat, 5 Dec 2026" }));
+    expect(container.querySelector<HTMLInputElement>('input[name="effectiveFrom"]')?.value).toBe("2026-12-05");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Confirm and save" })).toBeEnabled();
+  });
+
+  // 2026-12-04, @rodrigomanao: changes can be forgotten before saving.
+  it("discards the changes and goes back to the timetable in effect", async () => {
+    answerTimetable(ONE_TRIP);
+    render(<TimetableForm lines={LINES} firstAllowedDate="2026-12-04" />);
+    await screen.findByLabelText("Trip 1, Alpha");
+    expect(screen.queryByRole("button", { name: "Discard changes" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add empty trip" }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview changes" }));
+    fireEvent.click(within(screen.getByRole("region", { name: "Changes before saving" })).getByRole("button", { name: "Discard changes" }));
+    expect(screen.queryByRole("region", { name: "Changes before saving" })).toBeNull();
+    expect(screen.queryByLabelText("Trip 2, Alpha")).toBeNull();
+    expect(screen.getByLabelText("Trip 1, Alpha")).toHaveValue("07:00");
+  });
+
+  it("discards the stop changes that are not saved", () => {
+    render(<StopSequenceForm lines={LINES} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Alpha" }));
+    expect(stopNames()).toEqual(["Bravo", "Charlie"]);
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(stopNames()).toEqual(["Alpha", "Bravo", "Charlie"]);
+    expect(screen.getByRole("button", { name: "Review changes" })).toBeDisabled();
   });
 
   it("shows each error in its cell and blocks the preview until it is fixed; a trip past midnight is the next day", async () => {
@@ -573,10 +723,18 @@ describe("staff maintenance forms", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy trip 1 with the shift" }));
     fireEvent.click(screen.getByRole("button", { name: "Preview changes" }));
 
+    // 2026-12-04, @rodrigomanao: one short row per trip; the stop by stop times only behind "Details".
     const preview = screen.getByRole("region", { name: "Changes before saving" });
-    expect(within(preview).getByText("Starts 07:30 at Alpha")).toBeInTheDocument();
-    expect(within(preview).getByText("Starts 07:00 at Alpha: Bravo (none) → 07:10")).toBeInTheDocument();
-    expect(within(preview).getByText(/applies from 2026-12-04/)).toBeInTheDocument();
+    expect(within(preview).getByText("Added (1)")).toBeInTheDocument();
+    expect(within(preview).getByText("Changed (1)")).toBeInTheDocument();
+    const rows = within(within(preview).getByRole("list", { name: "Changed trips" })).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("ChangedTrip 1leaves 07:001 stop");
+    expect(rows[1]).toHaveTextContent("AddedTrip 2leaves 07:30");
+    expect(within(preview).queryByRole("table")).toBeNull();
+    fireEvent.click(within(rows[0]).getByRole("button", { name: "Details of trip 1" }));
+    const details = within(preview).getByRole("table", { name: "Trip 1, stop by stop" });
+    expect(within(details).getByRole("row", { name: "Bravo — 07:10" })).toBeInTheDocument();
+    expect(within(preview).getByText(/applies from Fri, 4 Dec 2026/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm and save" })).toHaveAttribute("type", "submit");
 
     fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));

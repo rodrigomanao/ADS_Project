@@ -26,10 +26,15 @@ const DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", day: "
 
 /**
  * Passenger profile (spec 005 US4; FR-009; P-08) and landing page of the passenger area (P-12): the profile on the
- * left and, on the right, the newest tickets (006 US2) with a way to all of them and to buy more. Reads only the
+ * left and, on the right, the newest tickets (006 US2) with a way to all of them and to buy more, and under them
+ * the way to notifications and what the passenger follows (009). Reads only the
  * caller's own account (`GET /api/v1/accounts/me`) and tickets. Signing out is here, under the profile.
  */
-export default async function AccountPage() {
+type Props = { searchParams?: Promise<{ welcome?: string }> };
+
+export default async function AccountPage({ searchParams }: Props = {}) {
+  // Just registered and signed in (2026-12-05): the account says so once.
+  const welcome = (await searchParams)?.welcome === "1";
   let account: Account | undefined;
   try {
     const { status, body } = await callCoreAsUser<Account>("/api/v1/accounts/me", { method: "GET" });
@@ -46,6 +51,11 @@ export default async function AccountPage() {
   return (
     <>
       <PageIntro title="My account">{account ? `Hello, ${account.name}.` : "Your passenger profile."}</PageIntro>
+      {welcome && (
+        <p role="status" className="notice notice--success account-welcome enter" style={{ "--i": 1 } as CSSProperties}>
+          Your account is ready and you are signed in. Buy a ticket or follow the lines you use.
+        </p>
+      )}
       <div className="account-layout">
         <section className="glass glass--card profile-card enter" style={{ "--i": 2 } as CSSProperties} aria-label="Profile">
           <h2 className="account-panel__title">Your details</h2>
@@ -63,6 +73,8 @@ export default async function AccountPage() {
           </div>
         </section>
 
+        {/* The right column (2026-12-04, @rodrigomanao): the newest tickets, compact, and service changes under them. */}
+        <div className="account-side">
         <section
           className="glass glass--card account-tickets enter"
           style={{ "--i": 3 } as CSSProperties}
@@ -138,6 +150,7 @@ export default async function AccountPage() {
             </Link>
           </div>
         </section>
+        </div>
       </div>
     </>
   );

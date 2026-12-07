@@ -1,3 +1,4 @@
+import type { TicketTypeCode } from "../../../lib/tickets-api";
 import type { ValidationDecision, ValidationRequest } from "../../../lib/validations-api";
 
 /** A trip of today that the validator offers: its departure and its stops in order. */
@@ -16,7 +17,8 @@ export type ValidationOutcome =
   | { kind: "unknown" };
 
 /** A ticket the passenger can validate. */
-export type ValidatorTicket = { id: string; name: string; expiresAt: string | null };
+/** `ticketType` gives the ticket its colour in the pickers (2026-12-04); left out, the ticket shows in ink. */
+export type ValidatorTicket = { id: string; name: string; expiresAt: string | null; ticketType?: TicketTypeCode };
 
 /**
  * Who is looking: a passenger with their active tickets and a first attempt identifier (created on the server, 006

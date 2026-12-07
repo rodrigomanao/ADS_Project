@@ -2896,7 +2896,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** the student edits and publishes it.
 
-### PR-2026-12-04-01 — Specification and plan of feature 007 ticket validation
+### PR-2026-12-04-27 — Specification and plan of feature 007 ticket validation
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2914,12 +2914,12 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 answered C-01 and C-02 and reviews the spec and plan before the team review. No co-author line in the commit.
 
-### PR-2026-12-04-02 — Does validation change occupancy? (feature 007)
+### PR-2026-12-04-28 — Does validation change occupancy? (feature 007)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
 - **Tool:** Claude Code (desktop app), Claude Opus 5.5
-- **Context:** the 007 spec and plan of PR-2026-12-04-01; 008's contracts and `TicketValidatedListener`
+- **Context:** the 007 spec and plan of PR-2026-12-04-27; 008's contracts and `TicketValidatedListener`
 
 **Prompt:** "In the plan, did you say that whenever a ticket is used the occupancy must change, or did you not remember that detail?"
 
@@ -2927,7 +2927,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 asked the question while reviewing the plan.
 
-### PR-2026-12-04-03 — When is occupancy released? (feature 007)
+### PR-2026-12-04-29 — When is occupancy released? (feature 007)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2940,7 +2940,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 asked the question; no change was requested.
 
-### PR-2026-12-04-04 — Code of feature 007 ticket validation
+### PR-2026-12-04-30 — Code of feature 007 ticket validation
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2958,7 +2958,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 asked for the code and reviews it before the pull request. No co-author line in the commit.
 
-### PR-2026-12-04-05 — Use a ticket from the timetables trip card (007)
+### PR-2026-12-04-31 — Use a ticket from the timetables trip card (007)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2974,7 +2974,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 asked for the change and reviews it before the pull request. No co-author line in the commit.
 
-### PR-2026-12-04-06 — Quick use of a ticket from the map's stop card (007)
+### PR-2026-12-04-32 — Quick use of a ticket from the map's stop card (007)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -2990,7 +2990,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 asked for the change and reviews it before the pull request. No co-author line in the commit.
 
-### PR-2026-12-04-07 — Fix the quick use button widening the stop card (007)
+### PR-2026-12-04-33 — Fix the quick use button widening the stop card (007)
 
 - **Date used:** 2026-12-04
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -3059,6 +3059,485 @@ student did not say what was tested or the result.
 **Open point for the team:** the RNF-09 load test (10 concurrent users) must not run from one IP through the gateway, or it will meet the 60-per-minute limit; it can target the services directly or the limit can be raised for it.
 
 **Human review and intervention:** @hramos08 pasted the checklist, chose the rate-limiting option and the limits, and reviews the change before the pull request. No co-author line in the commit.
+
+### PR-2026-12-04-10 — Staff network and timetable pages redesign (feature 003)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright for screenshots
+- **Context:** screenshot of `/staff/timetables`; `TimetableForm.tsx`, `StopSequenceForm.tsx`, their tests, and the occupancy and disruption pages as the visual reference
+
+**Prompt:** "My colleague built the staff part of 003 but the UI is very bad; use the GSAP skills and make it intuitive and beautiful like you did for the others."
+
+**Effect:**
+- Both pages use the occupancy board layout: a sticky card on the left with the line and direction as coloured rows that bloom (new shared `app/ui/ChoiceList.tsx`), the service day as a segmented control, the day it applies from in the site calendar (`DatePicker` gained `min`), and the long help folded into "How the grid works" / "How changes work".
+- Timetables: a heading with the line colour and live facts (trips, first and last departure, cells to fix, edited); a tools card (time field, add buttons, a minutes stepper); the grid with a sticky stop column and header, SVG icon buttons instead of ⧉ ⇥ ✕, next-day and error states; a preview card with added, removed and changed groups; a sticky action bar.
+- Network: the stops drawn as a route in the line colour; the add-a-stop card; the review card; the same action bar.
+- Motion (GSAP, none with reduced motion): rows settle in when a timetable or direction loads, a new or copied trip column and an added stop light up, a removed stop fades out, the preview and review cards slide in.
+- Behaviour, server actions and `lib/staff-maintenance` are unchanged.
+- **Tests changed because the controls changed** (not to make code pass): the direction is picked as a radio row; "Applies from" is checked through the hidden field and the calendar's disabled days; the minutes field label is now "Minutes for copy and shift".
+- **Checks:** web lint, typecheck and the 353 tests pass; both pages checked in the browser at 1440 and 390 px on `make up`. `npm run build` passes too. `npm run e2e` and saving through the pages were not run.
+
+**Human review and intervention:** @rodrigomanao asked for the redesign and reviews it before committing.
+
+### PR-2026-12-04-11 — Discard changes and drag to move a trip (feature 003)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright to drag a trip in the browser
+- **Context:** the redesigned `/staff/timetables` from PR-2026-12-04-10 and a screenshot of it
+
+**Prompt:** "I need to be able to forget the changes before saving. Those 3 buttons are not very intuitive; there should only be two, copy and delete, and moving trips should be done by dragging with the mouse."
+
+**Effect:**
+- Timetables: each trip keeps only copy and remove. A trip is moved by dragging its header sideways (one minute for every 6 px): the column follows the pointer, a chip shows the new departure, and releasing shifts the trip and the trips it reaches, as the old shift button did (`shiftTrips`, unchanged). The header is focusable, and the arrow keys move it by one minute (five with Shift). The minutes field now serves only the copy ("Minutes for the copy").
+- "Discard changes" in the action bar and in the preview of both pages goes back to what is in effect (timetables) or saved (stops).
+- The number field no longer shows the browser's spin arrows.
+- **Tests changed because the requirement changed:** the shift button test now moves the trip with the keyboard; new tests for dragging and for discarding on both pages.
+- **Checks:** web lint, typecheck, 356 tests and build pass; dragging and discarding checked in the browser on `make up`. `npm run e2e` was not run.
+
+**Human review and intervention:** @rodrigomanao asked for the change after trying the page and reviews it before committing.
+
+### PR-2026-12-04-12 — Short timetable preview with details on request (feature 003)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright for screenshots
+- **Context:** a screenshot of the preview's "Changed (62)" list, each item a long line of every stop's times
+
+**Prompt:** "This isn't good either. Say that something changed, like trip 1 and trip 2, and have a button to see the details; that is where it shows this."
+
+**Effect:**
+- New `app/staff/timetables/TimetableChanges.tsx`: the preview shows the counts (Added, Changed, Removed), then one row per trip: its number (and the number it had, when it moved), when it left and leaves now, and "+60 min" when every stop moved the same, or how many stops changed. "Details" opens that trip's stops with the times before and after. The first 8 rows show until "Show all".
+- `compareTimetables` in `lib/staff-maintenance` is unchanged; the preview no longer uses it.
+- The preview's entrance animation runs only when it opens, not again on every change inside it.
+- **Tests changed because the requirement changed:** the preview test reads the rows and opens the details; a new test checks the minutes moved and "Show all".
+- **Checks:** web lint, typecheck, 357 tests and build pass; the preview checked in the browser at 1440 and 390 px on `make up`. `npm run e2e` was not run (its check for "Added (1)" still matches the counts).
+
+**Human review and intervention:** @rodrigomanao asked for it after trying the preview and reviews it before committing.
+
+### PR-2026-12-04-13 — Saved card after a timetable or stop change (feature 003)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright to save a change on the local stack
+- **Context:** a screenshot of the timetable preview; after "Confirm and save" nothing seemed to happen
+
+**Prompt:** "I pressed confirm and nothing appeared. I want an animation like the one for buying tickets, and then everything shows up already updated."
+
+**Effect:**
+- Cause: the "saved" message was shown at the top of the column, out of view, and the preview stayed open.
+- New shared `app/ui/SavedCard.tsx`: where the preview was, a card slides in, takes the focus, and draws the same tick as a confirmed ticket purchase, with "Keep editing" to close it. Used on both pages; a refusal now shows inside the preview, next to its buttons.
+- Timetables: after a save the grid shows the version just saved and settles in again after the tick; the heading says "Saved · from <day>", and the next preview compares with that version. `core` returns no ids for the new trips, so they get ids of this page only (saving reads the times alone).
+- Open question for the 003 owner: when the page is opened again, it shows the timetable in effect today (FR-003), not a version saved for a later day.
+- **Tests:** a new test saves through the page and checks the card and the grid.
+- **Checks:** web lint, typecheck, 358 tests and build pass; a change saved through the page on `make up` showed the card and the saved grid. `npm run e2e` was not run.
+
+**Human review and intervention:** @rodrigomanao asked for it after trying the save and reviews it before committing.
+
+### PR-2026-12-04-14 — Add-a-stop card and the Network/Timetables switch (feature 003)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright for screenshots
+- **Context:** a screenshot of the "Add a stop" card on `/staff/network`
+
+**Prompt:** "This add stop is all bad too. I also want a different button, in a different place, to switch between network and timetables."
+
+**Effect:**
+- "Add a stop" is a card with three numbered steps: new or existing stop (segmented), where to add it, and the travel time drawn as a small route (stop before, minutes, the new stop, minutes, stop after) with − and + steppers. The "also add it" lines are chips. Long hints were shortened.
+- On the route, + between two stops (on hover, always on touch screens) picks the place, and the stop being added shows there, dashed in amber, until it is added.
+- New `app/staff/MaintenanceSwitch.tsx`: a Network / Timetables pill at the top of the choice card of both pages; the dark pill slides to the other page before it opens (GSAP; at once with reduced motion). The back line keeps only "Staff area".
+- Follow-up the same day ("this is half broken", with a screenshot): the site's running-text link hairline showed under the switch's links; the switch now removes it and has a softer shadow.
+- Behaviour, labels used by the e2e test and the server actions are unchanged.
+- **Tests changed because the controls changed:** an existing stop is picked after "Existing stop". New tests for + on the route with the stop being added, the minute steppers and the switch.
+- **Checks:** web lint, typecheck, 360 tests and build pass; both widths checked in the browser on `make up`, and the switch opens the other page. `npm run e2e` was not run.
+
+**Human review and intervention:** @rodrigomanao asked for it after trying the page and reviews it before committing.
+
+### PR-2026-12-04-15 — A day that already starts a version (feature 003)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** a screenshot of the preview with "A timetable version already starts on this date."
+
+**Prompt:** "And I keep getting this error."
+
+**Effect:**
+- Cause: `core` refuses a second version starting on the same day (`TIMETABLE_VERSION_EXISTS`, 409, in the 003 contract). An earlier save on 2026-12-05 had worked but was not visible then (see PR-2026-12-04-13). The rule is unchanged.
+- `saveTimetable` now returns the day that is taken with that refusal. The preview says which day already starts a version (and when it is the one just saved), and offers "Apply from <next day>", which changes the day and keeps the preview open. The preview shows the day as "Sat, 5 Dec 2026".
+- Open question for the 003 owner, now visible: the editor always opens the timetable in effect today (FR-003), so a version for a later day starts again from today's trips, not from a version already saved for a later day.
+- **Tests:** a new test for the refusal and the offered day; the preview test reads the new date format.
+- **Checks:** web lint, typecheck, 361 tests and build pass; on `make up` the weekday timetable gave the refusal for Sat 5 Dec, and saving with "Apply from Sun, 6 Dec 2026" worked. `npm run e2e` was not run.
+
+**Human review and intervention:** @rodrigomanao reported the error and reviews the change before committing.
+
+### PR-2026-12-04-16 — A disabled button that looked like loading (feature 003 and site-wide)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** a screenshot of "Add to the list" on `/staff/network`, with a name typed and no minutes
+
+**Prompt:** "And this button is always loading."
+
+**Effect:**
+- Cause: the button was disabled because the minutes from the stop before were missing, but `.btn:disabled` used the busy (progress) cursor across the site, and a disabled primary button was a faded amber.
+- Site-wide: a disabled button shows the not-allowed cursor; the busy cursor stays only on a button that is waiting (`aria-busy`).
+- Maintenance pages: a disabled primary button is grey. Next to "Add to the list" the page says what is missing (the name, or the minutes from or to a named stop), linked to the button as its description.
+- **Tests:** a new test for the message and when the button turns on.
+- **Checks:** web lint, typecheck, 362 tests and build pass; on `make up` the button showed "Give the minutes from Serpins" and the not-allowed cursor. `npm run e2e` was not run.
+
+**Human review and intervention:** @rodrigomanao reported it and reviews the change before committing.
+
+### PR-2026-12-04-17 — Feature 010 web foundation: specification and common states
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright for screenshots
+- **Context:** `Documentation/Team-Plan.md` (010), `Documentation/Structure.md` (RNF-18, Q-05), the 005 plan (O-02), the 008 spec as the format, and the web code
+
+**Prompt:** "On this same branch, let's do 010 now."
+
+**Effect:**
+- Questions asked first, answered by @rodrigomanao: record the hand-written clients as a decision instead of generating clients from OpenAPI; build the not-found and error pages now; record that 010 owns `proxy.ts` and the session code without moving files. Running Playwright in CI was not chosen and stays open (O-01).
+- New `.ai/sdd/specs/010-web-foundation/` with `spec.md` (4 user stories, FR-001 to FR-012, SC-001 to SC-004, decisions D-1 to D-3, open O-01 and O-02), `plan.md`, `tasks.md` (T001 to T009 record what was built with other features; T010 to T015 done; T016 to T018 open) and `validation.md`.
+- New `app/not-found.tsx`, `app/error.tsx`, `app/loading.tsx` and `app/ui/LostLine.tsx` (a line that runs out, drawn in CSS, with a reduced-motion path); `tests/common-states.test.tsx`. The error page shows the error reference and never its message.
+- `proxy.ts` comment: owned by 010 (D-2). `Team-Plan.md`: 010 Spec, Plan and Built ticked, Dev not. Specs `README.md`: row for 010.
+- While writing, one statement was corrected against the code: a body of the wrong shape is reported as an error, not as "unavailable".
+- **Checks:** web lint, typecheck, 365 tests and build pass; on `make up` an unknown address answers 404 with the new page at 1440 and 390 px. Not run: the error page on the stack, SC-001 and SC-003 route by route, `npm run e2e`.
+
+**Human review and intervention:** @rodrigomanao chose the scope and reviews the documents and code before committing.
+
+### PR-2026-12-04-18 — Close feature 010: smoke test after each deployment to development
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright in Docker (`mcr.microsoft.com/playwright:v1.65.2-noble`)
+- **Context:** the 010 spec and its open items, `.github/workflows/deploy.yml`, `.github/scripts/check-workflows.sh`, `Documentation/Pipeline.md` §11, the gateway configuration
+
+**Prompt:** "OK, calm down, let's finish 010; we'll do that [the Playwright test] on dev then."
+
+**Effect:**
+- New `Frontend/apps/web/e2e/smoke.spec.ts`: four read-only checks through the gateway (home page with `core`'s lines, tickets page without "temporarily unavailable", 404 page, `/staff` to sign-in). `playwright.config.ts`: `E2E_CHANNEL=""` uses Playwright's own Chromium; the default stays the installed Chrome.
+- `deploy.yml`: step "Smoke test the deployed site (Playwright)" after `deploy.sh`, in Playwright's official image with `--network host` against `http://localhost`, as the runner's user; a failure marks the commit failed on development, so it cannot be promoted. Job time limit 20 → 30 minutes for the first image pull. `Pipeline.md` §11 documents it.
+- 010: O-01 answered by D-4 (FR-013, SC-005); O-02 found already fixed by @hramos08 (`98f4292`, 2026-12-02) and checked; T017 and T018 done; T016 and T019 (first run on the development VM) open. Team-Plan and specs README updated.
+- **Checks:** smoke test in the same image against `make up` through the gateway: 4 passed; with `ticketing` stopped, the tickets test failed and the other 3 passed. Server action of `/staff/timetables` 200 through the gateway and on port 3000. `check-workflows.sh` passes; web lint, typecheck, 365 tests and build pass. Not run: the new step on the development VM (it runs after the merge to `main`).
+
+**Human review and intervention:** @rodrigomanao chose to run the Playwright test on development after each deployment and reviews the workflow change before committing.
+
+### PR-2026-12-04-19 — Earlier and Later in the journey planner take the same step
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** `app/timetables/JourneyPlanner.tsx`, `app/api/journeys/route.ts`, `lib/journeys.ts`; later a screenshot of "The result is not known" on `/account/subscriptions`
+
+**Prompt:** "Fix the Earlier and Later buttons. Sometimes Earlier does not work because the buses are more than an hour apart. I want going back to be the same as going forward." Then: "And why does this not work?" (the screenshot).
+
+**Effect:**
+- Cause: "Later" asked for the trips from a minute after the last one shown (a whole page on); "Earlier" asked from 60 minutes before the first one, so with trips more than an hour apart it showed the same page again.
+- New `planJourneysBefore` in `lib/journeys.ts` (the page before a time, as many journeys as a page); `/api/journeys` accepts `before=HH:mm` (up to 47:59) and answers where that page starts. "Earlier" asks for the page before the first trip shown and starts there, so going back is the same step as going forward. "No earlier trips" / "No later trips" when there is no page on that side (the last page, with trips after midnight, included).
+- The screenshot: not a fault of feature 009. The page had been loaded before the web was rebuilt on the local stack, and Next.js answered "Failed to find Server Action … from an older or newer deployment"; after a reload, following Arregaça worked.
+- **Tests:** a test of the page before with trips more than an hour apart, and of `before` in `/api/journeys`.
+- **Checks:** web lint, typecheck, 600 tests and build pass. On `make up`, Sundays from Coimbra-B to Serpins: three pages back and three forward gave the same pages; the first page showed "No later trips".
+
+**Human review and intervention:** @rodrigomanao reported both and reviews the change before committing.
+
+### PR-2026-12-04-20 — Account page: tickets and service changes in one column
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** a screenshot of `/account` after feature 009 (profile, tickets, and "Service changes" across the page)
+
+**Prompt:** "Make the tickets card smaller and put the notifications card below it, so there is one card on the left and two on the right."
+
+**Effect:**
+- `app/account/page.tsx`: the tickets card and the "Service changes" card (009) are in one right-hand column (`account-side`); the profile stays on the left. The three newest tickets stay (006 test), in tighter rows.
+- `globals.css`: `.account-side` styles; "Service changes" stacks its text and buttons.
+- Follow-up ("make the left card the same height as the right ones"): the profile card stretches to the right column's height and its sign-out row sits at the bottom (checked: both columns from 295 to 858 px at 1440 px).
+- **Checks:** web lint, typecheck, 600 tests and build pass; on `make up` with a passenger account and three tickets bought locally, at 1440 and 390 px.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
+### PR-2026-12-04-21 — Notification bell in the header
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** `app/ui/SiteHeader.tsx`, feature 009's `countUnread` and notifications page; a screenshot of an app icon with a red number badge
+
+**Prompt:** "In the nav bar I want a bell with a number when there are notifications, like this, and clicking it goes straight there."
+
+**Effect:**
+- New `app/ui/NotificationBell.tsx` in the header of a signed-in passenger (not staff): a bell to `/account/notifications` with a red badge of the unread number ("99+" above 99), named for screen readers ("Notifications, 3 unread"); the badge pops in, with no motion when reduced motion is asked.
+- New `app/api/notifications/unread/route.ts`: the passenger's unread number from `notification` (009 `countUnread`, 1.5 s limit); 401 without a passenger session; `null` when `notification` does not answer, and then the bell shows no badge. The header is part of the layout, which Next.js keeps across pages, so the bell asks again on each page, when the tab comes back and every 30 seconds.
+- `BellIcon` in `app/ui/icons.tsx`; styles in `globals.css`.
+- **Tests:** `tests/notification-bell.test.tsx` (badge, "99+", no badge for 0 or unknown, the route's answers); a header test that a passenger has the bell and staff do not. `tests/signed-in.test.tsx`'s mock of `next/navigation` gained `usePathname`, which the bell uses (setup only; no assertion changed).
+- **Checks:** web lint, typecheck, 604 tests and build pass; on `make up` with a passenger account with one unread notification, the bell showed 1 at 1440 and 390 px and opened the notifications page.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
+### PR-2026-12-04-22 — Line dialog: no scrollbar or sideways shift while it opens
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** a screenshot in Safari of the green line's dialog on the home page, with a horizontal scrollbar and the title cut on the left while it opened
+
+**Prompt:** "This is still not fixed: when I open the green line's card, this green bar appears for a moment."
+
+**Effect:**
+- Cause: the dialog grows out of the line's card (GSAP Flip). For about 200 ms the panel is narrower than the route inside it (up to 483 px less at 1440 px), and the panel has `overflow: auto`, so a scrollbar showed; the automatic focus on "Close" (on the right) also scrolled the panel sideways in Safari.
+- `app/AvailableLines.tsx`: while the panel grows it has `is-growing` (`overflow: hidden` in `globals.css`) and its horizontal scroll is kept at 0 on every frame; both end when it has grown.
+- **Checks:** web lint, typecheck, 604 tests and build pass. On `make up` (Chromium), sampled every 50 ms while it opened, with a sideways scroll of 200 px forced at the start as Safari did: scroll 0 and overflow hidden during the growth, then `auto`; no scrollbar and the full title in the middle frame. Not checked in Safari itself.
+
+**Human review and intervention:** @rodrigomanao reported it and reviews the change before committing.
+
+### PR-2026-12-04-23 — Notification toast after signing in and when a new one arrives
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** the notification bell (PR-2026-12-04-21) and feature 009's inbox API
+
+**Prompt:** "When the person signs in, I want the notification to appear as a toast and then disappear. But only when they sign in, and when another new notification appears."
+
+**Effect:**
+- New `app/ui/NotificationToast.tsx`: a toast in the bottom right corner with up to three of the newest unread notifications ("Delay · Line …: 5 min late"), "and N more", "See all" to the notifications and "Close"; it slides in (GSAP), stays 7 seconds (longer while pointed at or focused), slides out; `role="status"`; drawn in the page's body (inside the header, with its backdrop filter, a fixed box stuck to the header).
+- `app/ui/NotificationBell.tsx`: shows it only (a) after a sign-in: the session's expiry, which a new sign-in changes, is kept in `localStorage` once its toast was shown; (b) when the unread number goes up (the last number is kept per tab in `sessionStorage`). Other pages, reloads and the same number show none. Storage errors only mean a toast may show again.
+- `app/api/notifications/unread/route.ts`: answers the session key too and, with `?latest=1` (asked only for a toast), the newest unread notifications from 009's `listNotifications`, each as a short title and line.
+- **Tests:** toast once after signing in and not again in the same sign-in; toast when the number goes up, none when it stays; the route's short lines; the route test now passes a request (its answer gained `session`).
+- **Checks:** web lint, typecheck, 606 tests and build pass. On `make up`, signing in through the form: the toast named the unread notification ("Stop closed · Not served: Arregaça"), left after about 7 seconds, and did not come back on another page or after a reload. A new notification arriving while signed in was checked by the component test only, not on the stack.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
+### PR-2026-12-04-24 — Notifications page redesign (feature 009, web)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** a screenshot of `/account/notifications` (feature 009, @Gmoreira346): an unread notification on a full beige background, large outline buttons
+
+**Prompt:** "I think this can be improved."
+
+**Effect:**
+- `app/account/notifications/page.tsx`: each notification has a mark for its kind in its colour (delay, cancellation, diversion, stop closed, timetable change, other); a bar above the list with the unread number ("1 unread", or "All read") and "Mark all on this page as read". Every text, heading, link and button name of 009 is unchanged.
+- New `app/account/notifications/InboxMotion.tsx`: the notifications settle in one after another (GSAP), none with reduced motion. `MarkForm.tsx`: a tick in the buttons.
+- `globals.css`: unread is a white card with a thin bar in the kind's colour and an "Unread" label with a red dot, instead of a full beige background; read cards are quieter; smaller buttons; the mark beside the title on phones.
+- **Checks:** web lint, typecheck, 606 tests (the 28 inbox tests of 009 unchanged) and build pass. On `make up` with a passenger account: at 1440 and 390 px; "Mark as read" turned the card to "Read", the bar to "All read", and the bell lost its number on the next page.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; the page belongs to feature 009 (@Gmoreira346).
+
+### PR-2026-12-04-25 — Notifications page as a timeline, with GSAP (feature 009, web)
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** a screenshot of the first redesign (PR-2026-12-04-24): a card inside a card, centred, with a red outline
+
+**Prompt:** "I am not sure I liked it much; use the GSAP animations."
+
+**Effect:**
+- `app/account/notifications/page.tsx`: the layout of the other pages: a sticky summary card on the left (bell, unread number, notifications of the page by kind, "Mark all on this page as read", "What I follow"); on the right the notifications as a timeline grouped by day ("Today", "Yesterday", or the day, Lisbon time), with a node per notification in its kind's colour (full when unread, empty when read). Every text, heading, link and button name of 009 is unchanged; the day labels are items of the same list but not articles.
+- `InboxMotion.tsx` (GSAP): the timeline draws from the top, the day labels and nodes appear and the cards slide out from it one after another; the summary's bell rings once when there are unread ones. `MarkForm.tsx`: while marking, the "Unread" label fades and the node pulses and empties. None of it with reduced motion.
+- `globals.css`: summary card, timeline, nodes, cards without the coloured outline (a thin bar in the kind's colour when unread), phone layout.
+- Follow-up ("this is wrong on the notifications page", a screenshot of the top of the timeline): the rail, the day marker and the nodes were 1 to 2 px apart and the rail started 6 px above the marker. They now take their position from one variable (`--rail-x`), the rail starts at the centre of the first day marker, and the marker is a ring; measured equal at 1440 and 390 px.
+- Local test data only: the test passenger follows line 1, and two disruptions (a delay and a diversion on line 1) were created as staff through `core`, so the page had several kinds.
+- **Checks:** web lint, typecheck, 606 tests (28 inbox tests of 009 unchanged) and build pass; on `make up` at 1440 and 390 px with three notifications.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; the page belongs to feature 009 (@Gmoreira346).
+
+### PR-2026-12-04-26 — Header as a full-width bar of liquid glass
+
+- **Date used:** 2026-12-04
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** `app/ui/GlassNav.tsx`, `app/ui/SiteHeader.tsx` and the header styles (a floating rounded glass box)
+
+**Prompt:** "I am not sure I like the nav bar like this. I think it would look better outside a box but still with the liquid glass. Try changing that."
+
+**Effect:**
+- `app/ui/GlassNav.tsx`: the glass is a bar the whole width of the window at the top, with the content inside at the page's width. At the top of the page the glass is light; once the page scrolls under it (`data-scrolled`), it thickens (more blur and fill) and casts a soft shadow. The light that follows the pointer stays.
+- `globals.css`: the bar has no radius and no side margins, a light highlight on top and a hairline below; phone padding; a plain fill where backdrop filters are not supported.
+- Follow-up ("put the things in each corner, it looks odd like this"): the content is no longer held to the page's width; the brand sits in the left corner and the actions in the right one, with the same margin (16 to 40 px, by window width).
+- Follow-up ("without that line dividing the nav bar from the main content; the blur already divides them; and at the start I do not want the blur, only once I start scrolling, with good animations, use GSAP"): no hairline; at the top of the page the bar has no glass at all. `GlassNav` tweens a CSS variable `--glass` from 0 to 1 over the first 96 px of scroll with GSAP (`quickTo`, 0.45 s, ease-out), and back to 0 at the top; the blur, the fill and the shadow scale with it. Without easing when reduced motion is asked. Two causes of a blur that did not show were found and fixed on the way: the header's entrance animation kept on the bar (now on its content, `backwards`), and the frosted grain of `.glass` (a multiply blend) inside the bar (the inner layer now carries only the pointer light). Measured on `make up`: `--glass` 0 at the top, 0.25 at 24 px, 0.5 at 48 px, 1 from 96 px, 0 again back at the top; the content under the bar blurred once scrolled.
+- **Checks:** web lint, typecheck, 606 tests and build pass; on `make up` at 1440 and 390 px, at the top of a page and scrolled (`data-scrolled` true, the content blurred under the glass).
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
+### PR-2026-12-05-03 — Feature freeze removed from the documentation
+
+- **Date used:** 2026-12-05
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** every mention of the feature freeze of 2026-12-04 in the repository
+
+**Prompt:** "Remove that feature freeze from the documentation."
+
+**Effect:**
+- `Documentation/Team-Plan.md`: the milestone line and the timeline row "Feature freeze, Dec 4" removed.
+- Specs: 004 `spec.md` and `plan.md`, 006 `tasks.md`, 008 `tasks.md`, 009 `spec.md` and `plan.md`. Where the freeze was the reason for a decision (code started before the reviews, in 004 and 009), the reason now reads "the time left before the final delivery"; "Minimum for the feature freeze" became "Minimum to deliver".
+- Kept: this prompt log, which records past prompts as they were (one quotes a prompt verbatim), and "Contracts frozen, Nov 27" in `Team-Plan.md`, another milestone.
+- Also in this change: feature 007's entries of 2026-12-04, which reused the numbers -01 to -07 of feature 009's, became PR-2026-12-04-27 to -33.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; 004, 006 and 009 belong to @Gmoreira346.
+
+### PR-2026-12-05-04 — Feature 002 T022 closed
+
+- **Date used:** 2026-12-05
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; `gh`
+- **Context:** the list of what is missing (T022 of 002) and the repository's issues
+
+**Prompt:** "This is working. Which issue closes it?"
+
+**Effect:**
+- No open issue covers T022; the deployment requirements' issues (#59 RNF-13, #60 RNF-14, #61 RNF-15, #63 RNF-17) were already closed.
+- `.ai/sdd/specs/002-ci-cd-pipeline/tasks.md`: T022 ticked, with the production promotion run 46552852531 (2026-12-01, `Pipeline.md` §11) and the owner's confirmation; 002 has no open task.
+- `.ai/sdd/specs/README.md`: the 002 row no longer says "US3 blocked by Q-07".
+
+**Human review and intervention:** @rodrigomanao confirmed production works and reviews the change before committing.
+
+### PR-2026-12-05-05 — Signed in right after registering
+
+- **Date used:** 2026-12-05
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** `app/register/actions.ts`, `app/api/session/route.ts`, `app/account/page.tsx`, spec 005 User Story 1
+
+**Prompt:** "When the user creates an account, they should be signed in straight away."
+
+**Effect:**
+- `app/register/actions.ts`: after `core` creates the account (201), the action signs the passenger in with the same email and password (`POST /api/v1/auth/login`, as the sign-in route), keeps the token in the `HttpOnly` session cookie (`Secure` behind HTTPS) and opens `/account?welcome=1`. If that sign-in does not work, it goes to `/login?registered=1`, as before.
+- `app/account/page.tsx`: with `welcome=1`, a notice "Your account is ready and you are signed in. …".
+- Spec 005: User Story 1 scenario 1 and a new clarification C-04 (decided by @rodrigomanao, 2026-12-05). `core` is unchanged.
+- **Tests:** the registration test that expected the sign-in page now covers the case where signing in right after does not work (the requirement changed); new tests: signed in with the same details, cookie set, account opened; and the account's welcome notice only with `welcome=1`.
+- **Checks:** web lint, typecheck, 640 tests and build pass; on `make up`, registering a new passenger through the form ended signed in on the account page.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; feature 005 belongs to @Gmoreira346.
+
+### PR-2026-12-07-01 — Team-Plan brought up to date
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; `gh`, Playwright on the local stack
+- **Context:** `Documentation/Team-Plan.md` (tracker and its tick rules), `main` after PRs #92 to #104, the `tasks.md` of each feature, the Deploy runs
+
+**Prompt:** "Update the Team Plan with what has already been done."
+
+**Effect:**
+- Ticked only what the tracker's rules allow, each with its evidence: Spec and Built for 004, 006, 007, 008 and 009 (PR numbers), 005 pages, 011 pages (PR #104), and "Other events wired" for 009 (`ScheduleChanged`, PR #102). 003's note now says the staff part and T023 are merged.
+- Not ticked, with the reason written: Plan for 004 to 009 (approval of the plan by every affected owner not recorded; T002 open where it exists) and Dev for every feature (deployments are green, but no feature's own check on the development VM is recorded). 012 and 013 unchanged; milestone gates unchanged.
+- 008 (owner @rodrigomanao): T032 checked on `make up` (a validation in 007's page moved trip 06:46 on the staff board from 0 to 1 of 80) and ticked with T033; `validation.md` and the specs README row updated.
+- Prompt log: the three entries of 2026-12-05 of this branch, which reused the numbers -01 and -02 of feature 011's, became PR-2026-12-05-03 to -05.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; each owner may correct the ticks of their feature.
+
+### PR-2026-12-07-04 — Quick use and the trip card's ticket redesigned (feature 007, web)
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** screenshots of "Quick use" in the map's stop card and "Use a ticket at …" in the timetables trip card (feature 007, PR #103): a native select and a button
+
+**Prompt:** "Change the Quick use UI; you know, nice GSAP animations, and that box to choose the ticket I want something nicer, like you did with the date cards. The same here."
+
+**Effect:**
+- New `app/ui/TicketPicker.tsx`: the passenger's active tickets as cards (radio buttons): one card per kind of ticket in its type's colour, with how many there are and the state of the one that would be used (the one that runs out first: "Ready to use" or "Valid until …"); the chosen card blooms (GSAP, `useBloom`). A compact variant (pills on one line) for the stop card.
+- `ValidatorTicket` gains an optional `ticketType` (filled in `account/validate/actions.ts`) for the colour.
+- `app/QuickUse.tsx`: a panel with "Quick use", the next departure ("04:52 · To Coimbra-B"), the compact picker and "Use it on the 04:52"; the panel and the answer rise in, the button pulses when accepted (GSAP); the stop card's content scrolls to the answer, and its departures always keep room for one row. `app/timetables/UseTicket.tsx`: the picker with "Use a ticket at …" and the Validate button with a ticket icon; the answer rises in. New `app/ui/useReveal.ts`. Validation itself unchanged.
+- **Tests changed because the controls changed** (no longer a select): the 007 tests choose and count tickets through the cards; new `tests/ticket-picker.test.tsx` (one card per name with its number, the ticket that runs out first is used, a card chooses its first ticket).
+- **Checks:** web lint, typecheck, 653 tests and build pass. On `make up` with a passenger holding singles and 24-hour passes: both pickers at 1440 px; a quick use accepted ("Ticket validated … pass valid until …") and one refused ("already validated on this trip"), each shown in the stop card.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; feature 007 belongs to @Paulo71092.
+
+### PR-2026-12-07-05 — Quick use opens over the departures (feature 007, web)
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** the stop card after PR-2026-12-07-04 (the quick use panel squeezed the departures, the card scrolled)
+
+**Prompt:** "I don't want the card beside the network like this. I want the 3 next departures as before and only the quick use button. I click quick use and the rest of the information that is already shown expands over the departures, so the card does not need to scroll. Remove the outline around the quick use card (only in this card)."
+
+**Effect:**
+- `app/QuickUse.tsx`: the stop card shows only a "Quick use · 04:52" button (`aria-expanded`); it opens a panel over the departures (GSAP: the panel rises, then its parts) with the next departure, the ticket cards, "Use it on the 04:52" and the answer; a close button and Escape close it (GSAP) and return the focus to the button; a lost answer opens it by itself. No outline in the stop card.
+- `app/StationDepartures.tsx`: "See all timetables" became a small "Timetables →" link beside "Next departures", so three departures fit above the button. The card no longer scrolls (the scrolling added in PR-2026-12-07-04 was removed).
+- **Tests:** the quick use tests open the panel first (the button changed); new test: the panel closes with its button and with Escape, the focus goes back.
+- **Checks:** web lint, typecheck, 654 tests and build pass. On `make up` at the stop Ricardo: three departures fully visible when closed; open, the panel covers them; after an attempt the answer shows inside it; the card's overflow measured 0 px.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; feature 007 belongs to @Paulo71092.
+
+### PR-2026-12-07-06 — Stop card: "See all timetables" back, taller card
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** the stop card after PR-2026-12-07-05 ("Timetables →" beside the heading)
+
+**Prompt:** "I didn't like it. It was fine with the button saying timetables above quick use. And I want the quick use part to show whole in the card without scrolling; if you have to make the card a little taller, do it."
+
+**Effect:**
+- `app/StationDepartures.tsx`: "See all timetables" is a button above "Quick use" again; the link beside the heading removed.
+- `globals.css`: the map's card is 536 px tall instead of 456, so the quick use panel fits whole over the departures and three departures show when it is closed.
+- **Checks:** web lint, 654 tests and build pass. On `make up` at the stop Ricardo, with a single ticket and two 24-hour passes: closed, three departures fully visible; open, both ticket cards and the button fit; after an accepted attempt the answer shows inside the panel; the panel's content height equals its room (no scrolling).
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
+### PR-2026-12-07-07 — Staff history and validation activity redrawn
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** `/staff/history` (feature 011, owner hramos08) and `/staff/validations` (feature 007, owner Paulo71092), plain ruled tables with native date and result fields
+
+**Prompt:** "Finally fix History and Validation in the staff area; you know, make it nice using GSAP and the tools I have given you for the site so far."
+
+**Effect:**
+- New `app/ui/FormFields.tsx` (`FormDate`, `FormChoice`): the site's calendar (`DatePicker`) and pills (`Segmented`) inside the plain GET filter forms, each with a hidden field of the same name, so the queries sent are unchanged.
+- New `app/ui/HistoryTabs.tsx` (moved out of `app/ui/history.tsx`, re-exported there): the current tab is a dark pill that slides to the tab opened (GSAP, transform only).
+- New `app/ui/StaffMotion.tsx`: filters rise in on first showing; on each answer the totals count up, the accepted/refused bar fills and the first 24 rows come in one after another (GSAP; nothing with reduced motion).
+- `app/ui/history.tsx`: `LineChip` (line name in its network colour instead of the id), `AttemptTotals` (tiles and a split bar; same "N accepted / N refused" status text), result chips and ticket codes in `AttemptTable`. Shared with `/account/history`, which gets the same look.
+- Both pages use them; no change to the services, queries, texts tests rely on, or rules. `globals.css`: rows as rounded cards, sunken filter tray, tiles for a ticket's facts, cards for disruptions and timetable versions, stacked rows under 1080 px.
+- **Checks:** typecheck, web lint, 654 tests and build pass. On `make up` as staff: both pages render with data, no page errors; the count starts at 0 and settles at the total; rows enter; the tab pill slides from Validations (x 5) to Timetables (x 348); no horizontal overflow at 390 px.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; the owners of 007 and 011 should see the change in the PR.
+
+### PR-2026-12-07-08 — Validation activity folded into History; tab colour; the site's own select list
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** after PR-2026-12-07-07; `/staff/validations` (007) repeated what the History's validations and tickets tabs show
+
+**Prompt:** "There is something I don't understand. Isn't validations inside history? If so, remove the whole validation activity and leave it only in history. [screenshot of the tabs] When I click this button the option turns black before the text appears in white. Fix that. Finally, if you can, make every option on the site where you choose from a list have a design. For example I don't want this like this [screenshot of the browser's select list]. I want something like you did for the dates. Look at ALL the pages of the site that contain this and change it."
+
+**Effect:**
+- **Product decision by @rodrigomanao:** the staff view of 007 US3 (RF-12) is the History: the validations tab has the attempts with totals and filters, the tickets tab the look-up of one ticket. `app/staff/validations/page.tsx` now only redirects there, keeping the query (a day becomes from = to = that day; `ticket` opens the tickets tab), so old links and the 007 quickstart land on the same records. The "Validation activity" card is gone from `/staff`; the History card names RF-12 and features 007, 011. `tests/staff-validations.test.tsx` now tests the redirect (the page it tested no longer exists). Not changed: 007's `plan.md`, `research.md` and `quickstart.md`, which still describe the old page; their owner should update them.
+- `app/ui/HistoryTabs.tsx`: the current tab is a dark copy of the row clipped to it, and GSAP slides the clip on the click, so the text turns white exactly where the dark reaches it (before, the pill arrived under dark text that faded to white later).
+- New `app/ui/SelectMenu.tsx`, mounted once in `app/layout.tsx`: every single-choice `<select>` of the site (18, on the timetables, validator, follow, staff network, disruptions and history pages) opens a list in the site's style instead of the browser's: rows like the choice lists, the chosen one amber with a tick, opening from its field (GSAP; none with reduced motion); listbox keys (arrows, Home, End, Page Up/Down, typing, Enter, Space, Escape, Tab). The `<select>` stays the real field, so labels, form values, `onChange`, the unit tests and the e2e `selectOption` steps are unchanged. A select inside `[data-native-select]` keeps the browser's list.
+- **Checks:** typecheck, web lint, 653 tests and build pass. On `make up`: `/staff/validations?date=…` lands on the History with that day; mid-slide the tab text is split exactly by the dark; the list opens by click and by ArrowDown, a click and Home + Enter choose, Escape closes and returns focus to the field; the journey planner's controlled select takes the choice; list checked on the history, validator and timetable-version fields with no page errors. The e2e suite was not run.
+
+**Human review and intervention:** @rodrigomanao asked for it and decided the removal; reviews it before committing. The owner of 007 should agree in the PR.
+
+### PR-2026-12-07-09 — Fields of one height; "On the way" removed from the staff area
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright (Chromium and WebKit) on the local stack
+- **Context:** after PR-2026-12-07-08; in Safari the History filter's "Line" list was smaller and drawn with the native arrows
+
+**Prompt:** "Finally I want those things you just changed the same size as the rest [screenshot of the History filters]. Fix that and remove the 'on the way' on the staff page."
+
+**Effect:**
+- `globals.css`: every `select.input` (and the timetables and network lists) is drawn without the browser's look, 52 px tall like the text fields, with the site's chevron; the calendar button is 52 px too; the result pills are as tall as the fields; in the filter tray the controls line up on their bottom edge. A filter rule that reset the chevron (`background` shorthand) now sets only the colour.
+- `app/staff/page.tsx`: the "On the way" section removed (every tool is delivered, so it was an empty card); each tool now must have a link.
+- **Checks:** typecheck, web lint, 653 tests and build pass. In WebKit and Chromium, the History filter's two dates, line list and trip field are all 52 px on one bottom line, the list shows its chevron; the validator's lists are 52 px with the chevron; `/staff` has no "On the way".
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
 
 ## Adding a new entry
 

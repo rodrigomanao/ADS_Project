@@ -3,11 +3,13 @@ import { areaFor, firstName, signedInUser } from "../../lib/session";
 import BrandMark from "./BrandMark";
 import GlassNav from "./GlassNav";
 import { ShieldIcon, UserIcon } from "./icons";
+import { NotificationBell } from "./NotificationBell";
 
 /**
  * Header shared by every page: a floating frosted-glass bar, with the public tickets page (feature 006). Visitors
  * see "Sign in" and "Register". Once signed in, the header shows one button to the profile's area, named with the
- * user's first name (staff: to the staff area; passenger: to the account). Signing out is done from that area. The
+ * user's first name (staff: to the staff area; passenger: to the account), and a passenger also sees a bell with the
+ * number of unread notifications (009). Signing out is done from that area. The
  * session is read from the cookie only to choose the links; access is still enforced by `proxy.ts` and the services.
  */
 export default async function SiteHeader() {
@@ -27,6 +29,7 @@ export default async function SiteHeader() {
           <Link href="/tickets" className="btn btn--ghost">
             Tickets
           </Link>
+          {user && !isStaff && <NotificationBell />}
           {user ? (
             <Link
               href={areaFor(user.profile)}

@@ -8,7 +8,7 @@ import { clearTimetableCache } from "../../../lib/timetable-cache";
 export type TimetableSaveState =
   | { kind: "idle" }
   | { kind: "saved"; timetableVersionId: string; effectiveFrom: string; trips: number }
-  | { kind: "refused"; message: string };
+  | { kind: "refused"; message: string; dateTaken?: string };
 
 type SavedVersion = { timetableVersionId: string; effectiveFrom: string };
 
@@ -60,6 +60,11 @@ export async function saveTimetable(_previous: TimetableSaveState, formData: For
         effectiveFrom: response.body.effectiveFrom,
         trips: parsed.trips.length,
       };
+    }
+    // A version already starts on that day (TIMETABLE_VERSION_EXISTS, 409): the page offers a later day (2026-12-04).
+    const code = (response.body as { code?: unknown } | undefined)?.code;
+    if (response.status === 409 && code === "TIMETABLE_VERSION_EXISTS") {
+      return { kind: "refused", message: refusalMessage(response), dateTaken: field("effectiveFrom") };
     }
     return { kind: "refused", message: refusalMessage(response) };
   } catch (error) {

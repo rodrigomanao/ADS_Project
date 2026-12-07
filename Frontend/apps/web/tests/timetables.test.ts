@@ -5,7 +5,7 @@ import type { TimetableData } from "../lib/core-api";
 import { getLineTimetable, getLines } from "../lib/core-api";
 import { nextDepartures, type LineTimetable } from "../lib/departures";
 import { isPublicHoliday, lisbonNow, previousDate, serviceDayOf } from "../lib/service-day";
-import { MIN_CHANGE, planJourneys } from "../lib/journeys";
+import { MIN_CHANGE, planJourneys, planJourneysBefore } from "../lib/journeys";
 import { clearTimetableCache } from "../lib/timetable-cache";
 import { getOccupancyLevels } from "../lib/ticketing-api";
 import { getDisruptionEffects } from "../lib/disruptions-api";
@@ -172,6 +172,22 @@ describe("journeys between two stops", () => {
   it("returns nothing for the same stop", () => {
     expect(planJourneys([line2], "cb", "cb", 0)).toEqual([]);
   });
+
+  // 2026-12-04, @rodrigomanao: with trips more than an hour apart, "Earlier" showed the same page again.
+  it("gives the page before a page, however far apart the trips are, the same step as the page after", () => {
+    const sparse = timetable(
+      ["06:00", "07:30", "09:00", "10:45", "12:30", "14:00", "15:45"].map((time, n) => ({
+        tripId: `t${n}`,
+        stops: [stop("cb", "Coimbra-B", time), stop("se", "Serpins", `${String(Number(time.slice(0, 2)) + 1).padStart(2, "0")}${time.slice(2)}`)],
+      })),
+    );
+    const departures = (list: { departure: string }[]) => list.map((item) => item.departure);
+    expect(departures(planJourneysBefore([sparse], "cb", "se", 12 * 60 + 30, 2))).toEqual(["09:00", "10:45"]);
+    expect(departures(planJourneysBefore([sparse], "cb", "se", 12 * 60 + 30))).toEqual(["06:00", "07:30", "09:00", "10:45"]);
+    // Going forward from the first of the page before gives that same page.
+    expect(departures(planJourneys([sparse], "cb", "se", 9 * 60, 2))).toEqual(["09:00", "10:45"]);
+    expect(planJourneysBefore([sparse], "cb", "se", 6 * 60)).toEqual([]);
+  });
 });
 
 describe("GET /api/departures", () => {
@@ -218,6 +234,41 @@ describe("GET /api/journeys", () => {
     const { GET } = await import("../app/api/journeys/route");
     expect((await GET(new Request("http://localhost/api/journeys?from=a&to=b&day=WEEKDAY"))).status).toBe(400);
     expect((await GET(new Request("http://localhost/api/journeys?from=a&to=b&day=MONDAY&after=08:00"))).status).toBe(400);
+  });
+
+  it("answers the page before a time, starting where that page starts", async () => {
+    vi.mocked(getLines).mockResolvedValue({
+      kind: "success",
+      data: [{ lineId: "line-2", designation: "Coimbra-B – Serpins", directions: [{ directionId: "outbound", originLabel: "Coimbra-B", destinationLabel: "Serpins" }] }],
+    });
+    vi.mocked(getLineTimetable).mockImplementation(async (lineId, directionId, serviceDayType) => ({
+      kind: "success",
+      data: {
+        lineId,
+        directionId,
+        serviceDayType,
+        source: null,
+        trips:
+          serviceDayType === "SATURDAY"
+            ? [
+                { tripId: "a", stops: [stop("cb", "Coimbra-B", "06:00"), stop("se", "Serpins", "07:10")] },
+                { tripId: "b", stops: [stop("cb", "Coimbra-B", "08:30"), stop("se", "Serpins", "09:40")] },
+                { tripId: "c", stops: [stop("cb", "Coimbra-B", "11:00"), stop("se", "Serpins", "12:10")] },
+              ]
+            : [],
+      },
+    }));
+    const { GET } = await import("../app/api/journeys/route");
+
+    const response = await GET(new Request("http://localhost/api/journeys?from=cb&to=se&day=SATURDAY&before=11:00"));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.after).toBe("06:00");
+    expect(body.journeys.map((item: { departure: string }) => item.departure)).toEqual(["06:00", "08:30"]);
+
+    const none = await (await GET(new Request("http://localhost/api/journeys?from=cb&to=se&day=SATURDAY&before=06:00"))).json();
+    expect(none).toMatchObject({ after: "", journeys: [] });
+    expect((await GET(new Request("http://localhost/api/journeys?from=cb&to=se&day=SATURDAY&before=48:00"))).status).toBe(400);
   });
 
   it("plans with the timetables of the chosen service day", async () => {

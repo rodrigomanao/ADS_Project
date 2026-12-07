@@ -2,7 +2,7 @@
 // Runs before the page is rendered. It reads the profile from the session cookie without checking the
 // signature (decision of the feature owner, 2026-11-28): this only decides which pages are shown; every
 // service still verifies the token on each call (FR-007), so a forged cookie gives access to no data.
-// Feature 010 (web foundation) is expected to absorb or wrap this file (assumption O-02).
+// Owned by feature 010 (web foundation) since 2026-12-04 (010 spec D-2; answers 005's assumption O-02).
 import { NextResponse, type NextRequest } from "next/server";
 import { EXPIRED_SESSION_PATH, SESSION_COOKIE, areaFor, readSession, type Profile } from "./lib/session";
 

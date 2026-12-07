@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties, ReactNode } from "react";
 import type { StateChange } from "../../lib/history-api";
 import { REASON_TEXT, type ValidationDecision } from "../../lib/validations-api";
 
@@ -39,23 +40,64 @@ export function isDay(value: string | undefined): value is string {
   return value !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
-export type Tab = { id: string; label: string };
+export { HistoryTabs, type Tab } from "./HistoryTabs";
 
-/** Tabs as links, so each part is its own request and can fail alone (FR-015). */
-export function HistoryTabs({ base, tabs, current }: { base: string; tabs: Tab[]; current: string }) {
+/** A line shown by its name with its network colour (line 1 red, line 2 blue, line 3 green), or by its id. */
+export type LineNames = { lineId: string; designation: string }[];
+const LINE_COLOURS = ["var(--line-red)", "var(--line-blue)", "var(--line-green)"];
+
+export function LineChip({ lineId, lines }: { lineId: string; lines?: LineNames }) {
+  const index = lines?.findIndex((line) => line.lineId === lineId) ?? -1;
   return (
-    <nav className="history-tabs" aria-label="History parts">
-      {tabs.map((tab) => (
-        <Link
-          key={tab.id}
-          href={`${base}?tab=${tab.id}`}
-          className="history-tabs__tab"
-          aria-current={tab.id === current ? "page" : undefined}
-        >
-          {tab.label}
-        </Link>
-      ))}
-    </nav>
+    <span
+      className="line-chip"
+      title={lineId}
+      style={
+        {
+          "--chip": index >= 0 ? LINE_COLOURS[index % LINE_COLOURS.length] : "var(--ink-muted)",
+        } as CSSProperties
+      }
+    >
+      {index >= 0 ? lines![index].designation : lineId}
+    </span>
+  );
+}
+
+/** The totals of a list of attempts, with a bar split between accepted and refused. */
+export function AttemptTotals({
+  accepted,
+  refused,
+  children,
+}: {
+  accepted: number;
+  refused: number;
+  children?: ReactNode;
+}) {
+  const all = accepted + refused;
+  return (
+    <div className="attempt-totals">
+      <p className="validations__totals" role="status">
+        <span className="stat" data-kind="accepted">
+          <strong key={accepted} data-count={accepted}>
+            {accepted}
+          </strong>{" "}
+          accepted
+        </span>
+        <span className="stat" data-kind="refused">
+          <strong key={refused} data-count={refused}>
+            {refused}
+          </strong>{" "}
+          refused
+        </span>
+        {children}
+      </p>
+      {all > 0 && (
+        <span className="totals-bar" aria-hidden="true">
+          <span className="totals-bar__part" data-kind="accepted" style={{ flexGrow: accepted }} />
+          <span className="totals-bar__part" data-kind="refused" style={{ flexGrow: refused }} />
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -78,10 +120,12 @@ export function AttemptTable({
   attempts,
   caption,
   ticketLink,
+  lines,
 }: {
   attempts: ValidationDecision[];
   caption: string;
   ticketLink?: (ticketId: string) => string;
+  lines?: LineNames;
 }) {
   if (attempts.length === 0) return <p role="status">No validation attempts.</p>;
   return (
@@ -101,27 +145,31 @@ export function AttemptTable({
         <tbody>
           {attempts.map((attempt) => (
             <tr key={attempt.id} data-result={attempt.result}>
-              <td>{when(attempt.decidedAt)}</td>
-              <td>
+              <td className="attempt__when">{when(attempt.decidedAt)}</td>
+              <td className="attempt__ticket">
                 {ticketLink ? (
-                  <Link href={ticketLink(attempt.ticketId)} title={attempt.ticketId}>
+                  <Link className="ticket-code" href={ticketLink(attempt.ticketId)} title={attempt.ticketId}>
                     {attempt.ticketId.slice(0, 8)}
                   </Link>
                 ) : (
-                  <span title={attempt.ticketId}>{attempt.ticketId.slice(0, 8)}</span>
+                  <span className="ticket-code" title={attempt.ticketId}>
+                    {attempt.ticketId.slice(0, 8)}
+                  </span>
                 )}
                 {attempt.ticketType && <span className="validations__muted"> {TICKET_TYPE[attempt.ticketType]}</span>}
               </td>
-              <td>{attempt.lineId}</td>
-              <td>{attempt.tripId}</td>
-              <td>{attempt.stopId}</td>
               <td>
+                <LineChip lineId={attempt.lineId} lines={lines} />
+              </td>
+              <td className="attempt__id">{attempt.tripId}</td>
+              <td className="attempt__id">{attempt.stopId}</td>
+              <td className="attempt__result">
                 {attempt.result === "ACCEPTED" ? (
-                  <strong>Accepted</strong>
+                  <strong className="result-chip">Accepted</strong>
                 ) : (
                   <>
-                    <strong>Refused</strong>
-                    <span className="validations__muted">
+                    <strong className="result-chip">Refused</strong>
+                    <span className="validations__muted attempt__reason">
                       {" "}
                       {attempt.reason ? REASON_TEXT[attempt.reason] : ""} Not a use of the ticket.
                     </span>

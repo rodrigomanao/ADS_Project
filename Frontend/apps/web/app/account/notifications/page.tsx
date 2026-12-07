@@ -10,7 +10,9 @@ import {
   type ScheduleNotification,
 } from "../../../lib/notifications-api";
 import { EXPIRED_SESSION_PATH, SESSION_COOKIE, readSession } from "../../../lib/session";
+import { AlertIcon, BellIcon, CalendarIcon, ClockIcon, CloseIcon, MapIcon } from "../../ui/icons";
 import PageIntro from "../../ui/PageIntro";
+import { InboxMotion } from "./InboxMotion";
 import { MarkForm } from "./MarkForm";
 import { isNotificationId } from "./state";
 
@@ -34,6 +36,16 @@ const DAYS = { WEEKDAY: "weekdays", SATURDAY: "Saturdays", SUNDAY_OR_HOLIDAY: "S
 /** Dates are shown in Portugal's local time (conventions.md). */
 const DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", day: "numeric", month: "short", year: "numeric" });
 const CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", hour: "2-digit", minute: "2-digit" });
+
+/** "Today", "Yesterday" or the day, in Lisbon time, to group the list (2026-12-04, @rodrigomanao). */
+function dayLabel(instant: string): string {
+  const key = (date: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon" }).format(date);
+  const now = new Date();
+  const day = key(new Date(instant));
+  if (day === key(now)) return "Today";
+  if (day === key(new Date(now.getTime() - 86_400_000))) return "Yesterday";
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", weekday: "long", day: "numeric", month: "long" }).format(new Date(instant));
+}
 
 /** A service day, which has no hour. */
 function dayOf(date: string): string {
@@ -95,22 +107,33 @@ function TimetableChange({ item }: { item: ScheduleNotification }) {
   );
 }
 
+/** A mark for each kind of change, in its colour (2026-12-04, @rodrigomanao): read at a glance, named by the title. */
+const MARK = { DELAY: ClockIcon, CANCELLATION: CloseIcon, DIVERSION: MapIcon, STOP: AlertIcon, SCHEDULE: CalendarIcon, OTHER: BellIcon } as const;
+
 function Item({ item }: { item: Notification }) {
   const title = `notification-${item.id}`;
+  const Mark = MARK[item.type];
   return (
     <article className="inbox-item" data-type={item.type} data-read={item.read} aria-labelledby={title}>
-      <header className="inbox-item__head">
-        <h2 id={title}>{TYPE[item.type]}</h2>
-        <span className="inbox-item__state">{item.read ? "Read" : "Unread"}</span>
-      </header>
-      {item.type === "SCHEDULE" ? <TimetableChange item={item} /> : item.type !== "OTHER" && <Disruption item={item} />}
-      <p className="inbox-item__meta">
-        {item.because.length > 0 && <>You follow {item.because.join("; ")}. </>}Received {at(item.receivedAt)}.
-      </p>
-      <footer className="inbox-item__foot">
-        <Link href="/timetables">See the timetables for the current state</Link>
-        {!item.read && <MarkForm ids={[item.id]} text="Mark as read" label={`Mark as read: ${TYPE[item.type]}, received ${at(item.receivedAt)}`} />}
-      </footer>
+      <span className="inbox-item__mark" aria-hidden="true">
+        <Mark />
+      </span>
+      <div className="inbox-item__body">
+        <header className="inbox-item__head">
+          <h2 id={title}>{TYPE[item.type]}</h2>
+          <span className="inbox-item__state">{item.read ? "Read" : "Unread"}</span>
+        </header>
+        {item.type === "SCHEDULE" ? <TimetableChange item={item} /> : item.type !== "OTHER" && <Disruption item={item} />}
+        <p className="inbox-item__meta">
+          {item.because.length > 0 && <>You follow {item.because.join("; ")}. </>}Received {at(item.receivedAt)}.
+        </p>
+        <footer className="inbox-item__foot">
+          <Link href="/timetables" className="inbox-item__link">
+            See the timetables for the current state
+          </Link>
+          {!item.read && <MarkForm ids={[item.id]} text="Mark as read" label={`Mark as read: ${TYPE[item.type]}, received ${at(item.receivedAt)}`} />}
+        </footer>
+      </div>
     </article>
   );
 }
@@ -131,48 +154,94 @@ export default async function NotificationsPage({ searchParams }: Props) {
   const found = inbox.kind === "success" ? inbox.data.notifications : [];
   const unread = found.filter(({ read }) => !read).map(({ id }) => id);
 
+  // Kinds of change on this page, for the summary card.
+  const kinds = (Object.keys(TYPE) as (keyof typeof TYPE)[])
+    .map((kind) => ({ kind, count: found.filter((item) => item.type === kind).length }))
+    .filter(({ count }) => count > 0);
+  // The list, with a label before the first notification of each day (Lisbon time).
+  const rows: ({ day: string } | { item: Notification })[] = [];
+  let lastDay = "";
+  for (const item of found) {
+    const day = dayLabel(item.receivedAt);
+    if (day !== lastDay) rows.push({ day });
+    lastDay = day;
+    rows.push({ item });
+  }
+
   return (
     <>
       <PageIntro title="Notifications">Changes to the lines, stops and trips you follow.</PageIntro>
       <p className="occupancy-back enter" style={{ "--i": 1 } as CSSProperties}>
         <Link href="/account">My account</Link>
       </p>
-      <section className="glass glass--card inbox enter" style={{ "--i": 2 } as CSSProperties} aria-label="Inbox">
-        {inbox.kind !== "success" ? (
-          <p role="alert" className="notice notice--error">
-            Your notifications are temporarily unavailable. Try again in a moment.
+      <div className="inbox-layout">
+        <aside className="glass glass--card inbox-side enter" style={{ "--i": 2 } as CSSProperties} aria-label="Summary">
+          <span className={`inbox-side__bell${unread.length > 0 ? " has-unread" : ""}`} aria-hidden="true">
+            <BellIcon />
+          </span>
+          <p className="inbox-side__count">
+            <strong>{unread.length}</strong> {unread.length === 1 ? "unread notification" : "unread notifications"}
           </p>
-        ) : found.length === 0 ? (
-          <p className="follows__empty">
-            {before === undefined ? "You have no notifications yet." : "There are no older notifications."}
-          </p>
-        ) : (
-          <>
-            {unread.length > 0 && <MarkForm ids={unread} text="Mark all on this page as read" />}
-            <ul className="inbox__list" aria-label="Notifications">
-              {found.map((item) => (
-                <li key={item.id}>
-                  <Item item={item} />
+          {kinds.length > 0 && (
+            <ul className="inbox-side__kinds" aria-label="On this page">
+              {kinds.map(({ kind, count }) => (
+                <li key={kind} data-type={kind}>
+                  <span className="inbox-side__swatch" aria-hidden="true" />
+                  {TYPE[kind]}
+                  <span className="inbox-side__number">{count}</span>
                 </li>
               ))}
             </ul>
-          </>
-        )}
-        {(before !== undefined || (inbox.kind === "success" && inbox.data.more)) && (
-          <nav className="inbox__pages" aria-label="Pages of notifications">
-            {before !== undefined && (
-              <Link href={PAGE} className="btn btn--outline">
-                Newest
-              </Link>
-            )}
-            {inbox.kind === "success" && inbox.data.more && found.length > 0 && (
-              <Link href={`${PAGE}?before=${found[found.length - 1].id}`} className="btn btn--outline">
-                Older
-              </Link>
-            )}
-          </nav>
-        )}
-      </section>
+          )}
+          {unread.length > 0 && <MarkForm ids={unread} text="Mark all on this page as read" />}
+          <Link href="/account/subscriptions" className="inbox-side__follow">
+            What I follow
+          </Link>
+        </aside>
+
+        <section className="inbox enter" style={{ "--i": 3 } as CSSProperties} aria-label="Inbox">
+          {inbox.kind !== "success" ? (
+            <p role="alert" className="notice notice--error">
+              Your notifications are temporarily unavailable. Try again in a moment.
+            </p>
+          ) : found.length === 0 ? (
+            <p className="glass glass--card follows__empty inbox__empty">
+              {before === undefined ? "You have no notifications yet." : "There are no older notifications."}
+            </p>
+          ) : (
+            <InboxMotion unread={unread.length}>
+              <ul className="inbox__list" aria-label="Notifications">
+                {rows.map((row) =>
+                  "day" in row ? (
+                    <li key={`day-${row.day}`} className="inbox__day">
+                      {row.day}
+                    </li>
+                  ) : (
+                    <li key={row.item.id} className="inbox__entry" data-id={row.item.id} data-type={row.item.type} data-read={row.item.read}>
+                      <span className="inbox__node" aria-hidden="true" />
+                      <Item item={row.item} />
+                    </li>
+                  ),
+                )}
+              </ul>
+            </InboxMotion>
+          )}
+          {(before !== undefined || (inbox.kind === "success" && inbox.data.more)) && (
+            <nav className="inbox__pages" aria-label="Pages of notifications">
+              {before !== undefined && (
+                <Link href={PAGE} className="btn btn--outline">
+                  Newest
+                </Link>
+              )}
+              {inbox.kind === "success" && inbox.data.more && found.length > 0 && (
+                <Link href={`${PAGE}?before=${found[found.length - 1].id}`} className="btn btn--outline">
+                  Older
+                </Link>
+              )}
+            </nav>
+          )}
+        </section>
+      </div>
     </>
   );
 }
