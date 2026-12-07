@@ -66,33 +66,37 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
 #### Network and history (`core` + web) — @hramos08
 - **003 network-and-timetables** [@hramos08] | Start after: 001 Plan, U7
   - [x] Spec  - [x] Plan  - [x] Built (API)  - [x] Built (passenger pages: network, lines, timetables)  - [x] Built (staff pages: network and timetable maintenance)  - [ ] Dev
-  - 2026-12-03, branch `feat/003-staff-maintenance` (not merged): staff decisions D-1 to D-5 built and verified (`./mvnw verify` 475 tests, web 331 tests, Playwright e2e 3/3 against `make up`). Open: T023 `ScheduleChanged` (waits for U4), comparison with the official PDFs, and team confirmation of D-1 to D-5 and O-01 to O-03 (spec › Clarifications). The timetable-source migration is now V9 (main has `V8__disruptions`).
+  - 2026-12-07: staff maintenance merged in PR #101 (2026-12-03); T023 `ScheduleChanged` merged in PR #102 (2026-12-04). Open: T024 (comparison with the official PDFs), team confirmation of D-1 to D-11 and O-01 to O-03, and Dev (deployments of #101 and #102 green, Deploy runs on `2c1dbd9` and `506f37d`, but the feature's own check on the development VM is not recorded).
   - RF-01, RF-03, RF-04, network part of RF-18. The specification defines weekdays, Saturdays, Sundays/holidays, both directions, and the official sources. A-01 was superseded on 2026-11-30; the feature 003 plan defines the direction-aware extension to feature 001's data and API. Timetable changes follow Q-06.
 - **011 history** [@hramos08] | Start after: 004 Built, 007 Built
-  - [x] Spec (scope per TD-06)  - [x] Plan  - [x] Built (API)  - [ ] Built (staff history page; passenger "my history")  - [ ] Dev
+  - [x] Spec (scope per TD-06)  - [x] Plan  - [x] Built (API)  - [x] Built (staff history page; passenger "my history") (PR #104, 2026-12-05)  - [ ] Dev
+  - 2026-12-07: open T029 (scenarios in the browser; checked through the API on 2026-12-05) and Dev.
 
 #### Disruptions and notifications (`core`, `notification` + web) — @MikeCelos
 - **004 disruptions** [@MikeCelos] | Start after: 003 Plan, U4
-  - [ ] Spec  - [ ] Plan  - [ ] Built (API and `DisruptionCreated`)  - [ ] Built (passenger notices; staff disruption pages)  - [ ] Dev
+  - [x] Spec  - [ ] Plan (approval of the plan by every affected owner not recorded; T002 open)  - [x] Built (API and `DisruptionCreated`) (PR #99, 2026-12-03)  - [x] Built (passenger notices; staff disruption pages) (PRs #99, #100)  - [ ] Dev (T037)
+  - 2026-12-07: built by @Gmoreira346 (ownership, 009 O-02). Open: T002, T036, T037.
   - RF-05 and RF-19 are one requirement (TD-07); the spec cites both. Display rules per disruption type are in Q-04. The code lives in `core`, so @hramos08 reviews its migrations.
 - **009 subscriptions-and-notifications** [@MikeCelos] | Start after: U3, U4, U6; matching on disruptions needs 004 Plan
-  - [ ] Spec  - [ ] Plan  - [ ] Built (API, consumer, disruption notifications)  - [ ] Built (subscriptions, preferences and inbox pages)  - [ ] Other events wired (schedule changes, after 003 Built)  - [ ] Dev
+  - [x] Spec  - [ ] Plan (approval of the plan by every affected owner not recorded; T002 open)  - [x] Built (API, consumer, disruption notifications) (PR #102, 2026-12-04)  - [x] Built (subscriptions, preferences and inbox pages) (PR #102)  - [x] Other events wired (schedule changes, after 003 Built) (`ScheduleChanged`, PR #102)  - [ ] Dev (T037)
+  - 2026-12-07: built by @Gmoreira346 (ownership, 009 O-02). Open: T002, T036, T037.
 
 #### Accounts and tickets (`core`, `ticketing` + web) — @Gmoreira346
 - **005 accounts-and-access** [@Gmoreira346] | Start after: U2
-  - [x] Spec (PR #66, reviewed by @hramos08)  - [ ] Plan (merged in PR #66 but approved only by @hramos08; the token contract is final for implementation, see section 6)  - [x] Built (accounts, login and JWT in `core`) (PR #67; Deploy dev run 45866910507)  - [ ] Built (register, login and profile pages)  - [ ] Dev
+  - [x] Spec (PR #66, reviewed by @hramos08)  - [ ] Plan (merged in PR #66 but approved only by @hramos08; the token contract is final for implementation, see section 6)  - [x] Built (accounts, login and JWT in `core`) (PR #67; Deploy dev run 45866910507)  - [x] Built (register, login and profile pages)  - [ ] Dev (T030)
 - **006 ticket-types-and-purchase** [@Gmoreira346] | Start after: U1, U6, 005 Plan
-  - [ ] Spec  - [ ] Plan  - [ ] Built (API and `TicketPurchased`)  - [ ] Built (purchase and "my tickets" pages; staff ticket-type page)  - [ ] Dev
+  - [x] Spec  - [ ] Plan (approval of the plan by every affected owner not recorded; T002 open)  - [x] Built (API and `TicketPurchased`) (PR #97, 2026-12-02)  - [x] Built (purchase and "my tickets" pages; staff ticket-type page) (PRs #97, #98)  - [ ] Dev (T026)
   - No payment simulation: a purchase is confirmed immediately, with an idempotency key (TD-03). Ticket types per Q-01.
 
 #### Validation (`ticketing` + web) — @Paulo71092
 - **007 ticket-validation** [@Paulo71092] | Start after: 006 Plan (contract), 006 Built (code)
-  - [ ] Spec  - [ ] Plan  - [ ] Built (API and `TicketValidated`)  - [ ] Built (validator page; staff validation-activity page)  - [ ] Dev
+  - [x] Spec  - [ ] Plan (approval of the plan by every affected owner not recorded)  - [x] Built (API and `TicketValidated`) (PR #103, 2026-12-04)  - [x] Built (validator page; staff validation-activity page) (`/account/validate`, `/staff/validations`, PR #103)  - [ ] Dev (T022)
   - Validation data and idempotency per Q-02.
 
 #### Occupancy (`ticketing` + web) — @rodrigomanao
 - **008 occupancy** [@rodrigomanao] | Start after: 007 Plan, U4
-  - [ ] Spec  - [ ] Plan  - [ ] Built (API and `OccupancyChanged`)  - [ ] Built (staff occupancy dashboard; passenger Low/Medium/High label)  - [ ] Dev
+  - [x] Spec  - [ ] Plan (approval of the plan by every affected owner not recorded)  - [x] Built (API and `OccupancyChanged`) (PRs #92, #93)  - [x] Built (staff occupancy dashboard; passenger Low/Medium/High label) (PRs #92, #98)  - [ ] Dev (T031)
+  - 2026-12-07: counts 007's real `TicketValidated` since PR #103 (T032 checked on `make up`: a validation in 007's page shows on the staff board). Open: T031 (Dev).
   - Occupancy is counted from validations; passengers see Low, Medium or High (TD-04).
 
 #### Operations and verification

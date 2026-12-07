@@ -3347,7 +3347,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
 
-### PR-2026-12-05-01 — Feature freeze removed from the documentation
+### PR-2026-12-05-03 — Feature freeze removed from the documentation
 
 - **Date used:** 2026-12-05
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -3364,7 +3364,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; 004, 006 and 009 belong to @Gmoreira346.
 
-### PR-2026-12-05-02 — Feature 002 T022 closed
+### PR-2026-12-05-04 — Feature 002 T022 closed
 
 - **Date used:** 2026-12-05
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -3380,7 +3380,7 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao confirmed production works and reviews the change before committing.
 
-### PR-2026-12-05-03 — Signed in right after registering
+### PR-2026-12-05-05 — Signed in right after registering
 
 - **Date used:** 2026-12-05
 - **Text status:** translated from Portuguese; the meaning is kept
@@ -3397,6 +3397,23 @@ student did not say what was tested or the result.
 - **Checks:** web lint, typecheck, 640 tests and build pass; on `make up`, registering a new passenger through the form ended signed in on the account page.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; feature 005 belongs to @Gmoreira346.
+
+### PR-2026-12-07-01 — Team-Plan brought up to date
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; `gh`, Playwright on the local stack
+- **Context:** `Documentation/Team-Plan.md` (tracker and its tick rules), `main` after PRs #92 to #104, the `tasks.md` of each feature, the Deploy runs
+
+**Prompt:** "Update the Team Plan with what has already been done."
+
+**Effect:**
+- Ticked only what the tracker's rules allow, each with its evidence: Spec and Built for 004, 006, 007, 008 and 009 (PR numbers), 005 pages, 011 pages (PR #104), and "Other events wired" for 009 (`ScheduleChanged`, PR #102). 003's note now says the staff part and T023 are merged.
+- Not ticked, with the reason written: Plan for 004 to 009 (approval of the plan by every affected owner not recorded; T002 open where it exists) and Dev for every feature (deployments are green, but no feature's own check on the development VM is recorded). 012 and 013 unchanged; milestone gates unchanged.
+- 008 (owner @rodrigomanao): T032 checked on `make up` (a validation in 007's page moved trip 06:46 on the staff board from 0 to 1 of 80) and ticked with T033; `validation.md` and the specs README row updated.
+- Prompt log: the three entries of 2026-12-05 of this branch, which reused the numbers -01 and -02 of feature 011's, became PR-2026-12-05-03 to -05.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; each owner may correct the ticks of their feature.
 
 ## Adding a new entry
 

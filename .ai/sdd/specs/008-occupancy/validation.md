@@ -29,6 +29,10 @@ Sunday timetable applies.
 | 7 | Passengers | **Pass (API).** `/api/departures` carried `level` for each departure and no `boardings` or `capacity`. The labels in the stop card and the planner were not checked visually. |
 | 8 | `ticketing` down | **Pass.** With `ticketing` stopped, `/api/departures` answered 200 in 54 ms without levels. A validation published while it was stopped was counted after it started again (40 → 41). |
 
+## 007's real events (T032, 2026-12-07)
+
+- On `make up` with 007 merged (PR #103): signed in as a passenger, `/account/validate` validated a ticket for line República – Serpins, trip leaving at 06:46, at República ("Ticket validated. Have a good trip."). On `/staff/occupancy`, signed in as staff, that trip went from "0 of 80 · 0% Low" to "1 of 80 · 1% Low". No change to 008's mapping was needed.
+
 ## Still to do
 
 - Visual check of `/staff/occupancy` and of the passenger labels at 1440 and 390 px (T024, T029).
