@@ -9307,3 +9307,79 @@ textarea.input {
 .station-card {
   height: 536px;
 }
+
+/* The stop card no longer settles after it opens (2026-12-07): its content is a grid of a fixed height, and while the
+   departures were loading the free space was shared among the rows above them, which then jumped up when the
+   departures came. The rows above keep their own height; the departures take the rest. */
+.station-card .station-card__content--stop {
+  align-content: start;
+  grid-template-rows: repeat(var(--stop-rows, 3), auto) minmax(0, 1fr);
+}
+
+/* The quick use button's place, held while the page asks who is signed in, so the button does not pop in. */
+.quick-use__placeholder {
+  flex: none;
+  height: 44px;
+}
+
+/* The timetables results scroll up and down only (2026-12-07): with a vertical scroll the browser also let them slide
+   sideways, as the title's fog reaches past the column. */
+@media (min-width: 901px) {
+  .results {
+    overflow-x: hidden;
+  }
+}
+
+/* "Use a ticket" in a trip card, drawn as the stop card's quick use: no outline or box, the ticket cards, then one
+   amber button across (2026-12-07). */
+.use-ticket .use-ticket__form {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 4px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.use-ticket .ticket-picker__label {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.use-ticket .use-ticket__go {
+  width: 100%;
+  min-height: 48px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--ink);
+}
+
+@media (max-width: 560px) {
+  .use-ticket .ticket-picker__options {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Loading rows as tall as the departures that replace them (2026-12-07). */
+.station-card .departures__row--skeleton {
+  min-height: 54px;
+}
+
+/* The fog behind the results' title reaches only to the column's inner edge on the right, so it never makes the
+   column wider than it is. */
+@media (min-width: 901px) {
+  .results__head::before {
+    right: -32px;
+  }
+}
+
+/* Ticket cards share the row: one card fills it, two take half each (empty columns collapse). */
+.ticket-picker__options {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+/* The bloom covers a wide ticket card whole. */
+.ticket-pick {
+  --bloom-size: 1800px;
+}

@@ -39,7 +39,9 @@ export function QuickUse({ stopId, next }: { stopId: string; next: Departure | n
       </p>
     );
   }
-  return viewer?.kind === "passenger" ? <QuickUseForm passenger={viewer} stopId={stopId} next={next} /> : null;
+  // While it is not known who is signed in, the button's place is kept, so nothing moves when it appears.
+  if (viewer === null) return next ? <div className="quick-use__placeholder" aria-hidden="true" /> : null;
+  return viewer.kind === "passenger" ? <QuickUseForm passenger={viewer} stopId={stopId} next={next} /> : null;
 }
 
 function QuickUseForm({ passenger, stopId, next }: { passenger: Passenger; stopId: string; next: Departure | null }) {
