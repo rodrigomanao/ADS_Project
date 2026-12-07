@@ -9463,7 +9463,7 @@ textarea.input {
 }
 
 .validations__filters .input {
-  background: #ffffff;
+  background-color: #ffffff;
 }
 
 .validations__filters > .btn {
@@ -10013,4 +10013,38 @@ a.ticket-code:hover {
 
 .select-menu {
   width: max-content;
+}
+
+/* Every field the same height (2026-12-07): text fields, lists and the calendar's button are 52 px, and a list
+   shows the site's chevron instead of each browser's own arrows (Safari drew a small native one). */
+select.input,
+.trip__select,
+.maint__select {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+select.input {
+  min-height: 52px;
+  padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%232b2620' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 16px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+  cursor: pointer;
+}
+
+.date-picker__button,
+.validations__filters .date-picker__button {
+  min-height: 52px;
+}
+
+/* In a filter row the controls line up on their bottom edge, with their labels just above. */
+.validations__filters .field {
+  justify-content: flex-end;
+}
+
+/* The result pills are as tall as the fields beside them (4 px of tray around 44 px buttons). */
+.validations__filters .segmented button {
+  min-height: 44px;
 }

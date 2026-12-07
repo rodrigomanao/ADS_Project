@@ -3523,6 +3523,22 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and decided the removal; reviews it before committing. The owner of 007 should agree in the PR.
 
+### PR-2026-12-07-09 — Fields of one height; "On the way" removed from the staff area
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright (Chromium and WebKit) on the local stack
+- **Context:** after PR-2026-12-07-08; in Safari the History filter's "Line" list was smaller and drawn with the native arrows
+
+**Prompt:** "Finally I want those things you just changed the same size as the rest [screenshot of the History filters]. Fix that and remove the 'on the way' on the staff page."
+
+**Effect:**
+- `globals.css`: every `select.input` (and the timetables and network lists) is drawn without the browser's look, 52 px tall like the text fields, with the site's chevron; the calendar button is 52 px too; the result pills are as tall as the fields; in the filter tray the controls line up on their bottom edge. A filter rule that reset the chevron (`background` shorthand) now sets only the colour.
+- `app/staff/page.tsx`: the "On the way" section removed (every tool is delivered, so it was an empty card); each tool now must have a link.
+- **Checks:** typecheck, web lint, 653 tests and build pass. In WebKit and Chromium, the History filter's two dates, line list and trip field are all 52 px on one bottom line, the list shows its chevron; the validator's lists are 52 px with the chevron; `/staff` has no "On the way".
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
