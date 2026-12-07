@@ -1,5 +1,5 @@
 // Feature 007: "Quick use" of a ticket on the next departure, in the map's stop card (US1).
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Viewer } from "../app/account/validate/attempt";
 
@@ -50,6 +50,12 @@ describe("quick use in the stop card", () => {
       departure("next", "04:57"),
       departure("later", "05:10"),
     ]);
+    // Redesigned (2026-12-07): "Quick use" opens a panel over the departures; the panel's button uses the ticket.
+    const opener = screen.getByRole("button", { name: "Quick use a ticket on the 04:57 to Coimbra-B" });
+    expect(opener).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("region", { name: "Quick use" })).toBeNull();
+    fireEvent.click(opener);
+    expect(opener).toHaveAttribute("aria-expanded", "true");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Quick use on the 04:57 to Coimbra-B" })));
     expect(validate).toHaveBeenCalledWith({
       validationRequestId: "req-1", ticketId: "pass", lineId: "line-1", directionId: "outbound", tripId: "next", stopId: "arnado",
@@ -63,10 +69,26 @@ describe("quick use in the stop card", () => {
       { id: "single", name: "Single ticket", expiresAt: null },
       { id: "pass", name: "24-hour pass", expiresAt: null },
     ]), [departure("next", "04:57")]);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: /Quick use/ })));
+    fireEvent.click(screen.getByRole("button", { name: /^Quick use a ticket/ }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /^Quick use on the/ })));
     expect(validate.mock.calls[0][0]).toMatchObject({ ticketId: "single" });
-    expect(screen.queryByRole("combobox", { name: "Ticket" })).toBeNull();
-    expect(screen.getByText("To Coimbra-B · 24-hour pass")).toBeInTheDocument();
+    // Redesigned picker (2026-12-07): the remaining ticket is the only card, already chosen.
+    const picker = screen.getByRole("radiogroup", { name: "Ticket" });
+    expect(within(picker).getAllByRole("radio")).toHaveLength(1);
+    expect(within(picker).getByRole("radio", { name: /24-hour pass/ })).toBeChecked();
+    expect(screen.getByText("04:57 · To Coimbra-B")).toBeInTheDocument();
+  });
+
+  it("closes the panel with its close button and with Escape", async () => {
+    await show(passenger(), [departure("next", "04:57")]);
+    const opener = screen.getByRole("button", { name: /^Quick use a ticket/ });
+    fireEvent.click(opener);
+    fireEvent.click(screen.getByRole("button", { name: "Close quick use" }));
+    expect(screen.queryByRole("region", { name: "Quick use" })).toBeNull();
+    expect(opener).toHaveFocus();
+    fireEvent.click(opener);
+    fireEvent.keyDown(screen.getByRole("region", { name: "Quick use" }), { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Quick use" })).toBeNull();
   });
 
   it("asks a visitor to sign in", async () => {

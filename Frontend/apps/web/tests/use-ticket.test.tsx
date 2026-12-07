@@ -64,7 +64,9 @@ describe("use a ticket on a trip of the timetables", () => {
     validate.mockImplementation(async (request) => decided(request, "ACCEPTED", null));
     const card = await show(passenger());
     const form = within(card).getByRole("form", { name: /Line 1 trip from Stop a0/ });
-    fireEvent.change(within(form).getByLabelText("Use a ticket at Stop a0"), { target: { value: "pass" } });
+    // Redesigned picker (2026-12-07): the tickets are cards (radio buttons) under "Use a ticket at …".
+    const picker = within(form).getByRole("radiogroup", { name: "Use a ticket at Stop a0" });
+    fireEvent.click(within(picker).getByRole("radio", { name: /24-hour pass/ }));
     await act(async () => fireEvent.click(within(form).getByRole("button", { name: "Validate" })));
     expect(validate).toHaveBeenCalledWith({
       validationRequestId: "req-1", ticketId: "pass", lineId: "line-1", directionId: "outbound", tripId: "trip-a", stopId: "a0",
@@ -76,8 +78,8 @@ describe("use a ticket on a trip of the timetables", () => {
     validate.mockImplementation(async (request) => decided(request, "ACCEPTED", null));
     const card = await show(passenger());
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Validate" })));
-    const select = within(card).getByLabelText("Use a ticket at Stop a0") as HTMLSelectElement;
-    expect([...select.options].map((option) => option.value)).toEqual(["pass"]);
+    const picker = within(card).getByRole("radiogroup", { name: "Use a ticket at Stop a0" });
+    expect(within(picker).getAllByRole("radio").map((radio) => (radio as HTMLInputElement).value)).toEqual(["pass"]);
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Validate" })));
     expect(validate.mock.calls[1][0]).toMatchObject({ validationRequestId: "req-2", ticketId: "pass" });
   });

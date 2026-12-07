@@ -3436,6 +3436,109 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; each owner may correct the ticks of their feature.
 
+### PR-2026-12-07-04 — Quick use and the trip card's ticket redesigned (feature 007, web)
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** screenshots of "Quick use" in the map's stop card and "Use a ticket at …" in the timetables trip card (feature 007, PR #103): a native select and a button
+
+**Prompt:** "Change the Quick use UI; you know, nice GSAP animations, and that box to choose the ticket I want something nicer, like you did with the date cards. The same here."
+
+**Effect:**
+- New `app/ui/TicketPicker.tsx`: the passenger's active tickets as cards (radio buttons): one card per kind of ticket in its type's colour, with how many there are and the state of the one that would be used (the one that runs out first: "Ready to use" or "Valid until …"); the chosen card blooms (GSAP, `useBloom`). A compact variant (pills on one line) for the stop card.
+- `ValidatorTicket` gains an optional `ticketType` (filled in `account/validate/actions.ts`) for the colour.
+- `app/QuickUse.tsx`: a panel with "Quick use", the next departure ("04:52 · To Coimbra-B"), the compact picker and "Use it on the 04:52"; the panel and the answer rise in, the button pulses when accepted (GSAP); the stop card's content scrolls to the answer, and its departures always keep room for one row. `app/timetables/UseTicket.tsx`: the picker with "Use a ticket at …" and the Validate button with a ticket icon; the answer rises in. New `app/ui/useReveal.ts`. Validation itself unchanged.
+- **Tests changed because the controls changed** (no longer a select): the 007 tests choose and count tickets through the cards; new `tests/ticket-picker.test.tsx` (one card per name with its number, the ticket that runs out first is used, a card chooses its first ticket).
+- **Checks:** web lint, typecheck, 653 tests and build pass. On `make up` with a passenger holding singles and 24-hour passes: both pickers at 1440 px; a quick use accepted ("Ticket validated … pass valid until …") and one refused ("already validated on this trip"), each shown in the stop card.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; feature 007 belongs to @Paulo71092.
+
+### PR-2026-12-07-05 — Quick use opens over the departures (feature 007, web)
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** the stop card after PR-2026-12-07-04 (the quick use panel squeezed the departures, the card scrolled)
+
+**Prompt:** "I don't want the card beside the network like this. I want the 3 next departures as before and only the quick use button. I click quick use and the rest of the information that is already shown expands over the departures, so the card does not need to scroll. Remove the outline around the quick use card (only in this card)."
+
+**Effect:**
+- `app/QuickUse.tsx`: the stop card shows only a "Quick use · 04:52" button (`aria-expanded`); it opens a panel over the departures (GSAP: the panel rises, then its parts) with the next departure, the ticket cards, "Use it on the 04:52" and the answer; a close button and Escape close it (GSAP) and return the focus to the button; a lost answer opens it by itself. No outline in the stop card.
+- `app/StationDepartures.tsx`: "See all timetables" became a small "Timetables →" link beside "Next departures", so three departures fit above the button. The card no longer scrolls (the scrolling added in PR-2026-12-07-04 was removed).
+- **Tests:** the quick use tests open the panel first (the button changed); new test: the panel closes with its button and with Escape, the focus goes back.
+- **Checks:** web lint, typecheck, 654 tests and build pass. On `make up` at the stop Ricardo: three departures fully visible when closed; open, the panel covers them; after an attempt the answer shows inside it; the card's overflow measured 0 px.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; feature 007 belongs to @Paulo71092.
+
+### PR-2026-12-07-06 — Stop card: "See all timetables" back, taller card
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** the stop card after PR-2026-12-07-05 ("Timetables →" beside the heading)
+
+**Prompt:** "I didn't like it. It was fine with the button saying timetables above quick use. And I want the quick use part to show whole in the card without scrolling; if you have to make the card a little taller, do it."
+
+**Effect:**
+- `app/StationDepartures.tsx`: "See all timetables" is a button above "Quick use" again; the link beside the heading removed.
+- `globals.css`: the map's card is 536 px tall instead of 456, so the quick use panel fits whole over the departures and three departures show when it is closed.
+- **Checks:** web lint, 654 tests and build pass. On `make up` at the stop Ricardo, with a single ticket and two 24-hour passes: closed, three departures fully visible; open, both ticket cards and the button fit; after an accepted attempt the answer shows inside the panel; the panel's content height equals its room (no scrolling).
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
+### PR-2026-12-07-07 — Staff history and validation activity redrawn
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** `/staff/history` (feature 011, owner hramos08) and `/staff/validations` (feature 007, owner Paulo71092), plain ruled tables with native date and result fields
+
+**Prompt:** "Finally fix History and Validation in the staff area; you know, make it nice using GSAP and the tools I have given you for the site so far."
+
+**Effect:**
+- New `app/ui/FormFields.tsx` (`FormDate`, `FormChoice`): the site's calendar (`DatePicker`) and pills (`Segmented`) inside the plain GET filter forms, each with a hidden field of the same name, so the queries sent are unchanged.
+- New `app/ui/HistoryTabs.tsx` (moved out of `app/ui/history.tsx`, re-exported there): the current tab is a dark pill that slides to the tab opened (GSAP, transform only).
+- New `app/ui/StaffMotion.tsx`: filters rise in on first showing; on each answer the totals count up, the accepted/refused bar fills and the first 24 rows come in one after another (GSAP; nothing with reduced motion).
+- `app/ui/history.tsx`: `LineChip` (line name in its network colour instead of the id), `AttemptTotals` (tiles and a split bar; same "N accepted / N refused" status text), result chips and ticket codes in `AttemptTable`. Shared with `/account/history`, which gets the same look.
+- Both pages use them; no change to the services, queries, texts tests rely on, or rules. `globals.css`: rows as rounded cards, sunken filter tray, tiles for a ticket's facts, cards for disruptions and timetable versions, stacked rows under 1080 px.
+- **Checks:** typecheck, web lint, 654 tests and build pass. On `make up` as staff: both pages render with data, no page errors; the count starts at 0 and settles at the total; rows enter; the tab pill slides from Validations (x 5) to Timetables (x 348); no horizontal overflow at 390 px.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; the owners of 007 and 011 should see the change in the PR.
+
+### PR-2026-12-07-08 — Validation activity folded into History; tab colour; the site's own select list
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** after PR-2026-12-07-07; `/staff/validations` (007) repeated what the History's validations and tickets tabs show
+
+**Prompt:** "There is something I don't understand. Isn't validations inside history? If so, remove the whole validation activity and leave it only in history. [screenshot of the tabs] When I click this button the option turns black before the text appears in white. Fix that. Finally, if you can, make every option on the site where you choose from a list have a design. For example I don't want this like this [screenshot of the browser's select list]. I want something like you did for the dates. Look at ALL the pages of the site that contain this and change it."
+
+**Effect:**
+- **Product decision by @rodrigomanao:** the staff view of 007 US3 (RF-12) is the History: the validations tab has the attempts with totals and filters, the tickets tab the look-up of one ticket. `app/staff/validations/page.tsx` now only redirects there, keeping the query (a day becomes from = to = that day; `ticket` opens the tickets tab), so old links and the 007 quickstart land on the same records. The "Validation activity" card is gone from `/staff`; the History card names RF-12 and features 007, 011. `tests/staff-validations.test.tsx` now tests the redirect (the page it tested no longer exists). Not changed: 007's `plan.md`, `research.md` and `quickstart.md`, which still describe the old page; their owner should update them.
+- `app/ui/HistoryTabs.tsx`: the current tab is a dark copy of the row clipped to it, and GSAP slides the clip on the click, so the text turns white exactly where the dark reaches it (before, the pill arrived under dark text that faded to white later).
+- New `app/ui/SelectMenu.tsx`, mounted once in `app/layout.tsx`: every single-choice `<select>` of the site (18, on the timetables, validator, follow, staff network, disruptions and history pages) opens a list in the site's style instead of the browser's: rows like the choice lists, the chosen one amber with a tick, opening from its field (GSAP; none with reduced motion); listbox keys (arrows, Home, End, Page Up/Down, typing, Enter, Space, Escape, Tab). The `<select>` stays the real field, so labels, form values, `onChange`, the unit tests and the e2e `selectOption` steps are unchanged. A select inside `[data-native-select]` keeps the browser's list.
+- **Checks:** typecheck, web lint, 653 tests and build pass. On `make up`: `/staff/validations?date=…` lands on the History with that day; mid-slide the tab text is split exactly by the dark; the list opens by click and by ArrowDown, a click and Home + Enter choose, Escape closes and returns focus to the field; the journey planner's controlled select takes the choice; list checked on the history, validator and timetable-version fields with no page errors. The e2e suite was not run.
+
+**Human review and intervention:** @rodrigomanao asked for it and decided the removal; reviews it before committing. The owner of 007 should agree in the PR.
+
+### PR-2026-12-07-09 — Fields of one height; "On the way" removed from the staff area
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright (Chromium and WebKit) on the local stack
+- **Context:** after PR-2026-12-07-08; in Safari the History filter's "Line" list was smaller and drawn with the native arrows
+
+**Prompt:** "Finally I want those things you just changed the same size as the rest [screenshot of the History filters]. Fix that and remove the 'on the way' on the staff page."
+
+**Effect:**
+- `globals.css`: every `select.input` (and the timetables and network lists) is drawn without the browser's look, 52 px tall like the text fields, with the site's chevron; the calendar button is 52 px too; the result pills are as tall as the fields; in the filter tray the controls line up on their bottom edge. A filter rule that reset the chevron (`background` shorthand) now sets only the colour.
+- `app/staff/page.tsx`: the "On the way" section removed (every tool is delivered, so it was an empty card); each tool now must have a link.
+- **Checks:** typecheck, web lint, 653 tests and build pass. In WebKit and Chromium, the History filter's two dates, line list and trip field are all 52 px on one bottom line, the list shows its chevron; the validator's lists are 52 px with the chevron; `/staff` has no "On the way".
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
 ### PR-2026-12-07-02 — HTTPS on the development and production VMs
 
 - **Date used:** 2026-12-07

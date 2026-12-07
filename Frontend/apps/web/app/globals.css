@@ -8895,3 +8895,1156 @@ textarea.input {
 .account-welcome {
   margin: 0 0 20px;
 }
+
+/* ---------- Ticket picker, quick use and the trip card's ticket (007 web, 2026-12-07) ---------- */
+.ticket-picker {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ticket-picker__label {
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ticket-picker__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.ticket-pick {
+  --mark-x: 26px;
+  --bloom-colour: color-mix(in srgb, var(--kind, var(--ink)) 16%, #ffffff);
+  --bloom-size: 700px;
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 56px;
+  padding: 10px 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: #ffffff;
+  cursor: pointer;
+  transition:
+    border-color 200ms var(--ease),
+    transform 120ms var(--ease-out);
+}
+
+.ticket-pick > :not(.bloom) {
+  position: relative;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ticket-pick:not(.is-chosen):hover {
+    border-color: var(--border-strong);
+  }
+}
+
+.ticket-pick:active {
+  transform: scale(0.98);
+}
+
+.ticket-pick.is-chosen {
+  border-color: color-mix(in srgb, var(--kind, var(--ink)) 55%, var(--border));
+}
+
+.ticket-pick:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.ticket-pick:has(input:disabled) {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.ticket-pick__dash {
+  flex: none;
+  width: 22px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--kind, var(--ink));
+}
+
+.ticket-pick__text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ticket-pick__name {
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticket-pick__state {
+  color: var(--ink-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.ticket-pick__count {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font-size: 0.76rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-pick.is-chosen .ticket-pick__count {
+  background: #ffffff;
+  color: var(--ink);
+}
+
+/* Quick use in the map's stop card: one panel with the next departure, the tickets and one button. */
+.quick-use {
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 70%);
+}
+
+.quick-use .quick-use__form {
+  gap: 12px;
+}
+
+.quick-use__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.quick-use__title {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 800;
+}
+
+.quick-use__title svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent-ink);
+}
+
+.quick-use__trip {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.quick-use .ticket-picker__options {
+  grid-template-columns: 1fr;
+}
+
+.quick-use .quick-use__go {
+  min-height: 48px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--ink);
+}
+
+/* The trip card's ticket: tickets as cards, then the button, on one surface. */
+.use-ticket .use-ticket__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 14px;
+  align-items: end;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 75%);
+}
+
+.use-ticket__go {
+  gap: 8px;
+  min-height: 46px;
+}
+
+.use-ticket__go svg {
+  width: 17px;
+  height: 17px;
+}
+
+@media (max-width: 560px) {
+  .use-ticket .use-ticket__form {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket-pick:active {
+    transform: none;
+  }
+}
+
+/* A lighter bloom, so a chosen ink ticket (the pass) does not read as disabled; the border marks the choice. */
+.ticket-pick {
+  --bloom-colour: color-mix(in srgb, var(--kind, var(--ink)) 9%, #ffffff);
+}
+
+.ticket-pick.is-chosen {
+  border-color: var(--kind, var(--ink));
+  box-shadow: 0 8px 18px -14px rgb(34 30 25 / 45%);
+}
+
+/* Compact picker for the map's stop card: pills on one line (2026-12-07). */
+.ticket-picker--compact .ticket-picker__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ticket-picker--compact .ticket-pick {
+  --mark-x: 18px;
+  flex: 1 1 auto;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.ticket-picker--compact .ticket-pick__dash {
+  width: 14px;
+  height: 6px;
+}
+
+.ticket-picker--compact .ticket-pick__name {
+  font-size: 0.85rem;
+}
+
+.ticket-picker--compact .ticket-pick__count {
+  padding: 1px 7px;
+}
+
+/* In the stop card: the quick use panel stays compact and the departures always keep room for one row. */
+.station-card__content--stop .departures__list {
+  min-height: 64px;
+}
+
+.station-card .quick-use {
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+}
+
+.station-card .quick-use .quick-use__form {
+  gap: 8px;
+}
+
+.station-card .quick-use .quick-use__go {
+  min-height: 42px;
+}
+
+.quick-use .validator__decision,
+.quick-use .notice {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+/* The stop card's content scrolls when the quick use answer needs the room (2026-12-07). */
+.station-card__content--stop {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.station-card__content--stop::-webkit-scrollbar {
+  display: none;
+}
+
+.station-card__content--stop > .quick-use {
+  flex: none;
+}
+
+/* Quick use in the stop card, as a button that opens a panel over the departures (2026-12-07): the card keeps its
+   departures as before and never scrolls; the panel has no outline of its own in this card. */
+.station-card__content--stop {
+  overflow-y: visible;
+}
+
+.station-card__content--stop .departures__list {
+  min-height: 0;
+}
+
+.station-card .departures {
+  position: relative;
+}
+
+.quick-use__open {
+  flex: none;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.quick-use__open svg {
+  width: 17px;
+  height: 17px;
+}
+
+.station-card .quick-use--sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, #ffffff 90%, var(--bg));
+  scrollbar-width: none;
+}
+
+.station-card .quick-use--sheet::-webkit-scrollbar {
+  display: none;
+}
+
+.quick-use--sheet .quick-use__head {
+  flex-wrap: nowrap;
+}
+
+.quick-use--sheet .quick-use__trip {
+  margin-right: auto;
+}
+
+.quick-use__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 140ms var(--ease);
+}
+
+.quick-use__close:hover {
+  background: var(--border);
+}
+
+.quick-use__close:focus-visible {
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
+.quick-use__close svg {
+  width: 15px;
+  height: 15px;
+}
+
+.quick-use--sheet .ticket-picker__options {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.quick-use--sheet .ticket-pick {
+  min-height: 50px;
+  padding: 8px 12px;
+}
+
+.quick-use--sheet .quick-use__form {
+  gap: 10px;
+}
+
+.quick-use--sheet .quick-use__title {
+  flex: none;
+  white-space: nowrap;
+}
+
+.quick-use--sheet .quick-use__trip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The next departure on its own line under the panel's title, never cut. */
+.quick-use--sheet .quick-use__head {
+  justify-content: space-between;
+}
+
+.quick-use--sheet .quick-use__trip {
+  justify-self: start;
+  align-self: flex-start;
+  margin: -4px 0 0;
+  overflow: visible;
+  white-space: normal;
+}
+
+
+/* A little taller (2026-12-07), so the quick use panel fits whole over the departures (two kinds of ticket and the
+   answer included) and three departures show when it is closed. */
+.station-card {
+  height: 536px;
+}
+
+/* The stop card no longer settles after it opens (2026-12-07): its content is a grid of a fixed height, and while the
+   departures were loading the free space was shared among the rows above them, which then jumped up when the
+   departures came. The rows above keep their own height; the departures take the rest. */
+.station-card .station-card__content--stop {
+  align-content: start;
+  grid-template-rows: repeat(var(--stop-rows, 3), auto) minmax(0, 1fr);
+}
+
+/* The quick use button's place, held while the page asks who is signed in, so the button does not pop in. */
+.quick-use__placeholder {
+  flex: none;
+  height: 44px;
+}
+
+/* The timetables results scroll up and down only (2026-12-07): with a vertical scroll the browser also let them slide
+   sideways, as the title's fog reaches past the column. */
+@media (min-width: 901px) {
+  .results {
+    overflow-x: hidden;
+  }
+}
+
+/* "Use a ticket" in a trip card, drawn as the stop card's quick use: no outline or box, the ticket cards, then one
+   amber button across (2026-12-07). */
+.use-ticket .use-ticket__form {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 4px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.use-ticket .ticket-picker__label {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.use-ticket .use-ticket__go {
+  width: 100%;
+  min-height: 48px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--ink);
+}
+
+@media (max-width: 560px) {
+  .use-ticket .ticket-picker__options {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Loading rows as tall as the departures that replace them (2026-12-07). */
+.station-card .departures__row--skeleton {
+  min-height: 54px;
+}
+
+/* The fog behind the results' title reaches only to the column's inner edge on the right, so it never makes the
+   column wider than it is. */
+@media (min-width: 901px) {
+  .results__head::before {
+    right: -32px;
+  }
+}
+
+/* Ticket cards share the row: one card fills it, two take half each (empty columns collapse). */
+.ticket-picker__options {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+/* The bloom covers a wide ticket card whole. */
+.ticket-pick {
+  --bloom-size: 1800px;
+}
+
+/* The quick use panel sits on the bottom of the stop card's content and may grow upwards over the stop's name, up to
+   the whole card, so its answer is never cut (2026-12-07). Its smallest height (the departures' area) is set by
+   QuickUse. */
+.station-card .station-card__content--stop {
+  position: relative;
+}
+
+.station-card .departures {
+  position: static;
+}
+
+.station-card .quick-use--sheet {
+  top: auto;
+  bottom: 0;
+  max-height: 100%;
+}
+
+/* ---------- Staff history and validation activity, redrawn (2026-12-07) ---------- */
+
+/*
+ * The records read as a list of soft rows rather than a ruled table: each attempt a rounded row with a stripe in
+ * its result's colour, the line as a chip in its network colour, ids in a quiet monospace, the result as a chip.
+ * Totals are tiles over a bar split between accepted and refused. The filters sit in a sunken tray. Motion is GSAP
+ * (StaffMotion, HistoryTabs); every resting state is here.
+ */
+.validations {
+  gap: 20px;
+  padding: 28px;
+}
+
+.validations__title {
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
+}
+
+.validations__filters {
+  gap: 14px 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--surface-sunken);
+}
+
+.validations__filters .field {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+
+.validations__filters .field label,
+.validations__filters .date-picker__label {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.validations__filters .field--date .date-picker__label {
+  margin-bottom: 0;
+}
+
+.validations__filters .field--date {
+  flex: 1 1 250px;
+}
+
+.validations__filters .field--date .date-picker {
+  gap: 8px;
+}
+
+.validations__filters .date-picker__button {
+  min-height: 48px;
+  white-space: nowrap;
+}
+
+.validations__filters .field--choice {
+  flex: 0 1 auto;
+}
+
+.validations__filters .input {
+  background-color: #ffffff;
+}
+
+.validations__filters > .btn {
+  min-height: 48px;
+  padding-inline: 26px;
+}
+
+.validations__filters .segmented {
+  background: #ffffff;
+}
+
+/* Totals: tiles, then the bar. */
+.attempt-totals {
+  display: grid;
+  gap: 12px;
+}
+
+.validations__totals {
+  gap: 10px;
+}
+
+.validations__totals .stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.validations__totals .stat strong {
+  color: var(--ink);
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.validations__totals .stat[data-kind="accepted"] {
+  background: var(--success-soft);
+}
+
+.validations__totals .stat[data-kind="accepted"] strong {
+  color: var(--success);
+}
+
+.validations__totals .stat[data-kind="refused"] {
+  background: var(--danger-soft);
+}
+
+.validations__totals .stat[data-kind="refused"] strong {
+  color: var(--danger);
+}
+
+.validations__totals .stat--period {
+  align-self: center;
+  padding: 0 4px;
+  background: none;
+  font-size: 0.95rem;
+}
+
+.totals-bar {
+  display: flex;
+  gap: 4px;
+  height: 8px;
+}
+
+.totals-bar__part {
+  flex-basis: 0;
+  min-width: 8px;
+  border-radius: 999px;
+  transform-origin: left center;
+}
+
+.totals-bar__part[data-kind="accepted"] {
+  background: var(--line-green);
+}
+
+.totals-bar__part[data-kind="refused"] {
+  background: var(--line-red);
+  transform-origin: right center;
+}
+
+/* The attempts. */
+.validations__table-wrap {
+  margin: 0 -6px;
+  padding: 0 6px 6px;
+}
+
+.validations__table {
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  margin-top: -8px;
+}
+
+.validations__table th {
+  padding: 6px 14px 0;
+  border: 0;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.validations__table td {
+  padding: 14px;
+  border: 0;
+  background: rgb(255 255 255 / 78%);
+  vertical-align: middle;
+  transition: background-color 160ms var(--ease-out);
+}
+
+.validations__table td:first-child {
+  border-radius: 16px 0 0 16px;
+}
+
+.validations__table td:last-child {
+  border-radius: 0 16px 16px 0;
+}
+
+.validations__table tbody tr:hover td {
+  background: #ffffff;
+}
+
+.validations__table tr[data-result="ACCEPTED"] {
+  --row-mark: var(--line-green);
+}
+
+.validations__table tr[data-result="REFUSED"] {
+  --row-mark: var(--line-red);
+}
+
+.attempt__when {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.attempt__ticket {
+  min-width: 120px;
+}
+
+.attempt__ticket .validations__muted {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.82rem;
+}
+
+.ticket-code {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 0;
+  transition: background-color 160ms var(--ease-out);
+}
+
+a.ticket-code:hover {
+  background: color-mix(in srgb, var(--accent) 35%, #ffffff);
+}
+
+.attempt__id {
+  color: var(--ink-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.validations__table td.attempt__id {
+  max-width: 190px;
+}
+
+.line-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.line-chip::before {
+  width: 18px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--chip);
+  content: "";
+}
+
+.attempt__result {
+  width: 210px;
+}
+
+.validations__table .result-chip {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.validations__table tr[data-result="ACCEPTED"] .result-chip {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.validations__table tr[data-result="REFUSED"] .result-chip {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.attempt__reason {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+/* One ticket's facts, as tiles. */
+.validations__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.validations__facts > div {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--surface-sunken);
+}
+
+.validations__facts dt {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.validations__facts dd {
+  margin-top: 4px;
+  font-size: 1.05rem;
+}
+
+.validations__ticket {
+  display: grid;
+  gap: 18px;
+}
+
+/* Disruptions and timetable versions: rows like the attempts. */
+.history-list {
+  gap: 10px;
+}
+
+.history-item {
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 78%);
+  box-shadow: inset 4px 0 0 var(--row-mark, var(--border));
+}
+
+.history-item[data-state="ACTIVE"] {
+  --row-mark: var(--accent);
+}
+
+.history-item[data-state="UPCOMING"] {
+  --row-mark: var(--line-blue);
+}
+
+.history-item__head strong {
+  font-size: 1.05rem;
+}
+
+.history-item .owned__status {
+  margin-left: auto;
+}
+
+.history-states {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.history-states li {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface-sunken);
+}
+
+.history-more {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+}
+
+.history-more a {
+  padding: 10px 20px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.staff-motion {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* The tabs: a sunken bar; a dark pill slides under the current one. */
+.history-tabs {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: 100%;
+  gap: 4px;
+  margin: 0 0 20px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+}
+
+.history-tabs__pill {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  opacity: 0;
+  transform-origin: left center;
+}
+
+.history-tabs__tab,
+.history-tabs__tab[aria-current="page"] {
+  padding: 9px 18px;
+  text-decoration: none;
+  border: 0;
+  background: none;
+  transition:
+    color 200ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.history-tabs__tab[aria-current="page"] {
+  color: #ffffff;
+}
+
+.history-tabs__tab:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 1080px) {
+
+  .validations__table thead {
+    display: none;
+  }
+
+  .validations__table,
+  .validations__table tbody,
+  .validations__table tr,
+  .validations__table td {
+    display: block;
+  }
+
+  .validations__table tbody {
+    display: grid;
+    gap: 10px;
+  }
+
+  .validations__table tr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 12px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: rgb(255 255 255 / 85%);
+  }
+
+  .validations__table td,
+  .validations__table td:first-child,
+  .validations__table td:last-child {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .validations__table .attempt__result,
+  .validations__table .attempt__id {
+    grid-column: 1 / -1;
+  }
+
+}
+
+@media (max-width: 700px) {
+  .validations {
+    padding: 18px;
+  }
+
+  .history-tabs {
+    border-radius: 22px;
+  }
+}
+
+/* Tabs and ticket codes are links drawn as pills: no underline. */
+a.history-tabs__tab,
+a.history-tabs__tab:hover {
+  padding-bottom: 9px;
+  background: none;
+}
+
+a.ticket-code,
+a.ticket-code:hover {
+  padding-bottom: 3px;
+  background: var(--surface-sunken);
+}
+
+a.ticket-code:hover {
+  background: color-mix(in srgb, var(--accent) 35%, #ffffff);
+}
+
+/* Disruption and timetable rows: the state chip says it; no stripe. */
+.history-item {
+  box-shadow: none;
+}
+
+/* History tabs, second drawing (2026-12-07): the current tab is a dark copy of the row clipped to it, so the text
+   colour changes exactly with the dark (no pill under dark text). */
+.history-tabs__pill {
+  display: none;
+}
+
+.history-tabs__tab,
+.history-tabs__tab[aria-current="page"] {
+  color: var(--ink);
+  transition: transform 160ms var(--ease-out);
+}
+
+.history-tabs__cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: inherit;
+  padding: inherit;
+  border-radius: inherit;
+  background: var(--ink);
+  clip-path: inset(0 100% 100% 0 round 999px);
+  pointer-events: none;
+}
+
+.history-tabs__cover .history-tabs__tab {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* ---------- The site's list for every <select> (SelectMenu, 2026-12-07) ---------- */
+
+/* A floating card under (or over) its field: rows like the choice lists, the chosen one marked in amber with a
+   tick, the row under the pointer or the keys on a sunken ground. Motion is GSAP; this is the resting state. */
+.select-menu {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 96%);
+  box-shadow:
+    0 18px 40px -12px rgb(43 38 32 / 28%),
+    0 2px 6px rgb(43 38 32 / 8%);
+  backdrop-filter: blur(12px);
+  transform-origin: top center;
+  outline: none;
+}
+
+.select-menu[data-above] {
+  transform-origin: bottom center;
+}
+
+.select-menu__group {
+  padding: 10px 12px 4px;
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.select-menu__option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms var(--ease-out);
+}
+
+.select-menu__option[data-active] {
+  background: var(--surface-sunken);
+}
+
+.select-menu__option[aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 22%, #ffffff);
+}
+
+.select-menu__option[aria-selected="true"][data-active] {
+  background: color-mix(in srgb, var(--accent) 32%, #ffffff);
+}
+
+.select-menu__option[aria-disabled="true"] {
+  color: var(--ink-muted);
+  cursor: default;
+  opacity: 0.55;
+}
+
+.select-menu__option svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--accent-ink, #8a5a00);
+}
+
+.select-menu__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.select-menu {
+  width: max-content;
+}
+
+/* Every field the same height (2026-12-07): text fields, lists and the calendar's button are 52 px, and a list
+   shows the site's chevron instead of each browser's own arrows (Safari drew a small native one). */
+select.input,
+.trip__select,
+.maint__select {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+select.input {
+  min-height: 52px;
+  padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%232b2620' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 16px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+  cursor: pointer;
+}
+
+.date-picker__button,
+.validations__filters .date-picker__button {
+  min-height: 52px;
+}
+
+/* In a filter row the controls line up on their bottom edge, with their labels just above. */
+.validations__filters .field {
+  justify-content: flex-end;
+}
+
+/* The result pills are as tall as the fields beside them (4 px of tray around 44 px buttons). */
+.validations__filters .segmented button {
+  min-height: 44px;
+}

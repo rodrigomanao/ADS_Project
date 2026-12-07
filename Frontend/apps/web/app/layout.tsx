@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Nunito } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 import NetworkBackdrop from "./ui/NetworkBackdrop";
+import { SelectMenu } from "./ui/SelectMenu";
 import SiteFooter from "./ui/SiteFooter";
 import SiteHeader from "./ui/SiteHeader";
 
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           {children}
         </main>
         <SiteFooter />
+        <SelectMenu />
       </body>
     </html>
   );
