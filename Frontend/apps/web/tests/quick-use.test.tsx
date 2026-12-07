@@ -1,5 +1,5 @@
 // Feature 007: "Quick use" of a ticket on the next departure, in the map's stop card (US1).
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Viewer } from "../app/account/validate/attempt";
 
@@ -65,8 +65,11 @@ describe("quick use in the stop card", () => {
     ]), [departure("next", "04:57")]);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /Quick use/ })));
     expect(validate.mock.calls[0][0]).toMatchObject({ ticketId: "single" });
-    expect(screen.queryByRole("combobox", { name: "Ticket" })).toBeNull();
-    expect(screen.getByText("To Coimbra-B · 24-hour pass")).toBeInTheDocument();
+    // Redesigned picker (2026-12-07): the remaining ticket is the only card, already chosen.
+    const picker = screen.getByRole("radiogroup", { name: "Ticket" });
+    expect(within(picker).getAllByRole("radio")).toHaveLength(1);
+    expect(within(picker).getByRole("radio", { name: /24-hour pass/ })).toBeChecked();
+    expect(screen.getByText("04:57 · To Coimbra-B")).toBeInTheDocument();
   });
 
   it("asks a visitor to sign in", async () => {

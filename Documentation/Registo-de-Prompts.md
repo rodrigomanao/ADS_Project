@@ -3436,6 +3436,24 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; each owner may correct the ticks of their feature.
 
+### PR-2026-12-07-04 — Quick use and the trip card's ticket redesigned (feature 007, web)
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** screenshots of "Quick use" in the map's stop card and "Use a ticket at …" in the timetables trip card (feature 007, PR #103): a native select and a button
+
+**Prompt:** "Change the Quick use UI; you know, nice GSAP animations, and that box to choose the ticket I want something nicer, like you did with the date cards. The same here."
+
+**Effect:**
+- New `app/ui/TicketPicker.tsx`: the passenger's active tickets as cards (radio buttons): one card per kind of ticket in its type's colour, with how many there are and the state of the one that would be used (the one that runs out first: "Ready to use" or "Valid until …"); the chosen card blooms (GSAP, `useBloom`). A compact variant (pills on one line) for the stop card.
+- `ValidatorTicket` gains an optional `ticketType` (filled in `account/validate/actions.ts`) for the colour.
+- `app/QuickUse.tsx`: a panel with "Quick use", the next departure ("04:52 · To Coimbra-B"), the compact picker and "Use it on the 04:52"; the panel and the answer rise in, the button pulses when accepted (GSAP); the stop card's content scrolls to the answer, and its departures always keep room for one row. `app/timetables/UseTicket.tsx`: the picker with "Use a ticket at …" and the Validate button with a ticket icon; the answer rises in. New `app/ui/useReveal.ts`. Validation itself unchanged.
+- **Tests changed because the controls changed** (no longer a select): the 007 tests choose and count tickets through the cards; new `tests/ticket-picker.test.tsx` (one card per name with its number, the ticket that runs out first is used, a card chooses its first ticket).
+- **Checks:** web lint, typecheck, 653 tests and build pass. On `make up` with a passenger holding singles and 24-hour passes: both pickers at 1440 px; a quick use accepted ("Ticket validated … pass valid until …") and one refused ("already validated on this trip"), each shown in the stop card.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; feature 007 belongs to @Paulo71092.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

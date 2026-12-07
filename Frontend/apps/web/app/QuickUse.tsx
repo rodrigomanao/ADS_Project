@@ -1,12 +1,16 @@
 "use client";
 
+import gsap from "gsap";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Departure } from "../lib/departures";
 import { loadViewer } from "./account/validate/actions";
 import type { Viewer } from "./account/validate/attempt";
-import { OutcomeNotice, TIME } from "./account/validate/Outcome";
+import { OutcomeNotice } from "./account/validate/Outcome";
 import { useValidation } from "./account/validate/useValidation";
+import { TicketIcon } from "./ui/icons";
+import { TicketPicker } from "./ui/TicketPicker";
+import { useReveal } from "./ui/useReveal";
 
 type Passenger = Extract<Viewer, { kind: "passenger" }>;
 
@@ -43,9 +47,30 @@ function QuickUseForm({ passenger, stopId, next }: { passenger: Passenger; stopI
   const tickets = passenger.tickets.filter((ticket) => !sender.spent.has(ticket.id));
   const [chosen, setChosen] = useState("");
   const ticketId = tickets.some((ticket) => ticket.id === chosen) ? chosen : (tickets[0]?.id ?? "");
+  // Motion (GSAP, 2026-12-07): the panel rises in, the answer rises in, and the button gives a short pulse when the
+  // ticket is accepted. None of it with reduced motion.
+  const panel = useRef<HTMLElement>(null);
+  const answer = useRef<HTMLDivElement>(null);
+  const go = useRef<HTMLButtonElement>(null);
+  useReveal(panel, next?.tripId ?? null);
+  useReveal(answer, sender.last);
+  // The stop card is short: bring the answer into view inside it.
+  useLayoutEffect(() => {
+    if (!sender.last || !answer.current) return;
+    const reduce = typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    answer.current.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+  }, [sender.last]);
+  useLayoutEffect(() => {
+    if (sender.last?.outcome.kind !== "decided" || sender.last.outcome.decision.result !== "ACCEPTED" || !go.current) return;
+    if (typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tween = gsap.fromTo(go.current, { scale: 1 }, { keyframes: { scale: [1, 1.04, 1] }, duration: 0.4, ease: "power2.out", clearProps: "transform" });
+    return () => {
+      tween.kill();
+    };
+  }, [sender.last]);
 
   return (
-    <div className="quick-use">
+    <section ref={panel} className="quick-use" aria-label="Quick use">
       {sender.pending ? (
         <div className="notice notice--info" role="alert">
           <p>The answer to your last validation was lost. Send it again to see its result.</p>
@@ -74,36 +99,33 @@ function QuickUseForm({ passenger, stopId, next }: { passenger: Passenger; stopI
             });
           }}
         >
-          {tickets.length > 1 && (
-            <select
-              className="input input--plain"
-              aria-label="Ticket"
-              value={ticketId}
-              onChange={(event) => setChosen(event.target.value)}
-            >
-              {tickets.map((ticket) => (
-                <option key={ticket.id} value={ticket.id}>
-                  {ticket.name}
-                  {ticket.expiresAt ? ` — valid until ${TIME.format(new Date(ticket.expiresAt))}` : ""}
-                </option>
-              ))}
-            </select>
-          )}
+          <header className="quick-use__head">
+            <span className="quick-use__title">
+              <TicketIcon />
+              Quick use
+            </span>
+            <span className="quick-use__trip">
+              {next.time} · To {next.destination}
+            </span>
+          </header>
+          <TicketPicker label="Ticket" tickets={tickets} value={ticketId} onChange={setChosen} disabled={sender.busy} compact />
           <button
+            ref={go}
             type="submit"
             className="btn btn--primary quick-use__go"
             aria-label={`Quick use on the ${next.time} to ${next.destination}`}
             disabled={sender.busy}
+            aria-busy={sender.busy || undefined}
           >
-            {sender.busy ? "Validating…" : `Quick use · ${next.time}`}
+            {sender.busy ? "Validating…" : `Use it on the ${next.time}`}
           </button>
-          <span className="quick-use__hint">
-            To {next.destination}
-            {tickets.length === 1 ? ` · ${tickets[0].name.toLowerCase()}` : ""}
-          </span>
         </form>
       ) : null}
-      {sender.last && <OutcomeNotice outcome={sender.last.outcome} />}
-    </div>
+      {sender.last && (
+        <div ref={answer}>
+          <OutcomeNotice outcome={sender.last.outcome} />
+        </div>
+      )}
+    </section>
   );
 }

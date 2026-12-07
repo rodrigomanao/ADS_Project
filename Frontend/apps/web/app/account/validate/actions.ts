@@ -87,7 +87,7 @@ export async function loadViewer(): Promise<Viewer> {
       tickets.kind === "success"
         ? tickets.data
             .filter((ticket) => ticket.status === "ACTIVE")
-            .map((ticket) => ({ id: ticket.id, name: ticket.name, expiresAt: ticket.expiresAt }))
+            .map((ticket) => ({ id: ticket.id, name: ticket.name, expiresAt: ticket.expiresAt, ticketType: ticket.ticketType }))
         : [],
     firstRequestId: crypto.randomUUID(),
   };

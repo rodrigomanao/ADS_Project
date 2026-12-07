@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Leg } from "../../lib/journeys";
-import { OutcomeNotice, TIME } from "../account/validate/Outcome";
+import { OutcomeNotice } from "../account/validate/Outcome";
+import { TicketIcon } from "../ui/icons";
+import { TicketPicker } from "../ui/TicketPicker";
+import { useReveal } from "../ui/useReveal";
 import type { ValidationSender } from "../account/validate/useValidation";
 import type { ValidatorTicket } from "../account/validate/Validator";
 
@@ -21,7 +24,9 @@ export function UseTicket({ leg, rider }: { leg: Leg; rider: Rider }) {
   const ticketId = tickets.some((ticket) => ticket.id === chosen) ? chosen : (tickets[0]?.id ?? "");
   const boarding = leg.stops[0];
   const here = sender.last?.request.tripId === leg.tripId ? sender.last.outcome : null;
-  const id = `use-ticket-${leg.tripId}`;
+  // The answer rises into place (GSAP, 2026-12-07); nothing moves with reduced motion.
+  const answer = useRef<HTMLDivElement>(null);
+  useReveal(answer, here);
 
   return (
     <div className="use-ticket">
@@ -46,21 +51,24 @@ export function UseTicket({ leg, rider }: { leg: Leg; rider: Rider }) {
             });
           }}
         >
-          <label htmlFor={id}>Use a ticket at {boarding.name}</label>
-          <select id={id} className="input input--plain" value={ticketId} onChange={(event) => setChosen(event.target.value)}>
-            {tickets.map((ticket) => (
-              <option key={ticket.id} value={ticket.id}>
-                {ticket.name}
-                {ticket.expiresAt ? ` — valid until ${TIME.format(new Date(ticket.expiresAt))}` : ""}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className="btn btn--primary" disabled={sender.busy || Boolean(sender.pending)}>
+          <TicketPicker
+            label={`Use a ticket at ${boarding.name}`}
+            tickets={tickets}
+            value={ticketId}
+            onChange={setChosen}
+            disabled={sender.busy || Boolean(sender.pending)}
+          />
+          <button type="submit" className="btn btn--primary use-ticket__go" disabled={sender.busy || Boolean(sender.pending)} aria-busy={sender.busy || undefined}>
+            <TicketIcon />
             {sender.busy ? "Validating…" : "Validate"}
           </button>
         </form>
       )}
-      {here && <OutcomeNotice outcome={here} />}
+      {here && (
+        <div ref={answer}>
+          <OutcomeNotice outcome={here} />
+        </div>
+      )}
     </div>
   );
 }

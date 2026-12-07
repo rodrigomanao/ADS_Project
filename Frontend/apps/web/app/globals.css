@@ -8895,3 +8895,284 @@ textarea.input {
 .account-welcome {
   margin: 0 0 20px;
 }
+
+/* ---------- Ticket picker, quick use and the trip card's ticket (007 web, 2026-12-07) ---------- */
+.ticket-picker {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ticket-picker__label {
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ticket-picker__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.ticket-pick {
+  --mark-x: 26px;
+  --bloom-colour: color-mix(in srgb, var(--kind, var(--ink)) 16%, #ffffff);
+  --bloom-size: 700px;
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 56px;
+  padding: 10px 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: #ffffff;
+  cursor: pointer;
+  transition:
+    border-color 200ms var(--ease),
+    transform 120ms var(--ease-out);
+}
+
+.ticket-pick > :not(.bloom) {
+  position: relative;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ticket-pick:not(.is-chosen):hover {
+    border-color: var(--border-strong);
+  }
+}
+
+.ticket-pick:active {
+  transform: scale(0.98);
+}
+
+.ticket-pick.is-chosen {
+  border-color: color-mix(in srgb, var(--kind, var(--ink)) 55%, var(--border));
+}
+
+.ticket-pick:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.ticket-pick:has(input:disabled) {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.ticket-pick__dash {
+  flex: none;
+  width: 22px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--kind, var(--ink));
+}
+
+.ticket-pick__text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ticket-pick__name {
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticket-pick__state {
+  color: var(--ink-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.ticket-pick__count {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font-size: 0.76rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-pick.is-chosen .ticket-pick__count {
+  background: #ffffff;
+  color: var(--ink);
+}
+
+/* Quick use in the map's stop card: one panel with the next departure, the tickets and one button. */
+.quick-use {
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 70%);
+}
+
+.quick-use .quick-use__form {
+  gap: 12px;
+}
+
+.quick-use__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.quick-use__title {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 800;
+}
+
+.quick-use__title svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent-ink);
+}
+
+.quick-use__trip {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.quick-use .ticket-picker__options {
+  grid-template-columns: 1fr;
+}
+
+.quick-use .quick-use__go {
+  min-height: 48px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--ink);
+}
+
+/* The trip card's ticket: tickets as cards, then the button, on one surface. */
+.use-ticket .use-ticket__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 14px;
+  align-items: end;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 75%);
+}
+
+.use-ticket__go {
+  gap: 8px;
+  min-height: 46px;
+}
+
+.use-ticket__go svg {
+  width: 17px;
+  height: 17px;
+}
+
+@media (max-width: 560px) {
+  .use-ticket .use-ticket__form {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket-pick:active {
+    transform: none;
+  }
+}
+
+/* A lighter bloom, so a chosen ink ticket (the pass) does not read as disabled; the border marks the choice. */
+.ticket-pick {
+  --bloom-colour: color-mix(in srgb, var(--kind, var(--ink)) 9%, #ffffff);
+}
+
+.ticket-pick.is-chosen {
+  border-color: var(--kind, var(--ink));
+  box-shadow: 0 8px 18px -14px rgb(34 30 25 / 45%);
+}
+
+/* Compact picker for the map's stop card: pills on one line (2026-12-07). */
+.ticket-picker--compact .ticket-picker__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ticket-picker--compact .ticket-pick {
+  --mark-x: 18px;
+  flex: 1 1 auto;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.ticket-picker--compact .ticket-pick__dash {
+  width: 14px;
+  height: 6px;
+}
+
+.ticket-picker--compact .ticket-pick__name {
+  font-size: 0.85rem;
+}
+
+.ticket-picker--compact .ticket-pick__count {
+  padding: 1px 7px;
+}
+
+/* In the stop card: the quick use panel stays compact and the departures always keep room for one row. */
+.station-card__content--stop .departures__list {
+  min-height: 64px;
+}
+
+.station-card .quick-use {
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+}
+
+.station-card .quick-use .quick-use__form {
+  gap: 8px;
+}
+
+.station-card .quick-use .quick-use__go {
+  min-height: 42px;
+}
+
+.quick-use .validator__decision,
+.quick-use .notice {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+/* The stop card's content scrolls when the quick use answer needs the room (2026-12-07). */
+.station-card__content--stop {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.station-card__content--stop::-webkit-scrollbar {
+  display: none;
+}
+
+.station-card__content--stop > .quick-use {
+  flex: none;
+}
