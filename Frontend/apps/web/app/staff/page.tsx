@@ -8,7 +8,7 @@ import { lisbonNow } from "../../lib/service-day";
 import { getOccupancyCounts } from "../../lib/ticketing-api";
 import { listAllTypes } from "../../lib/tickets-api";
 import { cachedLines } from "../../lib/timetable-cache";
-import { AlertIcon, ArrowRightIcon, CalendarIcon, CheckSquareIcon, MapIcon, PeopleIcon, TicketIcon } from "../ui/icons";
+import { AlertIcon, ArrowRightIcon, CalendarIcon, MapIcon, PeopleIcon, TicketIcon } from "../ui/icons";
 import PageIntro from "../ui/PageIntro";
 
 export const dynamic = "force-dynamic";
@@ -46,14 +46,6 @@ const TASKS: Task[] = [
     href: "/staff/ticket-types",
   },
   {
-    title: "Validation activity",
-    text: "Ticket usage and the record of successful validations.",
-    colour: "var(--line-green)",
-    requirement: "RF-12 · feature 007",
-    icon: <CheckSquareIcon />,
-    href: "/staff/validations",
-  },
-  {
     title: "Occupancy",
     text: "Occupancy and available capacity of each scheduled trip.",
     colour: "var(--line-blue)",
@@ -63,9 +55,9 @@ const TASKS: Task[] = [
   },
   {
     title: "History",
-    text: "Validations, tickets, disruptions, timetables and notifications over time.",
+    text: "Validation activity and ticket usage, disruptions, timetables and notifications over time.",
     colour: "var(--accent)",
-    requirement: "RF-21, RNF-07 · feature 011",
+    requirement: "RF-12, RF-21, RNF-07 · features 007, 011",
     icon: <CalendarIcon />,
     href: "/staff/history",
   },

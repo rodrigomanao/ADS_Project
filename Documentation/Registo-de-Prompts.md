@@ -3506,6 +3506,23 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; the owners of 007 and 011 should see the change in the PR.
 
+### PR-2026-12-07-08 — Validation activity folded into History; tab colour; the site's own select list
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** after PR-2026-12-07-07; `/staff/validations` (007) repeated what the History's validations and tickets tabs show
+
+**Prompt:** "There is something I don't understand. Isn't validations inside history? If so, remove the whole validation activity and leave it only in history. [screenshot of the tabs] When I click this button the option turns black before the text appears in white. Fix that. Finally, if you can, make every option on the site where you choose from a list have a design. For example I don't want this like this [screenshot of the browser's select list]. I want something like you did for the dates. Look at ALL the pages of the site that contain this and change it."
+
+**Effect:**
+- **Product decision by @rodrigomanao:** the staff view of 007 US3 (RF-12) is the History: the validations tab has the attempts with totals and filters, the tickets tab the look-up of one ticket. `app/staff/validations/page.tsx` now only redirects there, keeping the query (a day becomes from = to = that day; `ticket` opens the tickets tab), so old links and the 007 quickstart land on the same records. The "Validation activity" card is gone from `/staff`; the History card names RF-12 and features 007, 011. `tests/staff-validations.test.tsx` now tests the redirect (the page it tested no longer exists). Not changed: 007's `plan.md`, `research.md` and `quickstart.md`, which still describe the old page; their owner should update them.
+- `app/ui/HistoryTabs.tsx`: the current tab is a dark copy of the row clipped to it, and GSAP slides the clip on the click, so the text turns white exactly where the dark reaches it (before, the pill arrived under dark text that faded to white later).
+- New `app/ui/SelectMenu.tsx`, mounted once in `app/layout.tsx`: every single-choice `<select>` of the site (18, on the timetables, validator, follow, staff network, disruptions and history pages) opens a list in the site's style instead of the browser's: rows like the choice lists, the chosen one amber with a tick, opening from its field (GSAP; none with reduced motion); listbox keys (arrows, Home, End, Page Up/Down, typing, Enter, Space, Escape, Tab). The `<select>` stays the real field, so labels, form values, `onChange`, the unit tests and the e2e `selectOption` steps are unchanged. A select inside `[data-native-select]` keeps the browser's list.
+- **Checks:** typecheck, web lint, 653 tests and build pass. On `make up`: `/staff/validations?date=…` lands on the History with that day; mid-slide the tab text is split exactly by the dark; the list opens by click and by ArrowDown, a click and Home + Enter choose, Escape closes and returns focus to the field; the journey planner's controlled select takes the choice; list checked on the history, validator and timetable-version fields with no page errors. The e2e suite was not run.
+
+**Human review and intervention:** @rodrigomanao asked for it and decided the removal; reviews it before committing. The owner of 007 should agree in the PR.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

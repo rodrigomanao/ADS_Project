@@ -9898,3 +9898,119 @@ a.ticket-code:hover {
 .history-item {
   box-shadow: none;
 }
+
+/* History tabs, second drawing (2026-12-07): the current tab is a dark copy of the row clipped to it, so the text
+   colour changes exactly with the dark (no pill under dark text). */
+.history-tabs__pill {
+  display: none;
+}
+
+.history-tabs__tab,
+.history-tabs__tab[aria-current="page"] {
+  color: var(--ink);
+  transition: transform 160ms var(--ease-out);
+}
+
+.history-tabs__cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: inherit;
+  padding: inherit;
+  border-radius: inherit;
+  background: var(--ink);
+  clip-path: inset(0 100% 100% 0 round 999px);
+  pointer-events: none;
+}
+
+.history-tabs__cover .history-tabs__tab {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* ---------- The site's list for every <select> (SelectMenu, 2026-12-07) ---------- */
+
+/* A floating card under (or over) its field: rows like the choice lists, the chosen one marked in amber with a
+   tick, the row under the pointer or the keys on a sunken ground. Motion is GSAP; this is the resting state. */
+.select-menu {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 96%);
+  box-shadow:
+    0 18px 40px -12px rgb(43 38 32 / 28%),
+    0 2px 6px rgb(43 38 32 / 8%);
+  backdrop-filter: blur(12px);
+  transform-origin: top center;
+  outline: none;
+}
+
+.select-menu[data-above] {
+  transform-origin: bottom center;
+}
+
+.select-menu__group {
+  padding: 10px 12px 4px;
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.select-menu__option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms var(--ease-out);
+}
+
+.select-menu__option[data-active] {
+  background: var(--surface-sunken);
+}
+
+.select-menu__option[aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 22%, #ffffff);
+}
+
+.select-menu__option[aria-selected="true"][data-active] {
+  background: color-mix(in srgb, var(--accent) 32%, #ffffff);
+}
+
+.select-menu__option[aria-disabled="true"] {
+  color: var(--ink-muted);
+  cursor: default;
+  opacity: 0.55;
+}
+
+.select-menu__option svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--accent-ink, #8a5a00);
+}
+
+.select-menu__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.select-menu {
+  width: max-content;
+}
