@@ -9176,3 +9176,156 @@ textarea.input {
 .station-card__content--stop > .quick-use {
   flex: none;
 }
+
+/* Quick use in the stop card, as a button that opens a panel over the departures (2026-12-07): the card keeps its
+   departures as before and never scrolls; the panel has no outline of its own in this card. */
+.station-card__content--stop {
+  overflow-y: visible;
+}
+
+.station-card__content--stop .departures__list {
+  min-height: 0;
+}
+
+.station-card .departures {
+  position: relative;
+}
+
+.quick-use__open {
+  flex: none;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.quick-use__open svg {
+  width: 17px;
+  height: 17px;
+}
+
+.station-card .quick-use--sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, #ffffff 90%, var(--bg));
+  scrollbar-width: none;
+}
+
+.station-card .quick-use--sheet::-webkit-scrollbar {
+  display: none;
+}
+
+.quick-use--sheet .quick-use__head {
+  flex-wrap: nowrap;
+}
+
+.quick-use--sheet .quick-use__trip {
+  margin-right: auto;
+}
+
+.quick-use__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 140ms var(--ease);
+}
+
+.quick-use__close:hover {
+  background: var(--border);
+}
+
+.quick-use__close:focus-visible {
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
+.quick-use__close svg {
+  width: 15px;
+  height: 15px;
+}
+
+.quick-use--sheet .ticket-picker__options {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.quick-use--sheet .ticket-pick {
+  min-height: 50px;
+  padding: 8px 12px;
+}
+
+.quick-use--sheet .quick-use__form {
+  gap: 10px;
+}
+
+.quick-use--sheet .quick-use__title {
+  flex: none;
+  white-space: nowrap;
+}
+
+.quick-use--sheet .quick-use__trip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The next departure on its own line under the panel's title, never cut. */
+.quick-use--sheet .quick-use__head {
+  justify-content: space-between;
+}
+
+.quick-use--sheet .quick-use__trip {
+  justify-self: start;
+  align-self: flex-start;
+  margin: -4px 0 0;
+  overflow: visible;
+  white-space: normal;
+}
+
+/* "All timetables" beside the "Next departures" heading of the stop card (2026-12-07). */
+.departures__head {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.departures__head .station-card__label {
+  margin: 0;
+}
+
+.departures .departures__all {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.departures__all svg {
+  width: 14px;
+  height: 14px;
+}
+
+.departures__head .station-card__label {
+  white-space: nowrap;
+}

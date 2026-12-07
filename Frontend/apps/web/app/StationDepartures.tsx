@@ -59,7 +59,14 @@ export function StationDepartures({ stopId, colours, quickUse = false }: Props) 
 
   return (
     <div className="departures">
-      <p className="station-card__label">Next departures</p>
+      {/* The link to every timetable sits beside the heading (2026-12-07), so three departures fit above quick use. */}
+      <div className="departures__head">
+        <p className="station-card__label">Next departures</p>
+        <Link className="departures__all" href={`/timetables?from=${encodeURIComponent(stopId)}`} aria-label="All timetables from this stop">
+          Timetables
+          <ArrowRightIcon />
+        </Link>
+      </div>
       {load.kind === "loading" && (
         <ul className="departures__list" aria-busy="true" aria-label="Loading departures">
           {[0, 1, 2].map((n) => (
@@ -98,10 +105,6 @@ export function StationDepartures({ stopId, colours, quickUse = false }: Props) 
             ))}
           </ol>
         ))}
-      <Link className="btn btn--outline departures__more" href={`/timetables?from=${encodeURIComponent(stopId)}`}>
-        See all timetables
-        <ArrowRightIcon />
-      </Link>
       {quickUse && load.kind === "ready" && <QuickUse stopId={stopId} next={next} />}
     </div>
   );

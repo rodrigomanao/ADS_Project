@@ -2,13 +2,13 @@
 
 import gsap from "gsap";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Departure } from "../lib/departures";
 import { loadViewer } from "./account/validate/actions";
 import type { Viewer } from "./account/validate/attempt";
 import { OutcomeNotice } from "./account/validate/Outcome";
 import { useValidation } from "./account/validate/useValidation";
-import { TicketIcon } from "./ui/icons";
+import { CloseIcon, TicketIcon } from "./ui/icons";
 import { TicketPicker } from "./ui/TicketPicker";
 import { useReveal } from "./ui/useReveal";
 
@@ -47,56 +47,81 @@ function QuickUseForm({ passenger, stopId, next }: { passenger: Passenger; stopI
   const tickets = passenger.tickets.filter((ticket) => !sender.spent.has(ticket.id));
   const [chosen, setChosen] = useState("");
   const ticketId = tickets.some((ticket) => ticket.id === chosen) ? chosen : (tickets[0]?.id ?? "");
-  // Motion (GSAP, 2026-12-07): the panel rises in, the answer rises in, and the button gives a short pulse when the
-  // ticket is accepted. None of it with reduced motion.
+  // The card shows the departures and one "Quick use" button; the button opens a panel over the departures with the
+  // tickets, the button that uses one and its answer (2026-12-07, @rodrigomanao), so the card never scrolls. A lost
+  // answer opens it by itself, as the passenger must send that attempt again.
+  const [open, setOpen] = useState(false);
+  const shown = open || Boolean(sender.pending);
+  const panelId = useId();
   const panel = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const answer = useRef<HTMLDivElement>(null);
   const go = useRef<HTMLButtonElement>(null);
-  useReveal(panel, next?.tripId ?? null);
+  const reduce = () => typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Opening: the panel rises over the departures and its parts follow (GSAP); the focus goes to the chosen ticket.
+  useLayoutEffect(() => {
+    if (!open || !panel.current) return;
+    panel.current.querySelector<HTMLInputElement>("input[type=radio]:checked, button")?.focus({ preventScroll: true });
+    if (reduce()) return;
+    const timeline = gsap.timeline({ defaults: { ease: "power3.out", clearProps: "opacity,transform" } });
+    timeline.fromTo(panel.current, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.38 });
+    timeline.fromTo(panel.current.querySelectorAll(".quick-use__head, .ticket-pick, .quick-use__go"), { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.05 }, 0.08);
+    return () => {
+      timeline.kill();
+    };
+  }, [open]);
+  const close = () => {
+    const done = () => {
+      setOpen(false);
+      opener.current?.focus({ preventScroll: true });
+    };
+    if (!panel.current || reduce()) return done();
+    gsap.to(panel.current, { opacity: 0, y: 16, duration: 0.2, ease: "power2.in", onComplete: done });
+  };
+
   useReveal(answer, sender.last);
-  // The stop card is short: bring the answer into view inside it.
   useLayoutEffect(() => {
-    if (!sender.last || !answer.current) return;
-    const reduce = typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    answer.current.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
-  }, [sender.last]);
-  useLayoutEffect(() => {
-    if (sender.last?.outcome.kind !== "decided" || sender.last.outcome.decision.result !== "ACCEPTED" || !go.current) return;
-    if (typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (sender.last?.outcome.kind !== "decided" || sender.last.outcome.decision.result !== "ACCEPTED" || !go.current || reduce()) return;
     const tween = gsap.fromTo(go.current, { scale: 1 }, { keyframes: { scale: [1, 1.04, 1] }, duration: 0.4, ease: "power2.out", clearProps: "transform" });
     return () => {
       tween.kill();
     };
   }, [sender.last]);
 
+  if (tickets.length === 0 && !sender.pending) {
+    return (
+      <p className="quick-use__hint">
+        No active tickets. <Link href="/tickets">Buy a ticket</Link>
+      </p>
+    );
+  }
+  if (!next && !sender.pending) return null;
+
   return (
-    <section ref={panel} className="quick-use" aria-label="Quick use">
-      {sender.pending ? (
-        <div className="notice notice--info" role="alert">
-          <p>The answer to your last validation was lost. Send it again to see its result.</p>
-          <button type="button" className="btn btn--outline" disabled={sender.busy} onClick={() => sender.pending && void sender.send(sender.pending)}>
-            Send it again
-          </button>
-        </div>
-      ) : tickets.length === 0 ? (
-        <p className="quick-use__hint">
-          No active tickets. <Link href="/tickets">Buy a ticket</Link>
-        </p>
-      ) : next ? (
-        <form
-          className="quick-use__form"
-          aria-label="Quick use a ticket"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!ticketId || sender.busy) return;
-            void sender.send({
-              validationRequestId: sender.requestId,
-              ticketId,
-              lineId: next.lineId,
-              directionId: next.directionId,
-              tripId: next.tripId,
-              stopId,
-            });
+    <>
+      {next && (
+        <button
+          ref={opener}
+          type="button"
+          className="btn btn--primary quick-use__open"
+          aria-expanded={shown}
+          aria-controls={panelId}
+          aria-label={`Quick use a ticket on the ${next.time} to ${next.destination}`}
+          onClick={() => setOpen(true)}
+        >
+          <TicketIcon />
+          Quick use · {next.time}
+        </button>
+      )}
+      {shown && (
+        <section
+          ref={panel}
+          id={panelId}
+          className="quick-use quick-use--sheet"
+          aria-label="Quick use"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") close();
           }}
         >
           <header className="quick-use__head">
@@ -104,28 +129,69 @@ function QuickUseForm({ passenger, stopId, next }: { passenger: Passenger; stopI
               <TicketIcon />
               Quick use
             </span>
-            <span className="quick-use__trip">
-              {next.time} · To {next.destination}
-            </span>
+            <button type="button" className="quick-use__close" aria-label="Close quick use" onClick={close}>
+              <CloseIcon />
+            </button>
           </header>
-          <TicketPicker label="Ticket" tickets={tickets} value={ticketId} onChange={setChosen} disabled={sender.busy} compact />
-          <button
-            ref={go}
-            type="submit"
-            className="btn btn--primary quick-use__go"
-            aria-label={`Quick use on the ${next.time} to ${next.destination}`}
-            disabled={sender.busy}
-            aria-busy={sender.busy || undefined}
-          >
-            {sender.busy ? "Validating…" : `Use it on the ${next.time}`}
-          </button>
-        </form>
-      ) : null}
-      {sender.last && (
-        <div ref={answer}>
-          <OutcomeNotice outcome={sender.last.outcome} />
-        </div>
+          {next && (
+            <p className="quick-use__trip">
+              {next.time} · To {next.destination}
+            </p>
+          )}
+          {sender.pending ? (
+            <div className="notice notice--info" role="alert">
+              <p>The answer to your last validation was lost. Send it again to see its result.</p>
+              <button type="button" className="btn btn--outline" disabled={sender.busy} onClick={() => sender.pending && void sender.send(sender.pending)}>
+                Send it again
+              </button>
+            </div>
+          ) : (
+            next && (
+              <form
+                className="quick-use__form"
+                aria-label="Quick use a ticket"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!ticketId || sender.busy) return;
+                  void sender.send({
+                    validationRequestId: sender.requestId,
+                    ticketId,
+                    lineId: next.lineId,
+                    directionId: next.directionId,
+                    tripId: next.tripId,
+                    stopId,
+                  });
+                }}
+              >
+                {tickets.length > 0 ? (
+                  <TicketPicker label="Ticket" tickets={tickets} value={ticketId} onChange={setChosen} disabled={sender.busy} />
+                ) : (
+                  <p className="quick-use__hint">
+                    No active tickets left. <Link href="/tickets">Buy a ticket</Link>
+                  </p>
+                )}
+                {tickets.length > 0 && (
+                  <button
+                    ref={go}
+                    type="submit"
+                    className="btn btn--primary quick-use__go"
+                    aria-label={`Quick use on the ${next.time} to ${next.destination}`}
+                    disabled={sender.busy}
+                    aria-busy={sender.busy || undefined}
+                  >
+                    {sender.busy ? "Validating…" : `Use it on the ${next.time}`}
+                  </button>
+                )}
+              </form>
+            )
+          )}
+          {sender.last && (
+            <div ref={answer}>
+              <OutcomeNotice outcome={sender.last.outcome} />
+            </div>
+          )}
+        </section>
       )}
-    </section>
+    </>
   );
 }

@@ -3454,6 +3454,23 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; feature 007 belongs to @Paulo71092.
 
+### PR-2026-12-07-05 — Quick use opens over the departures (feature 007, web)
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** the stop card after PR-2026-12-07-04 (the quick use panel squeezed the departures, the card scrolled)
+
+**Prompt:** "I don't want the card beside the network like this. I want the 3 next departures as before and only the quick use button. I click quick use and the rest of the information that is already shown expands over the departures, so the card does not need to scroll. Remove the outline around the quick use card (only in this card)."
+
+**Effect:**
+- `app/QuickUse.tsx`: the stop card shows only a "Quick use · 04:52" button (`aria-expanded`); it opens a panel over the departures (GSAP: the panel rises, then its parts) with the next departure, the ticket cards, "Use it on the 04:52" and the answer; a close button and Escape close it (GSAP) and return the focus to the button; a lost answer opens it by itself. No outline in the stop card.
+- `app/StationDepartures.tsx`: "See all timetables" became a small "Timetables →" link beside "Next departures", so three departures fit above the button. The card no longer scrolls (the scrolling added in PR-2026-12-07-04 was removed).
+- **Tests:** the quick use tests open the panel first (the button changed); new test: the panel closes with its button and with Escape, the focus goes back.
+- **Checks:** web lint, typecheck, 654 tests and build pass. On `make up` at the stop Ricardo: three departures fully visible when closed; open, the panel covers them; after an attempt the answer shows inside it; the card's overflow measured 0 px.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; feature 007 belongs to @Paulo71092.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
