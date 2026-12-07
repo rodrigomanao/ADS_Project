@@ -9400,3 +9400,501 @@ textarea.input {
   bottom: 0;
   max-height: 100%;
 }
+
+/* ---------- Staff history and validation activity, redrawn (2026-12-07) ---------- */
+
+/*
+ * The records read as a list of soft rows rather than a ruled table: each attempt a rounded row with a stripe in
+ * its result's colour, the line as a chip in its network colour, ids in a quiet monospace, the result as a chip.
+ * Totals are tiles over a bar split between accepted and refused. The filters sit in a sunken tray. Motion is GSAP
+ * (StaffMotion, HistoryTabs); every resting state is here.
+ */
+.validations {
+  gap: 20px;
+  padding: 28px;
+}
+
+.validations__title {
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
+}
+
+.validations__filters {
+  gap: 14px 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--surface-sunken);
+}
+
+.validations__filters .field {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+
+.validations__filters .field label,
+.validations__filters .date-picker__label {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.validations__filters .field--date .date-picker__label {
+  margin-bottom: 0;
+}
+
+.validations__filters .field--date {
+  flex: 1 1 250px;
+}
+
+.validations__filters .field--date .date-picker {
+  gap: 8px;
+}
+
+.validations__filters .date-picker__button {
+  min-height: 48px;
+  white-space: nowrap;
+}
+
+.validations__filters .field--choice {
+  flex: 0 1 auto;
+}
+
+.validations__filters .input {
+  background: #ffffff;
+}
+
+.validations__filters > .btn {
+  min-height: 48px;
+  padding-inline: 26px;
+}
+
+.validations__filters .segmented {
+  background: #ffffff;
+}
+
+/* Totals: tiles, then the bar. */
+.attempt-totals {
+  display: grid;
+  gap: 12px;
+}
+
+.validations__totals {
+  gap: 10px;
+}
+
+.validations__totals .stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.validations__totals .stat strong {
+  color: var(--ink);
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.validations__totals .stat[data-kind="accepted"] {
+  background: var(--success-soft);
+}
+
+.validations__totals .stat[data-kind="accepted"] strong {
+  color: var(--success);
+}
+
+.validations__totals .stat[data-kind="refused"] {
+  background: var(--danger-soft);
+}
+
+.validations__totals .stat[data-kind="refused"] strong {
+  color: var(--danger);
+}
+
+.validations__totals .stat--period {
+  align-self: center;
+  padding: 0 4px;
+  background: none;
+  font-size: 0.95rem;
+}
+
+.totals-bar {
+  display: flex;
+  gap: 4px;
+  height: 8px;
+}
+
+.totals-bar__part {
+  flex-basis: 0;
+  min-width: 8px;
+  border-radius: 999px;
+  transform-origin: left center;
+}
+
+.totals-bar__part[data-kind="accepted"] {
+  background: var(--line-green);
+}
+
+.totals-bar__part[data-kind="refused"] {
+  background: var(--line-red);
+  transform-origin: right center;
+}
+
+/* The attempts. */
+.validations__table-wrap {
+  margin: 0 -6px;
+  padding: 0 6px 6px;
+}
+
+.validations__table {
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  margin-top: -8px;
+}
+
+.validations__table th {
+  padding: 6px 14px 0;
+  border: 0;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.validations__table td {
+  padding: 14px;
+  border: 0;
+  background: rgb(255 255 255 / 78%);
+  vertical-align: middle;
+  transition: background-color 160ms var(--ease-out);
+}
+
+.validations__table td:first-child {
+  border-radius: 16px 0 0 16px;
+}
+
+.validations__table td:last-child {
+  border-radius: 0 16px 16px 0;
+}
+
+.validations__table tbody tr:hover td {
+  background: #ffffff;
+}
+
+.validations__table tr[data-result="ACCEPTED"] {
+  --row-mark: var(--line-green);
+}
+
+.validations__table tr[data-result="REFUSED"] {
+  --row-mark: var(--line-red);
+}
+
+.attempt__when {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.attempt__ticket {
+  min-width: 120px;
+}
+
+.attempt__ticket .validations__muted {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.82rem;
+}
+
+.ticket-code {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 0;
+  transition: background-color 160ms var(--ease-out);
+}
+
+a.ticket-code:hover {
+  background: color-mix(in srgb, var(--accent) 35%, #ffffff);
+}
+
+.attempt__id {
+  color: var(--ink-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.validations__table td.attempt__id {
+  max-width: 190px;
+}
+
+.line-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.line-chip::before {
+  width: 18px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--chip);
+  content: "";
+}
+
+.attempt__result {
+  width: 210px;
+}
+
+.validations__table .result-chip {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.validations__table tr[data-result="ACCEPTED"] .result-chip {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.validations__table tr[data-result="REFUSED"] .result-chip {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.attempt__reason {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+/* One ticket's facts, as tiles. */
+.validations__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.validations__facts > div {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--surface-sunken);
+}
+
+.validations__facts dt {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.validations__facts dd {
+  margin-top: 4px;
+  font-size: 1.05rem;
+}
+
+.validations__ticket {
+  display: grid;
+  gap: 18px;
+}
+
+/* Disruptions and timetable versions: rows like the attempts. */
+.history-list {
+  gap: 10px;
+}
+
+.history-item {
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 78%);
+  box-shadow: inset 4px 0 0 var(--row-mark, var(--border));
+}
+
+.history-item[data-state="ACTIVE"] {
+  --row-mark: var(--accent);
+}
+
+.history-item[data-state="UPCOMING"] {
+  --row-mark: var(--line-blue);
+}
+
+.history-item__head strong {
+  font-size: 1.05rem;
+}
+
+.history-item .owned__status {
+  margin-left: auto;
+}
+
+.history-states {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.history-states li {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface-sunken);
+}
+
+.history-more {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+}
+
+.history-more a {
+  padding: 10px 20px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.staff-motion {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* The tabs: a sunken bar; a dark pill slides under the current one. */
+.history-tabs {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: 100%;
+  gap: 4px;
+  margin: 0 0 20px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+}
+
+.history-tabs__pill {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  opacity: 0;
+  transform-origin: left center;
+}
+
+.history-tabs__tab,
+.history-tabs__tab[aria-current="page"] {
+  padding: 9px 18px;
+  text-decoration: none;
+  border: 0;
+  background: none;
+  transition:
+    color 200ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.history-tabs__tab[aria-current="page"] {
+  color: #ffffff;
+}
+
+.history-tabs__tab:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 1080px) {
+
+  .validations__table thead {
+    display: none;
+  }
+
+  .validations__table,
+  .validations__table tbody,
+  .validations__table tr,
+  .validations__table td {
+    display: block;
+  }
+
+  .validations__table tbody {
+    display: grid;
+    gap: 10px;
+  }
+
+  .validations__table tr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 12px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: rgb(255 255 255 / 85%);
+  }
+
+  .validations__table td,
+  .validations__table td:first-child,
+  .validations__table td:last-child {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .validations__table .attempt__result,
+  .validations__table .attempt__id {
+    grid-column: 1 / -1;
+  }
+
+}
+
+@media (max-width: 700px) {
+  .validations {
+    padding: 18px;
+  }
+
+  .history-tabs {
+    border-radius: 22px;
+  }
+}
+
+/* Tabs and ticket codes are links drawn as pills: no underline. */
+a.history-tabs__tab,
+a.history-tabs__tab:hover {
+  padding-bottom: 9px;
+  background: none;
+}
+
+a.ticket-code,
+a.ticket-code:hover {
+  padding-bottom: 3px;
+  background: var(--surface-sunken);
+}
+
+a.ticket-code:hover {
+  background: color-mix(in srgb, var(--accent) 35%, #ffffff);
+}
+
+/* Disruption and timetable rows: the state chip says it; no stripe. */
+.history-item {
+  box-shadow: none;
+}

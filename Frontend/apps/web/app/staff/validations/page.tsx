@@ -12,7 +12,10 @@ import {
   type ValidationDecision,
   type ValidationResult,
 } from "../../../lib/validations-api";
+import { FormChoice, FormDate } from "../../ui/FormFields";
+import { AttemptTotals, LineChip, type LineNames } from "../../ui/history";
 import PageIntro from "../../ui/PageIntro";
+import { StaffMotion } from "../../ui/StaffMotion";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +49,15 @@ function isResult(value: string | undefined): value is ValidationResult {
   return value === "ACCEPTED" || value === "REFUSED";
 }
 
-function Attempts({ attempts, caption }: { attempts: ValidationDecision[]; caption: string }) {
+function Attempts({
+  attempts,
+  caption,
+  lines,
+}: {
+  attempts: ValidationDecision[];
+  caption: string;
+  lines?: LineNames;
+}) {
   if (attempts.length === 0) return <p role="status">No validation attempts.</p>;
   return (
     <div className="validations__table-wrap">
@@ -65,23 +76,32 @@ function Attempts({ attempts, caption }: { attempts: ValidationDecision[]; capti
         <tbody>
           {attempts.map((attempt) => (
             <tr key={attempt.id} data-result={attempt.result}>
-              <td>{TIME.format(new Date(attempt.decidedAt))}</td>
-              <td>
-                <Link href={`/staff/validations?ticket=${attempt.ticketId}`} title={attempt.ticketId}>
+              <td className="attempt__when">{TIME.format(new Date(attempt.decidedAt))}</td>
+              <td className="attempt__ticket">
+                <Link
+                  className="ticket-code"
+                  href={`/staff/validations?ticket=${attempt.ticketId}`}
+                  title={attempt.ticketId}
+                >
                   {attempt.ticketId.slice(0, 8)}
                 </Link>
                 {attempt.ticketType && <span className="validations__muted"> {TYPE[attempt.ticketType]}</span>}
               </td>
-              <td>{attempt.lineId}</td>
-              <td>{attempt.tripId}</td>
-              <td>{attempt.stopId}</td>
               <td>
+                <LineChip lineId={attempt.lineId} lines={lines} />
+              </td>
+              <td className="attempt__id">{attempt.tripId}</td>
+              <td className="attempt__id">{attempt.stopId}</td>
+              <td className="attempt__result">
                 {attempt.result === "ACCEPTED" ? (
-                  <strong>Accepted</strong>
+                  <strong className="result-chip">Accepted</strong>
                 ) : (
                   <>
-                    <strong>Refused</strong>
-                    <span className="validations__muted"> {attempt.reason ? REASON_TEXT[attempt.reason] : ""}</span>
+                    <strong className="result-chip">Refused</strong>
+                    <span className="validations__muted attempt__reason">
+                      {" "}
+                      {attempt.reason ? REASON_TEXT[attempt.reason] : ""}
+                    </span>
                   </>
                 )}
               </td>
@@ -114,6 +134,7 @@ export default async function StaffValidationsPage({ searchParams }: Props) {
     ticketId && UUID.test(ticketId) ? getTicketUsage(token, ticketId) : Promise.resolve(null),
   ]);
   if (activity.kind === "unauthenticated" || usage?.kind === "unauthenticated") redirect(EXPIRED_SESSION_PATH);
+  const lineNames = lines.kind === "success" ? lines.data : undefined;
 
   return (
     <>
@@ -122,120 +143,125 @@ export default async function StaffValidationsPage({ searchParams }: Props) {
         <Link href="/staff">Staff area</Link>
       </p>
 
-      <section className="glass glass--card validations" aria-labelledby="ticket-lookup">
-        <h2 id="ticket-lookup" className="validations__title">
-          Look up a ticket
-        </h2>
-        <form className="validations__filters" action="/staff/validations" method="get">
-          <input type="hidden" name="date" value={date} />
-          <div className="field">
-            <label htmlFor="lookup-ticket">Ticket identifier</label>
-            <input
-              id="lookup-ticket"
-              name="ticket"
-              className="input input--plain"
-              defaultValue={ticketId ?? ""}
-              placeholder="3c5e7a9b-2d4f-4a6c-8e0b-1d3f5a7c9e2b"
-            />
-          </div>
-          <button type="submit" className="btn btn--outline">
-            Look up
-          </button>
-        </form>
-        {ticketId && !UUID.test(ticketId) ? (
-          <p role="alert" className="notice notice--error">
-            This is not a ticket identifier.
-          </p>
-        ) : usage?.kind === "refused" ? (
-          <p role="alert" className="notice notice--error">
-            No ticket has this identifier.
-          </p>
-        ) : usage && usage.kind !== "success" ? (
-          <p role="alert" className="notice notice--error">
-            Tickets are temporarily unavailable.
-          </p>
-        ) : usage?.kind === "success" ? (
-          <div className="validations__ticket">
-            <dl className="validations__facts">
-              <div>
-                <dt>Type</dt>
-                <dd>{TYPE[usage.data.ticketType]}</dd>
-              </div>
-              <div>
-                <dt>Status</dt>
-                <dd>{STATUS[usage.data.status]}</dd>
-              </div>
-              <div>
-                <dt>Bought</dt>
-                <dd>{DATE_TIME.format(new Date(usage.data.purchasedAt))}</dd>
-              </div>
-              {usage.data.expiresAt && (
+      <section className="glass glass--card validations validations--lookup" aria-labelledby="ticket-lookup">
+        <StaffMotion motionKey={`ticket|${ticketId ?? ""}`}>
+          <h2 id="ticket-lookup" className="validations__title">
+            Look up a ticket
+          </h2>
+          <form className="validations__filters" action="/staff/validations" method="get">
+            <input type="hidden" name="date" value={date} />
+            <div className="field">
+              <label htmlFor="lookup-ticket">Ticket identifier</label>
+              <input
+                id="lookup-ticket"
+                name="ticket"
+                className="input input--plain"
+                defaultValue={ticketId ?? ""}
+                placeholder="3c5e7a9b-2d4f-4a6c-8e0b-1d3f5a7c9e2b"
+              />
+            </div>
+            <button type="submit" className="btn btn--outline">
+              Look up
+            </button>
+          </form>
+          {ticketId && !UUID.test(ticketId) ? (
+            <p role="alert" className="notice notice--error">
+              This is not a ticket identifier.
+            </p>
+          ) : usage?.kind === "refused" ? (
+            <p role="alert" className="notice notice--error">
+              No ticket has this identifier.
+            </p>
+          ) : usage && usage.kind !== "success" ? (
+            <p role="alert" className="notice notice--error">
+              Tickets are temporarily unavailable.
+            </p>
+          ) : usage?.kind === "success" ? (
+            <div className="validations__ticket">
+              <dl className="validations__facts">
                 <div>
-                  <dt>Expires</dt>
-                  <dd>{DATE_TIME.format(new Date(usage.data.expiresAt))}</dd>
+                  <dt>Type</dt>
+                  <dd>{TYPE[usage.data.ticketType]}</dd>
                 </div>
-              )}
-            </dl>
-            <Attempts attempts={usage.data.attempts} caption="Validation attempts of the ticket, oldest first" />
-          </div>
-        ) : null}
+                <div>
+                  <dt>Status</dt>
+                  <dd>{STATUS[usage.data.status]}</dd>
+                </div>
+                <div>
+                  <dt>Bought</dt>
+                  <dd>{DATE_TIME.format(new Date(usage.data.purchasedAt))}</dd>
+                </div>
+                {usage.data.expiresAt && (
+                  <div>
+                    <dt>Expires</dt>
+                    <dd>{DATE_TIME.format(new Date(usage.data.expiresAt))}</dd>
+                  </div>
+                )}
+              </dl>
+              <Attempts
+                attempts={usage.data.attempts}
+                caption="Validation attempts of the ticket, oldest first"
+                lines={lineNames}
+              />
+            </div>
+          ) : null}
+        </StaffMotion>
       </section>
 
       <section className="glass glass--card validations" aria-labelledby="day-activity">
         <h2 id="day-activity" className="validations__title">
           Activity of a day
         </h2>
-        <form className="validations__filters" action="/staff/validations" method="get">
-          <div className="field">
-            <label htmlFor="activity-date">Service day</label>
-            <input id="activity-date" name="date" type="date" className="input input--plain" defaultValue={date} />
-          </div>
-          <div className="field">
-            <label htmlFor="activity-line">Line</label>
-            <select id="activity-line" name="line" className="input input--plain" defaultValue={line ?? ""}>
-              <option value="">All lines</option>
-              {lines.kind === "success" &&
-                lines.data.map((item) => (
-                  <option key={item.lineId} value={item.lineId}>
-                    {item.designation}
-                  </option>
-                ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="activity-trip">Trip</label>
-            <input id="activity-trip" name="trip" className="input input--plain" defaultValue={trip ?? ""} />
-          </div>
-          <div className="field">
-            <label htmlFor="activity-result">Result</label>
-            <select id="activity-result" name="result" className="input input--plain" defaultValue={result ?? ""}>
-              <option value="">Accepted and refused</option>
-              <option value="ACCEPTED">Accepted</option>
-              <option value="REFUSED">Refused</option>
-            </select>
-          </div>
-          <button type="submit" className="btn btn--primary">
-            Show
-          </button>
-        </form>
-        {activity.kind !== "success" ? (
-          <p role="alert" className="notice notice--error">
-            Validation activity is temporarily unavailable. Please try again in a moment.
-          </p>
-        ) : (
-          <>
-            <p className="validations__totals" role="status">
-              <span>
-                <strong>{activity.data.accepted}</strong> accepted
-              </span>
-              <span>
-                <strong>{activity.data.refused}</strong> refused
-              </span>
-              {activity.data.truncated && <span>Showing the newest 500.</span>}
+        <StaffMotion motionKey={`day|${date}|${line ?? ""}|${trip ?? ""}|${result ?? ""}`}>
+          <form className="validations__filters" action="/staff/validations" method="get">
+            <FormDate name="date" label="Service day" value={date} today={lisbonNow().date} />
+            <div className="field">
+              <label htmlFor="activity-line">Line</label>
+              <select id="activity-line" name="line" className="input input--plain" defaultValue={line ?? ""}>
+                <option value="">All lines</option>
+                {lines.kind === "success" &&
+                  lines.data.map((item) => (
+                    <option key={item.lineId} value={item.lineId}>
+                      {item.designation}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="activity-trip">Trip</label>
+              <input id="activity-trip" name="trip" className="input input--plain" defaultValue={trip ?? ""} />
+            </div>
+            <FormChoice
+              name="result"
+              label="Result"
+              value={result ?? ""}
+              options={[
+                { value: "", label: "All" },
+                { value: "ACCEPTED", label: "Accepted" },
+                { value: "REFUSED", label: "Refused" },
+              ]}
+            />
+            <button type="submit" className="btn btn--primary">
+              Show
+            </button>
+          </form>
+          {activity.kind !== "success" ? (
+            <p role="alert" className="notice notice--error">
+              Validation activity is temporarily unavailable. Please try again in a moment.
             </p>
-            <Attempts attempts={activity.data.attempts} caption={`Validation attempts of ${date}, newest first`} />
-          </>
-        )}
+          ) : (
+            <>
+              <AttemptTotals accepted={activity.data.accepted} refused={activity.data.refused}>
+                {activity.data.truncated && <span className="stat stat--period">Showing the newest 500.</span>}
+              </AttemptTotals>
+              <Attempts
+                attempts={activity.data.attempts}
+                caption={`Validation attempts of ${date}, newest first`}
+                lines={lineNames}
+              />
+            </>
+          )}
+        </StaffMotion>
       </section>
     </>
   );

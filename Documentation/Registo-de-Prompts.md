@@ -3487,6 +3487,25 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
 
+### PR-2026-12-07-07 — Staff history and validation activity redrawn
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** `/staff/history` (feature 011, owner hramos08) and `/staff/validations` (feature 007, owner Paulo71092), plain ruled tables with native date and result fields
+
+**Prompt:** "Finally fix History and Validation in the staff area; you know, make it nice using GSAP and the tools I have given you for the site so far."
+
+**Effect:**
+- New `app/ui/FormFields.tsx` (`FormDate`, `FormChoice`): the site's calendar (`DatePicker`) and pills (`Segmented`) inside the plain GET filter forms, each with a hidden field of the same name, so the queries sent are unchanged.
+- New `app/ui/HistoryTabs.tsx` (moved out of `app/ui/history.tsx`, re-exported there): the current tab is a dark pill that slides to the tab opened (GSAP, transform only).
+- New `app/ui/StaffMotion.tsx`: filters rise in on first showing; on each answer the totals count up, the accepted/refused bar fills and the first 24 rows come in one after another (GSAP; nothing with reduced motion).
+- `app/ui/history.tsx`: `LineChip` (line name in its network colour instead of the id), `AttemptTotals` (tiles and a split bar; same "N accepted / N refused" status text), result chips and ticket codes in `AttemptTable`. Shared with `/account/history`, which gets the same look.
+- Both pages use them; no change to the services, queries, texts tests rely on, or rules. `globals.css`: rows as rounded cards, sunken filter tray, tiles for a ticket's facts, cards for disruptions and timetable versions, stacked rows under 1080 px.
+- **Checks:** typecheck, web lint, 654 tests and build pass. On `make up` as staff: both pages render with data, no page errors; the count starts at 0 and settles at the total; rows enter; the tab pill slides from Validations (x 5) to Timetables (x 348); no horizontal overflow at 390 px.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing; the owners of 007 and 011 should see the change in the PR.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

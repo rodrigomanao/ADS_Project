@@ -18,8 +18,11 @@ import { EXPIRED_SESSION_PATH, SESSION_COOKIE, readSession } from "../../../lib/
 import { formatPrice } from "../../../lib/tickets-api";
 import { cachedLines } from "../../../lib/timetable-cache";
 import type { ValidationResult } from "../../../lib/validations-api";
+import { FormChoice, FormDate } from "../../ui/FormFields";
+import { StaffMotion } from "../../ui/StaffMotion";
 import {
   AttemptTable,
+  AttemptTotals,
   HistoryTabs,
   STATUS,
   StateChanges,
@@ -68,16 +71,11 @@ function Keep({ tab }: { tab: string }) {
 }
 
 function PeriodFields({ from, to }: { from: string; to: string }) {
+  const today = lisbonNow().date;
   return (
     <>
-      <div className="field">
-        <label htmlFor="history-from">From</label>
-        <input id="history-from" name="from" type="date" className="input input--plain" defaultValue={from} />
-      </div>
-      <div className="field">
-        <label htmlFor="history-to">To</label>
-        <input id="history-to" name="to" type="date" className="input input--plain" defaultValue={to} />
-      </div>
+      <FormDate name="from" label="From" value={from} today={today} />
+      <FormDate name="to" label="To" value={to} today={today} />
     </>
   );
 }
@@ -141,14 +139,16 @@ async function Validations({ token, params, from, to }: { token: string; params:
           <label htmlFor="history-ticket">Ticket</label>
           <input id="history-ticket" name="ticket" className="input input--plain" defaultValue={ticket ?? ""} />
         </div>
-        <div className="field">
-          <label htmlFor="history-result">Result</label>
-          <select id="history-result" name="result" className="input input--plain" defaultValue={result ?? ""}>
-            <option value="">Accepted and refused</option>
-            <option value="ACCEPTED">Accepted</option>
-            <option value="REFUSED">Refused</option>
-          </select>
-        </div>
+        <FormChoice
+          name="result"
+          label="Result"
+          value={result ?? ""}
+          options={[
+            { value: "", label: "All" },
+            { value: "ACCEPTED", label: "Accepted" },
+            { value: "REFUSED", label: "Refused" },
+          ]}
+        />
         <button type="submit" className="btn btn--primary">
           Show
         </button>
@@ -164,25 +164,28 @@ async function Validations({ token, params, from, to }: { token: string; params:
         <Unavailable what="Validations" />
       ) : (
         <>
-          <p className="validations__totals" role="status">
-            <span>
-              <strong>{answer.data.accepted}</strong> accepted
-            </span>
-            <span>
-              <strong>{answer.data.refused}</strong> refused
-            </span>
-            <span>
+          <AttemptTotals accepted={answer.data.accepted} refused={answer.data.refused}>
+            <span className="stat stat--period">
               {day(answer.data.from)} – {day(answer.data.to)}
             </span>
-          </p>
+          </AttemptTotals>
           <AttemptTable
             attempts={answer.data.records}
             caption={`Validation attempts from ${from} to ${to}, newest first`}
             ticketLink={(id) => link({ tab: "tickets", ticket: id })}
+            lines={lines.kind === "success" ? lines.data : undefined}
           />
           {answer.data.before && (
-            <p>
-              <Link href={link({ ...params, tab: "validations", from, to, before: answer.data.before })}>
+            <p className="history-more">
+              <Link
+                href={link({
+                  ...params,
+                  tab: "validations",
+                  from,
+                  to,
+                  before: answer.data.before,
+                })}
+              >
                 Older attempts
               </Link>
             </p>
@@ -417,7 +420,9 @@ function summaryText(summary: Record<string, unknown> | null): string {
   if (!summary) return "No passenger was affected.";
   const type = typeof summary.type === "string" ? summary.type : "";
   const line = summary.line as { name?: unknown } | undefined;
-  const parts = [type === "SCHEDULE" ? "Timetable change" : (DISRUPTION_TYPE as Record<string, string>)[type] ?? "Change"];
+  const parts = [
+    type === "SCHEDULE" ? "Timetable change" : ((DISRUPTION_TYPE as Record<string, string>)[type] ?? "Change"),
+  ];
   if (line && typeof line.name === "string") parts.push(`line ${line.name}`);
   if (typeof summary.delayMinutes === "number") parts.push(`${summary.delayMinutes} min late`);
   return parts.join(" · ");
@@ -513,8 +518,16 @@ async function Notifications({ token, params, from, to }: { token: string; param
             </table>
           </div>
           {changes.data.before && (
-            <p>
-              <Link href={link({ ...params, tab: "notifications", from, to, before: changes.data.before })}>
+            <p className="history-more">
+              <Link
+                href={link({
+                  ...params,
+                  tab: "notifications",
+                  from,
+                  to,
+                  before: changes.data.before,
+                })}
+              >
                 Older changes
               </Link>
             </p>
@@ -555,7 +568,7 @@ export default async function StaffHistoryPage({ searchParams }: Props) {
       </p>
       <HistoryTabs base={BASE} tabs={TABS} current={tab} />
       <section className="glass glass--card validations" aria-label={TABS.find(({ id }) => id === tab)!.label}>
-        {content}
+        <StaffMotion motionKey={JSON.stringify(params)}>{content}</StaffMotion>
       </section>
     </>
   );
