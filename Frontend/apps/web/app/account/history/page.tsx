@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { listOwnTicketHistory, listOwnValidations } from "../../../lib/history-api";
 import { listNotifications, type Notification } from "../../../lib/notifications-api";
+import { placeNames } from "../../../lib/place-names";
 import { EXPIRED_SESSION_PATH, SESSION_COOKIE, readSession } from "../../../lib/session";
 import { formatPrice } from "../../../lib/tickets-api";
 import { AttemptTable, HistoryTabs, STATUS, StateChanges, TICKET_TYPE, Unavailable, when } from "../../ui/history";
@@ -65,9 +66,10 @@ async function Validations({ token, before }: { token: string; before?: string }
   if (answer.kind === "refused") return <Empty>This page of your validations does not exist.</Empty>;
   if (answer.kind !== "success") return <Unavailable what="Validations" />;
   if (answer.data.records.length === 0 && !before) return <Empty>You have not validated a ticket yet.</Empty>;
+  const names = await placeNames(answer.data.records);
   return (
     <>
-      <AttemptTable attempts={answer.data.records} caption="My validation attempts, newest first" />
+      <AttemptTable attempts={answer.data.records} caption="My validation attempts, newest first" names={names} />
       {answer.data.before && (
         <p className="history-more">
           <Link

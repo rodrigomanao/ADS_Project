@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { StateChange } from "../../lib/history-api";
+import type { PlaceNames } from "../../lib/place-names";
 import { REASON_TEXT, type ValidationDecision } from "../../lib/validations-api";
 
 // Pieces shared by the staff history and the passenger's "my history" (feature 011). Server components; every text
@@ -115,17 +116,22 @@ export function StateChanges({ changes }: { changes: StateChange[] }) {
   );
 }
 
+/** A stop or trip by its name, with the identifier as its title; the identifier alone when the name is not known. */
+export function Place({ id, name }: { id: string; name?: string }) {
+  return name ? <span title={id}>{name}</span> : <span className="attempt__id">{id}</span>;
+}
+
 /** Validation attempts; a refused one is not a use of the ticket (RF-11, C-01). */
 export function AttemptTable({
   attempts,
   caption,
   ticketLink,
-  lines,
+  names,
 }: {
   attempts: ValidationDecision[];
   caption: string;
   ticketLink?: (ticketId: string) => string;
-  lines?: LineNames;
+  names?: PlaceNames;
 }) {
   if (attempts.length === 0) return <p role="status">No validation attempts.</p>;
   return (
@@ -159,10 +165,14 @@ export function AttemptTable({
                 {attempt.ticketType && <span className="validations__muted"> {TICKET_TYPE[attempt.ticketType]}</span>}
               </td>
               <td>
-                <LineChip lineId={attempt.lineId} lines={lines} />
+                <LineChip lineId={attempt.lineId} lines={names?.lines} />
               </td>
-              <td className="attempt__id">{attempt.tripId}</td>
-              <td className="attempt__id">{attempt.stopId}</td>
+              <td className="attempt__place">
+                <Place id={attempt.tripId} name={names?.trips.get(attempt.tripId)} />
+              </td>
+              <td className="attempt__place">
+                <Place id={attempt.stopId} name={names?.stops.get(attempt.stopId)} />
+              </td>
               <td className="attempt__result">
                 {attempt.result === "ACCEPTED" ? (
                   <strong className="result-chip">Accepted</strong>

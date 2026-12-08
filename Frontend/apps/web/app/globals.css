@@ -9639,7 +9639,7 @@ a.ticket-code:hover {
   overflow-wrap: anywhere;
 }
 
-.validations__table td.attempt__id {
+.validations__table td.attempt__place {
   max-width: 190px;
 }
 
@@ -9861,7 +9861,7 @@ a.ticket-code:hover {
   }
 
   .validations__table .attempt__result,
-  .validations__table .attempt__id {
+  .validations__table .attempt__place {
     grid-column: 1 / -1;
   }
 

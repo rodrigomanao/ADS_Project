@@ -2,8 +2,9 @@
 
 import gsap from "gsap";
 import { unstable_rethrow } from "next/navigation";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { CheckIcon } from "../../ui/icons";
+import { UNREAD_CHANGED } from "../../ui/NotificationBell";
 import { FORBIDDEN_TEXT, UNKNOWN_TEXT } from "../subscriptions/state";
 import { markReadAction } from "./actions";
 import type { MarkState } from "./state";
@@ -37,6 +38,11 @@ function settle(ids: number[]) {
 /** Marks the notifications given as read; safe to repeat. It leaves the page when they are read. */
 export function MarkForm({ ids, text, label }: { ids: number[]; text: string; label?: string }) {
   const [state, formAction, pending] = useActionState(mark, INITIAL);
+
+  // The header's bell asks again for the number, instead of keeping the old one until the next page.
+  useEffect(() => {
+    if (state.outcome === "read") window.dispatchEvent(new Event(UNREAD_CHANGED));
+  }, [state]);
 
   return (
     <form action={formAction} className="inbox-mark" onSubmit={() => settle(ids)}>

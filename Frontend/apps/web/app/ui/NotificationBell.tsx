@@ -11,6 +11,8 @@ import { NotificationToast } from "./NotificationToast";
 const EVERY_MS = 30_000;
 /** The sign-in a toast was already shown for (per browser), and the number last seen (per tab). */
 const SHOWN_FOR = "metro:toast-session";
+/** Sent on `window` by a page that changed what is unread (the inbox's "Mark as read"), so the badge follows at once. */
+export const UNREAD_CHANGED = "metro:unread-changed";
 const LAST_COUNT = "metro:unread-count";
 
 function read(storage: () => Storage, key: string): string | null {
@@ -32,7 +34,8 @@ function write(storage: () => Storage, key: string, value: string) {
 /**
  * The bell in the header of a signed-in passenger (2026-12-04, @rodrigomanao): it leads to the notifications (009),
  * and a red badge shows how many are unread, as on a phone's app icon ("99+" above 99). The number is asked on each
- * page, when the tab comes back into view and every 30 seconds; when it is not known, the bell shows no badge.
+ * page, when the tab comes back into view, when the inbox marks some as read, and every 30 seconds; when it is not
+ * known, the bell shows no badge.
  *
  * A toast names the unread notifications twice only: right after signing in, and when a new one arrives (the number
  * goes up). Opening other pages or reloading shows none.
@@ -75,10 +78,12 @@ export function NotificationBell() {
     const timer = window.setInterval(ask, EVERY_MS);
     const onShow = () => document.visibilityState === "visible" && ask();
     document.addEventListener("visibilitychange", onShow);
+    window.addEventListener(UNREAD_CHANGED, ask);
     return () => {
       alive = false;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener(UNREAD_CHANGED, ask);
     };
   }, [pathname]);
 

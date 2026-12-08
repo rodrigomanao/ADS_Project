@@ -1,4 +1,13 @@
-import { getLineTimetable, getLines, type CoreResult, type NetworkLine, type ServiceDayType, type TimetableData } from "./core-api";
+import {
+  getLineStops,
+  getLineTimetable,
+  getLines,
+  type CoreResult,
+  type DirectionalLineStops,
+  type NetworkLine,
+  type ServiceDayType,
+  type TimetableData,
+} from "./core-api";
 
 /**
  * Timetables change rarely (a migration, or a staff version that starts on a later service day, Q-06), so the web
@@ -20,6 +29,9 @@ function remembered<T>(key: string, load: () => Promise<CoreResult<T>>): Promise
 }
 
 export const cachedLines = (): Promise<CoreResult<NetworkLine[]>> => remembered("lines", getLines);
+
+export const cachedLineStops = (lineId: string, directionId: string): Promise<CoreResult<DirectionalLineStops>> =>
+  remembered(`stops|${lineId}|${directionId}`, () => getLineStops(lineId, directionId));
 
 export const cachedTimetable = (
   lineId: string,

@@ -38,9 +38,43 @@ vi.mock("../lib/notifications-api", async (original) => ({
   ...(await original<typeof import("../lib/notifications-api")>()),
   listNotifications: vi.fn(),
 }));
+// The network and one timetable, so the tables can name lines, stops and trips (found on dev, 2026-12-08).
+const cachedTimetable = vi.fn();
 vi.mock("../lib/timetable-cache", () => ({
-  cachedLines: async () => ({ kind: "success", data: [{ lineId: "line-1", designation: "República – Serpins", directions: [] }] }),
+  cachedLines: async () => ({
+    kind: "success",
+    data: [
+      {
+        lineId: "line-1",
+        designation: "República – Serpins",
+        directions: [{ directionId: "out", originLabel: "República", destinationLabel: "Serpins" }],
+      },
+    ],
+  }),
+  cachedLineStops: async () => ({
+    kind: "success",
+    data: { lineId: "line-1", directionId: "out", stops: [{ stopId: "s-1", name: "Portagem" }, { stopId: "s-2", name: "Açude" }] },
+  }),
+  cachedTimetable: (...args: unknown[]) => cachedTimetable(...args),
 }));
+const timetable = {
+  kind: "success",
+  data: {
+    lineId: "line-1",
+    directionId: "out",
+    serviceDayType: "WEEKDAY",
+    trips: [
+      {
+        tripId: "trip-9",
+        stops: [
+          { stopId: "s-0", name: "República", scheduledTime: "08:10", dayOffset: 0 },
+          { stopId: "s-1", name: "Portagem", scheduledTime: "08:15", dayOffset: 0 },
+          { stopId: "s-3", name: "Serpins", scheduledTime: "09:20", dayOffset: 0 },
+        ],
+      },
+    ],
+  },
+};
 
 import MyHistoryPage from "../app/account/history/page";
 import StaffHistoryPage from "../app/staff/history/page";
@@ -117,6 +151,25 @@ describe("My history", () => {
     expect(screen.getByText("Accepted")).toBeInTheDocument();
     expect(screen.getByText("Refused")).toBeInTheDocument();
     expect(screen.getByText(/already validated on this trip\. Not a use of the ticket\./)).toBeInTheDocument();
+  });
+
+  it("names the line, the trip and the stop of an attempt, with the identifiers as titles", async () => {
+    cachedTimetable.mockReset().mockResolvedValue(timetable);
+    render(await MyHistoryPage(params({ tab: "validations" })));
+
+    expect(cachedTimetable).toHaveBeenCalledWith("line-1", "out", "WEEKDAY");
+    expect(screen.getAllByText("República – Serpins")[0]).toBeInTheDocument();
+    expect(screen.getAllByText("08:10 República → Serpins")[0]).toHaveAttribute("title", "trip-9");
+    expect(screen.getAllByText("Portagem")[0]).toHaveAttribute("title", "s-1");
+    expect(screen.queryByText("trip-9")).not.toBeInTheDocument();
+  });
+
+  it("shows the identifiers when the names cannot be read", async () => {
+    cachedTimetable.mockReset().mockResolvedValue({ kind: "unavailable" });
+    render(await MyHistoryPage(params({ tab: "validations" })));
+
+    expect(screen.getAllByText("trip-9")[0]).toBeInTheDocument();
+    expect(screen.getAllByText("Portagem")[0]).toBeInTheDocument();
   });
 
   it("shows when a notification was read, without marking anything", async () => {
@@ -224,7 +277,7 @@ describe("Staff history", () => {
           periodStart: "2026-12-03T09:00:00Z",
           periodEnd: "2026-12-03T10:00:00Z",
           delayMinutes: 10,
-          affectedStopIds: [],
+          affectedStopIds: ["s-2"],
           notice: null,
           state: "CLOSED",
           createdBy: "Ana",
@@ -239,6 +292,8 @@ describe("Staff history", () => {
     expect(listDisruptionHistory).toHaveBeenCalledWith("2026-12-03", "2026-12-03");
     expect(screen.getByText("Closed")).toBeInTheDocument();
     expect(screen.getByText(/Recorded by Ana.*closed by Rui/)).toBeInTheDocument();
+    expect(screen.getByText("Line República – Serpins")).toBeInTheDocument();
+    expect(screen.getByText(/not served: Açude/)).toBeInTheDocument();
   });
 
   it("shows notifications as counts only (C-02), and one part failing alone", async () => {
