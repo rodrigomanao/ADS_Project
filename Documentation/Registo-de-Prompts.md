@@ -3773,6 +3773,19 @@ memory and disk of the VMs, run the suites on development, promote, and exercise
 **Human review and intervention:** @rodrigomanao ran the commands on the VM and commits the change. Production still
 has to be checked before promotion.
 
+### PR-2026-12-08-08 — Close the test disruption when the notification check fails
+
+- **Date used:** 2026-12-08
+- **Text status:** normalized in English to name the task selected by the agent
+- **Tool:** OpenAI Codex (desktop)
+- **Context:** Feature 012, requirement FR-007, and the passenger notification journey in `Frontend/apps/web/e2e/passenger.spec.ts`.
+
+**Prompt:** "Select one unblocked ADS task and implement it. Ensure the passenger notification end-to-end test closes its own disruption even if the notification check fails, and verifies that the disruption was closed."
+
+**Effect:** The test scopes the close action to its own record, verifies that the staff page reports the closure, and releases the staff browser context on success or failure. A mocked execution verified the success, notification failure, closure failure, and staff sign-in failure paths. `git diff --check` passed. The full browser test against the application stack was not run.
+
+**Human review and intervention:** The user requested one task. Human review of the proposed change is pending.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

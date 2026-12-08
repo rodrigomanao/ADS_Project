@@ -138,36 +138,37 @@ test.describe("notification of a disruption (needs a staff account)", () => {
 
     const notice = `E2E 012 delay ${Date.now()}`;
     const staffContext = await browser.newContext();
-    const staff = await staffContext.newPage();
-    await staff.goto("/login");
-    await staff.getByLabel("Email").fill(staffEmail!);
-    await staff.getByRole("textbox", { name: "Password" }).fill(staffPassword!);
-    await staff.getByRole("button", { name: "Sign in" }).click();
-    await staff.waitForURL((url) => !url.pathname.startsWith("/login"));
-    await staff.goto("/staff/disruptions");
-    const record = staff.getByRole("form", { name: "Record a disruption" });
-    await record.getByRole("button", { name: /^Delay/ }).click();
-    await record.locator("label").filter({ hasText: LINE }).click();
-    await record.getByRole("group", { name: "End after" }).getByRole("button", { name: "1 h" }).click();
-    await record.getByRole("textbox", { name: "Delay (minutes)" }).fill("5");
-    await record.getByRole("textbox", { name: "Notice" }).fill(notice);
-    await record.getByRole("button", { name: "Record disruption" }).click();
-    const recorded = staff.getByRole("listitem").filter({ hasText: notice });
-    await expect(recorded).toBeVisible();
+    try {
+      const staff = await staffContext.newPage();
+      await staff.goto("/login");
+      await staff.getByLabel("Email").fill(staffEmail!);
+      await staff.getByRole("textbox", { name: "Password" }).fill(staffPassword!);
+      await staff.getByRole("button", { name: "Sign in" }).click();
+      await staff.waitForURL((url) => !url.pathname.startsWith("/login"));
+      await staff.goto("/staff/disruptions");
+      const record = staff.getByRole("form", { name: "Record a disruption" });
+      await record.getByRole("button", { name: /^Delay/ }).click();
+      await record.locator("label").filter({ hasText: LINE }).click();
+      await record.getByRole("group", { name: "End after" }).getByRole("button", { name: "1 h" }).click();
+      await record.getByRole("textbox", { name: "Delay (minutes)" }).fill("5");
+      await record.getByRole("textbox", { name: "Notice" }).fill(notice);
+      await record.getByRole("button", { name: "Record disruption" }).click();
+      const recorded = staff.getByRole("listitem").filter({ hasText: notice });
+      try {
+        await expect(recorded).toBeVisible();
 
-    // The event goes core → RabbitMQ → notification; the inbox is read again until it arrives.
-    await expect(async () => {
-      await page.goto("/account/notifications");
-      await expect(page.getByText(notice)).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 60_000 });
-
-    // Close the test disruption, so passengers do not keep seeing it.
-    const close = recorded.getByRole("button", { name: /close|end/i });
-    if (await close.count()) {
-      await close.first().click();
-      const confirm = staff.getByRole("button", { name: /close|confirm|end/i });
-      if (await confirm.count()) await confirm.last().click();
+        // The event goes core → RabbitMQ → notification; read the inbox until it arrives.
+        await expect(async () => {
+          await page.goto("/account/notifications");
+          await expect(page.getByText(notice)).toBeVisible({ timeout: 2_000 });
+        }).toPass({ timeout: 60_000 });
+      } finally {
+        // Close only the test disruption, including when the notification check fails.
+        await recorded.getByRole("button", { name: /^Close:/ }).click();
+        await expect(recorded.getByText(/Closed by /)).toBeVisible();
+      }
+    } finally {
+      await staffContext.close();
     }
-    await staffContext.close();
   });
 });
