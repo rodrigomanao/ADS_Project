@@ -104,7 +104,6 @@ No setup changes are required.
 
 **Purpose**: Verify the complete feature against its requirements and preserve implementation evidence.
 
-- [ ] T024 (2026-12-03: migration/API, passenger and staff results recorded; the official-source comparison is still open) Update `.ai/sdd/specs/003-network-and-timetables/validation.md` with the official-source comparison, effective-date evidence, migration/API results, and passenger/staff verification results.
 - [X] T025 Run `./mvnw -B -ntp verify` in `Backend/services/core` and `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build` in `Frontend/apps/web`.
 - [X] T026 Run the passenger and staff acceptance scenarios in `.ai/sdd/specs/003-network-and-timetables/quickstart.md` against the local stack and record results in `.ai/sdd/specs/003-network-and-timetables/validation.md`. (2026-12-03: checks 1–4 and 7–9 through Playwright and the passenger pages by hand (staff steps only through Playwright); check 10 by the API and web tests; check 5 (official PDFs) and the `ScheduleChanged` part of check 6 not run, see `validation.md`.)
 
@@ -141,7 +140,7 @@ No setup changes are required.
 ### End-to-end and validation
 
 - [X] T036 [US3] Add `Frontend/apps/web/e2e/staff-maintenance.spec.ts` (Playwright): change a stop order and see it on the map and on the other line, create a stop and see it on the map, edit a timetable. Runs against `make up` with a seeded staff account.
-- [X] T037 Record the D-1 to D-5 results in `validation.md` (with T024 and T026), and update `Documentation/Team-Plan.md` and `.ai/sdd/specs/README.md` from the evidence.
+- [X] T037 Record the D-1 to D-5 results in `validation.md` (with T026), and update `Documentation/Team-Plan.md` and `.ai/sdd/specs/README.md` from the evidence.
 
 ---
 
@@ -166,7 +165,7 @@ No setup changes are required.
 - T010 and T011 can be developed in parallel after the v2 direction contract is established.
 - T018 and T019 can be developed in parallel after the maintenance contract is implemented.
 - Timetable querying and passenger UI work can proceed in parallel once the v2 response contract is stable.
-- T024 can be prepared alongside final verification; T025 and T026 should follow completed implementation.
+- T024 (comparison with the official documents) was removed on 2026-12-08 by team decision. T025 and T026 should follow completed implementation.
 - Phase 7: T029/T030 (core) and T032/T034 (web) can be written in parallel; T031 follows T029/T030, T033 follows T032, T035 follows T031 and T034; T036 follows T031 to T035.
 
 ## Implementation strategy
