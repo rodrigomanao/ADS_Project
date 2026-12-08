@@ -3773,6 +3773,30 @@ memory and disk of the VMs, run the suites on development, promote, and exercise
 **Human review and intervention:** @rodrigomanao ran the commands on the VM and commits the change. Production still
 has to be checked before promotion.
 
+### PR-2026-12-08-08 — Production: disk, memory, promotion and rollback
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** the merge of #111 (`49094cc`) and the student's SSH output from both VMs
+
+**Prompts:** "What is left now? I have just merged." Then the output of `docker system df`, `docker image prune -af`,
+`free -h` and `docker stats` on production and development. Then "I have done both rollbacks."
+
+**Effect:**
+- **Before the promotion:**
+  - production's disk, 34% after a manual prune (502 MB freed);
+  - its memory, 1.9 GiB with 863 MiB available;
+  - monitoring measured on development at about 275 MiB, so it was judged to fit and the promotion went ahead as is.
+- **The student promoted and rolled back.** He promoted `49094cc` and ran Rollback `prod` twice. The AI read the
+  three runs and checked production from the VPN: HTTPS, redirect, health, Grafana, port 8080 closed.
+- **Recorded:** 013 `tasks.md` (T010, T012, T013 ticked) and `Pipeline.md` §11.
+- **Left open:** the Prometheus targets in production's Grafana, and the memory of Grafana and Alloy in production
+  (206 and 216 of 256 MiB right after the start).
+
+**Human review and intervention:** @rodrigomanao ran every command on the VMs and the three production workflows. He
+commits.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

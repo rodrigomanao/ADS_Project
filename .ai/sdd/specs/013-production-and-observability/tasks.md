@@ -90,7 +90,17 @@ A task is done only when its completion condition was actually checked (`AGENTS.
     "No space left on device": the 23 GB disk was 94.7% used, by 158 application images (16 GB) that no deployment
     removed (`docker image prune -f` removes only untagged images). After `docker image prune -af` by hand (4.99 GB
     freed), 35% used, 15 GB free; memory 22% used. `deploy.sh` now keeps only the live and the previous
-    application images. Production not checked yet; it has the same build-up, from fewer deployments.
+    application images.
+  - **Production, 2026-12-08 (before the promotion):**
+    - **Disk:** 28 images (3 GB), 37.8% used; after `docker image prune -af`, 34% used, 15 GB free.
+    - **Memory:** **1.9 GiB in total**, 863 MiB available, 258 MiB of swap in use.
+    - **Containers:** the 7 application containers used about 550 MiB (`b469c39`).
+  - **Measured on development with monitoring running (7.7 GiB VM):**
+    - **Monitoring:** Grafana 86, Alloy 57, Loki 61, Prometheus 52, blackbox 17 MiB, backup under 1 MiB; about
+      **275 MiB** in total;
+    - **Application:** core 281, ticketing 266, notification 254, RabbitMQ 152, db 78, web 66 MiB.
+    - **Conclusion:** monitoring fits in production's available memory, with little margin. Production's memory is to
+      be checked again after the promotion, under use.
 - [ ] T011 [US1, US2] On development after the merge, check:
   - the Deploy run is green;
   - `https://10.17.0.203/grafana/` answers;
@@ -107,10 +117,32 @@ A task is done only when its completion condition was actually checked (`AGENTS.
   `10.17.0.202`. The promotion itself works: 5 runs from 2026-11-29 to 2026-12-01, the last green one
   [46705092445](https://github.com/rodrigomanao/ADS_Project/actions/runs/46705092445) (`b469c39`). Production is
   therefore still on `b469c39`, without HTTPS (#107), the rate limits (#105) or this feature.
+  - **Promoted 2026-12-08:** run [48158766781](https://github.com/rodrigomanao/ADS_Project/actions/runs/48158766781)
+    (`49094cc`, green).
+    - **Log:** certificate made on the VM (`CN=MetroIsJustABus prod`); `backup: wrote
+      metro-20261208T205305Z-before-49094cc.dump (144.0K)`; monitoring started; `live: 49094cc… (previous:
+      b48156b…)`.
+    - **From the VPN:**
+      - `https://10.17.0.202/`, `/timetables`, `/api/ticketing/health`, `/api/notification/health` and
+        `/grafana/login` answer 200 over TLS 1.3;
+      - `http://10.17.0.202/timetables?x=1` answers 301 to the same address over HTTPS;
+      - port 8080 is closed.
+    - **Memory right after (1.9 GiB VM):** 525 MiB available, swap 220 MiB. Grafana (206 of 256 MiB) and Alloy
+      (216 of 256 MiB) are close to their limits, against 86 and 57 MiB on development; to be checked again.
+    - **Not checked yet:** the Prometheus targets.
   - **Requirements:** SC-005, SC-006.
-- [ ] T013 Run *Rollback* on production once and back again, and record both runs. *Rollback* was exercised on
+- [X] T013 Run *Rollback* on production once and back again, and record both runs. *Rollback* was exercised on
   development on 2026-11-30 (runs 46524600110 and 46525082401, `Pipeline.md` §11); GitHub has no run with target
   `prod`. If it was done another way, record when and how here.
   - **Requirements:** RNF-15; SC-006.
+  - **Done 2026-12-08:**
+    - **There:** Rollback run [48159785043](https://github.com/rodrigomanao/ADS_Project/actions/runs/48159785043)
+      (target `prod`, green, 46 s): `rolled back: live b48156b… (previous: 49094cc…)`, monitoring started again.
+    - **Back:** run [48160774815](https://github.com/rodrigomanao/ADS_Project/actions/runs/48160774815) (`prod`, green,
+      79 s): `rolled back: live 49094cc… (previous: b48156b…)`.
+    - **Both runs:** the old-image cleanup kept exactly those two versions.
+    - **Afterwards, from the VPN:** `/`, `/api/ticketing/health`, `/api/notification/health` and `/grafana/login`
+      answer 200 over HTTPS on `10.17.0.202`.
+    - **Run by:** @rodrigomanao; the AI read the logs.
 - [ ] T014 Review by @Paulo71092 (owner of monitoring in the Team-Plan) and tick 013 in `Documentation/Team-Plan.md`
   as the evidence allows.
