@@ -10048,3 +10048,13 @@ select.input {
 .validations__filters .segmented button {
   min-height: 44px;
 }
+
+/* The filter row's "Show" is as tall as its fields (52 px), and "Older …" is the site's outline button. */
+.validations__filters > .btn {
+  min-height: 52px;
+}
+
+.history-more .btn {
+  min-height: 48px;
+  padding-inline: 24px;
+}

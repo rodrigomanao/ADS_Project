@@ -3597,6 +3597,23 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao connected the VPN, chose the separate limit for prefetches, and reviews it before committing. @hramos08 should confirm the prefetch limit in the PR.
 
+### PR-2026-12-08-02 — History filter "Show" button and "Older …" buttons
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** screenshots of the staff History filter row ("Show" lower than the fields) and of "Older attempts" (a link with the site's underline drawn inside a pill)
+
+**Prompt:** "Finally fix these buttons."
+
+**Effect:**
+- `app/ui/StaffMotion.tsx`: the entrance tweens are `fromTo` with explicit ends and clear their styles when done. A `from()` takes its end from where the element is when it starts; the "Show" button, whose CSS transition was still moving it, kept `translate(0, 10px)` and sat 10 px below the fields.
+- `globals.css`: the filter row's "Show" is 52 px, as tall as the fields beside it.
+- `app/staff/history/page.tsx` ("Older attempts", "Older changes") and `app/account/history/page.tsx` ("Older attempts", "Older notifications"): the links are the site's outline button (`btn btn--outline`), so the underline every link has no longer shows inside them.
+- **Checks:** typecheck, web lint, 655 tests pass. On `make up`: "Show", the result pills and the ticket field all end at the same line and are 52 px; no inline transform is left on "Show"; an "Older attempts" with the page's markup shows as an outline button with no underline (48 px). No real "Older" link was shown, as the local data has fewer records than a page.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

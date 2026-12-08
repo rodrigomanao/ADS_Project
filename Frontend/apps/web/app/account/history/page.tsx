@@ -69,8 +69,13 @@ async function Validations({ token, before }: { token: string; before?: string }
     <>
       <AttemptTable attempts={answer.data.records} caption="My validation attempts, newest first" />
       {answer.data.before && (
-        <p>
-          <Link href={`${BASE}?tab=validations&before=${encodeURIComponent(answer.data.before)}`}>Older attempts</Link>
+        <p className="history-more">
+          <Link
+            className="btn btn--outline"
+            href={`${BASE}?tab=validations&before=${encodeURIComponent(answer.data.before)}`}
+          >
+            Older attempts
+          </Link>
         </p>
       )}
     </>
@@ -108,8 +113,10 @@ async function Notifications({ token, before }: { token: string; before?: string
         ))}
       </ul>
       {more && oldest && (
-        <p>
-          <Link href={`${BASE}?tab=notifications&before=${oldest.id}`}>Older notifications</Link>
+        <p className="history-more">
+          <Link className="btn btn--outline" href={`${BASE}?tab=notifications&before=${oldest.id}`}>
+            Older notifications
+          </Link>
         </p>
       )}
       <p className="validations__muted">

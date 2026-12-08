@@ -23,7 +23,15 @@ export function StaffMotion({ motionKey, children }: { motionKey: string; childr
       const timeline = gsap.timeline({ defaults: { ease: "power3.out" } });
       if (!shown.current) {
         const parts = root.querySelectorAll(".validations__filters > *");
-        if (parts.length) timeline.from(parts, { y: 10, opacity: 0, duration: 0.45, stagger: 0.04 }, 0);
+        // fromTo, not from: a from() takes its end from where the element is when it starts, and a button whose CSS
+        // transition was still moving it kept that offset (the "Show" button stayed 10 px low).
+        if (parts.length)
+          timeline.fromTo(
+            parts,
+            { y: 10, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.45, stagger: 0.04, clearProps: "transform,opacity" },
+            0,
+          );
       }
       root.querySelectorAll<HTMLElement>("[data-count]").forEach((number) => {
         const end = Number(number.dataset.count);
@@ -44,14 +52,21 @@ export function StaffMotion({ motionKey, children }: { motionKey: string; childr
         );
       });
       const bars = root.querySelectorAll(".totals-bar__part");
-      if (bars.length) timeline.from(bars, { scaleX: 0, duration: 0.8, stagger: 0.08 }, 0.15);
+      if (bars.length)
+        timeline.fromTo(
+          bars,
+          { scaleX: 0 },
+          { scaleX: 1, duration: 0.8, stagger: 0.08, clearProps: "transform" },
+          0.15,
+        );
       const rows = [...root.querySelectorAll(ROWS)].slice(0, 24);
       if (rows.length)
-        timeline.from(
+        timeline.fromTo(
           rows,
+          { y: 12, opacity: 0 },
           {
-            y: 12,
-            opacity: 0,
+            y: 0,
+            opacity: 1,
             duration: 0.5,
             stagger: 0.03,
             clearProps: "transform,opacity",
