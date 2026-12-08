@@ -174,6 +174,24 @@ backup_before() {
   IMAGE_TAG="$tag" compose run --rm --no-deps -T backup once "before-${tag:0:7}"
 }
 
+# Every deployment pulls the application images of a new commit, tagged with its SHA. Only the live version and
+# the previous one (for a quick rollback) are kept; older ones are removed so the VM's disk does not fill up
+# (2026-12-08: 158 images, 16 GB, filled the development VM's 23 GB disk). An older version is still in GHCR: a
+# deployment or rollback to it pulls it again. Images in use by a container are never removed.
+APP_IMAGES="ghcr.io/rodrigomanao/ads_project"
+remove_old_images() {
+  local ref tag keep removed=0
+  while read -r ref; do
+    tag="${ref##*:}"
+    for keep in "$@"; do
+      if [[ -n "$keep" && "$tag" == "$keep" ]]; then continue 2; fi
+    done
+    if docker image rm "$ref" >/dev/null 2>&1; then removed=$((removed + 1)); fi
+  done < <(docker image ls --format '{{.Repository}}:{{.Tag}}' | grep "^$APP_IMAGES/" || true)
+  docker image prune -f >/dev/null 2>&1 || true
+  log "removed $removed old application image(s); kept ${*:-none}"
+}
+
 start_monitoring() {
   if IMAGE_TAG="$1" compose up -d "${MONITORING[@]}"; then
     log "monitoring: ${MONITORING[*]} started"
@@ -218,7 +236,7 @@ if [[ "$ACTION" == deploy ]]; then
       write_state previous_tag "$CURRENT"
     fi
     write_state current_tag "$IMAGE_TAG"
-    docker image prune -f >/dev/null || true
+    remove_old_images "$IMAGE_TAG" "$(read_state previous_tag)"
     log "live: $IMAGE_TAG (previous: $(read_state previous_tag))"
     summary "Deployed \`$IMAGE_TAG\` to **$METRO_ENV** (previous: \`$(read_state previous_tag)\`)."
     exit 0
@@ -248,6 +266,7 @@ fi
 if run_tag "$PREVIOUS"; then
   write_state previous_tag "$CURRENT"
   write_state current_tag "$PREVIOUS"
+  remove_old_images "$PREVIOUS" "$CURRENT"
   log "rolled back: live $PREVIOUS (previous: $CURRENT)"
   summary "Rolled back **$METRO_ENV** to \`$PREVIOUS\` (was \`$CURRENT\`)."
   exit 0

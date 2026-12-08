@@ -3746,6 +3746,33 @@ memory and disk of the VMs, run the suites on development, promote, and exercise
 
 **Human review and intervention:** @hramos08 asked for it and reviews the PR.
 
+### PR-2026-12-08-07 — Development VM disk full; old images removed by the deployment
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** the Deploy log of `035e548` (merge of #110) pasted by the student ("No space left on device"), then
+  his SSH output from the development VM (`docker system df`, `docker image prune -af`, `df -h`)
+
+**Prompts:** "It says it failed but it is still running." Then "But shouldn't this delete the old ones?"
+
+**Effect:**
+- **Cause.** The runner had died writing its log, so the run was failed while its steps still showed as running. The
+  disk was 94.7% used by 158 application images that no deployment removed.
+- **Fixed by hand by @rodrigomanao.** He ran `docker image prune -af` on the VM (4.99 GB freed, 35% used). The AI
+  re-ran the Deploy run: green, the dump `before-035e548` was written, monitoring started, the smoke test passed
+  (4 tests), and `/grafana/login` answered 200.
+- **`deploy.sh`.** It now keeps only the live and previous application images (`remove_old_images`), after a
+  deployment or a rollback.
+- **Checks:** ShellCheck; the test double (deploy, rollback, failed dump); a fake `docker` (keeps the two tags, leaves
+  other images, skips an image in use).
+- **Docs:** `Pipeline.md` §11 and 013 `tasks.md` (T010, T011 partly) record it.
+- **Duplicate identifier.** Two entries above share the identifier PR-2026-12-08-04 (two branches merged on the same
+  day). They are left as they are.
+
+**Human review and intervention:** @rodrigomanao ran the commands on the VM and commits the change. Production still
+has to be checked before promotion.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
