@@ -213,9 +213,51 @@ answered). `deploy.sh` and the Makefile now pass the file's hash as a label of t
 so a new `nginx.conf` recreates it; checked on `make up` (gateway recreated after a one-line change, limits then
 active). The same change gives the pages Next.js prefetches for the links on screen their own limit (300 a minute
 per address, apart from the 60 of every other request): with the general limit alone, one person browsing for two
-minutes got 429 on 115 of 228 requests; with the separate limit, none, while plain requests and sign-in keep theirs.
+minutes got 429 on 115 of 228 requests; with the separate limit, none, while plain requests and sign-in keep theirs. **On the development VM, 2026-12-08** (after `bda5678`): 75 quick requests from one address to
+`/api/ticketing/health` gave 66 × 200 and then 9 × 429, so the limits are active there now.
 
-**HTTPS (013, 2026-12-07).** The gateway serves the site over HTTPS (TLS 1.2 and 1.3) on port 443 of each VM; port 80 answers only `/gateway/health` (the container and `deploy.sh` checks) and redirects everything else to HTTPS. The certificate is **self-signed and made on the VM** by `deploy.sh` the first time it runs there (`~/metro-state/<env>/tls/`, key readable by the runner's user only, valid 825 days, named for `localhost`, the VM's host name and its addresses), and kept across deployments and rollbacks; the key never leaves the VM and is not a GitHub secret. A public authority cannot sign it: the VMs have DEI-internal addresses and no public domain. So browsers warn the first time, and the site is accepted by hand; no `Strict-Transport-Security` header is sent, so that this stays possible. `deploy.sh` now checks the web and the services through `https://localhost` (`curl -k`), and the smoke test below runs over HTTPS too. If the DEI network drops 443 (it drops 3000), the environment variable `GATEWAY_TLS_PORT` (GitHub → Settings → Environments → `development` / `production`) moves HTTPS to another port, with the redirect following, without a code change. The session cookie is `Secure` behind the gateway (it reads `X-Forwarded-Proto`). Locally, `make up` makes its own certificate in `.local/tls/` and serves `https://localhost:8443` (`http://localhost:8000` redirects). Checked locally on 2026-12-07: redirect with path and query kept, TLS 1.2 and 1.3, `Secure; HttpOnly` cookie after signing in and after registering, smoke test 4/4 over HTTPS; the certificate step run on Ubuntu 24.04 (made once, kept on the next run). Not yet run on the VMs. Port 443 from the VPN checked on 2026-12-07 with `nc`: refused (open on the network, nothing listening yet) on development (`10.17.0.203`) and production (`10.17.0.202`), so HTTPS stays on 443. core's port 8080 is bound to each VM's loopback since PR #105 (development already refuses it from the VPN; production until it is promoted with #105), so nothing reaches core over plain HTTP from the network.
+**HTTPS (013, 2026-12-07).** The gateway serves the site over HTTPS (TLS 1.2 and 1.3) on port 443 of each VM; port 80 answers only `/gateway/health` (the container and `deploy.sh` checks) and redirects everything else to HTTPS. The certificate is **self-signed and made on the VM** by `deploy.sh` the first time it runs there (`~/metro-state/<env>/tls/`, key readable by the runner's user only, valid 825 days, named for `localhost`, the VM's host name and its addresses), and kept across deployments and rollbacks; the key never leaves the VM and is not a GitHub secret. A public authority cannot sign it: the VMs have DEI-internal addresses and no public domain. So browsers warn the first time, and the site is accepted by hand; no `Strict-Transport-Security` header is sent, so that this stays possible. `deploy.sh` now checks the web and the services through `https://localhost` (`curl -k`), and the smoke test below runs over HTTPS too. If the DEI network drops 443 (it drops 3000), the environment variable `GATEWAY_TLS_PORT` (GitHub → Settings → Environments → `development` / `production`) moves HTTPS to another port, with the redirect following, without a code change. The session cookie is `Secure` behind the gateway (it reads `X-Forwarded-Proto`). Locally, `make up` makes its own certificate in `.local/tls/` and serves `https://localhost:8443` (`http://localhost:8000` redirects). Checked locally on 2026-12-07: redirect with path and query kept, TLS 1.2 and 1.3, `Secure; HttpOnly` cookie after signing in and after registering, smoke test 4/4 over HTTPS; the certificate step run on Ubuntu 24.04 (made once, kept on the next run). **On the development VM, 2026-12-08:** the merge of PR #107 (`bda5678`) was deployed by Deploy run [47958158250](https://github.com/rodrigomanao/ADS_Project/actions/runs/47958158250), green, smoke test included. From a laptop on the VPN: `https://10.17.0.203/` answered 200 over TLS 1.3 with the VM's own certificate (`CN=MetroIsJustABus dev`, valid to March 2029); `http://10.17.0.203/timetables?x=1` answered 301 to the same path and query over HTTPS. Production not yet promoted. Port 443 from the VPN checked on 2026-12-07 with `nc`: refused (open on the network, nothing listening yet) on development (`10.17.0.203`) and production (`10.17.0.202`), so HTTPS stays on 443. core's port 8080 is bound to each VM's loopback since PR #105 (development already refuses it from the VPN; production until it is promoted with #105), so nothing reaches core over plain HTTP from the network.
+
+**Monitoring (013, RNF-08, 2026-12-08).** Each VM's stack also runs:
+- **Prometheus** reads core, ticketing and notification (Micrometer, at `/actuator/prometheus` on their management
+  port 9090, which the gateway never routes) and RabbitMQ (per queue).
+- **A blackbox probe** asks the gateway over HTTPS for `/`, `/timetables` and the two services' health every 30 s,
+  as a passenger would. It gives the consultation availability of TD-05.
+- **Loki** keeps the logs of the project's own containers 14 days. **Grafana Alloy** sends them, labelled `service`
+  and `container`.
+- **Grafana** shows two provisioned dashboards: *Services* (state, probes, 30-day availability, requests, 5xx, p95,
+  JVM, database pool, logs) and *Events* (queues, deliveries, consumers, dead letters).
+
+Alert rules (`infra/dev/monitoring/rules.yml`) show in Prometheus and Grafana; no notification channel is
+configured. Grafana is the only part reachable from outside: `https://<vm>/grafana/`, user `admin`. The password is
+made by `deploy.sh` on the VM the first time, in `~/metro-state/<env>/grafana-admin-password` (mode 600; read it
+with SSH), and is never a GitHub secret. Locally, `make grafana` shows the sign-in.
+
+Monitoring starts after the application passed its checks. If it does not start, the deployment still succeeds and
+the job summary says so. Details and decisions: `.ai/sdd/specs/013-production-and-observability/`. Checked on
+`make up` on 2026-12-08 (013 tasks T003 to T006). Not yet run on the VMs.
+
+**Backups (013, RNF-14, 2026-12-08).** The `backup` service dumps the whole database
+(`pg_dump --format=custom`, every schema) once a day into `~/metro-state/<env>/backups/` and deletes dumps older than
+14 days. `deploy.sh deploy` takes one more, `metro-<time>-before-<sha>.dump`, before it starts new images, because a
+rollback does not undo a Flyway migration; if that dump fails, nothing is changed. Locally, `make backup` writes one
+to `.local/backups/`. The dumps are on the VM's own disk: they cover a bad migration or a mistaken delete, not the
+loss of the VM.
+
+To restore a dump (a manual decision: it also loses what was written after the dump):
+
+```sh
+cd ~/actions-runner/_work/ADS_Project/ADS_Project   # the runner's checkout of the repository
+P=metro-<env>; F=~/metro-state/<env>/backups/<dump>
+docker compose -p $P -f infra/dev/compose.yaml stop core ticketing notification web
+docker compose -p $P -f infra/dev/compose.yaml exec -T db \
+  pg_restore -U metro -d metro --clean --if-exists --no-owner < "$F"
+```
+
+Then run *Rollback* or *Deploy* again to start the application. The `compose` commands need the same variables
+`deploy.sh` sets. The runner's checkout path is the usual one and may differ on a VM. Checked on 2026-12-08 on
+`make up` by restoring a dump into a scratch database: the same tables and rows in `core` (14 tables, 21 348 rows),
+`ticketing` (8, 147) and `notification` (7, 22). The `--clean` restore over the live database was not run.
 
 **Smoke test on development (feature 010, O-01, 2026-12-04).** After `deploy.sh`, `deploy.yml` runs `Frontend/apps/web/e2e/smoke.spec.ts` with Playwright against `http://localhost/` on the VM, through the gateway, as a visitor sees the site: the home page loads `core`'s lines (`/api/network`), the tickets page has no "temporarily unavailable", an unknown address answers 404 with the site's page, and `/staff` sends a visitor to the sign-in page. It reads only and needs no account. It runs in Playwright's official image `mcr.microsoft.com/playwright:v1.65.2-noble` (the version of the web's `@playwright/test`), as the runner's user, so the VM needs only Docker. If it fails, the job fails and the commit gets `deploy/development` failure, so `promote.yml` refuses it; unlike a failed health check, the new version stays deployed so the failure can be looked at, and **Rollback** returns to the previous one. Checked on 2026-12-04 against `make up` with the same image: 4 tests pass, and with `ticketing` stopped the tickets test fails. Not yet run on the development VM. The job's time limit went from 20 to 30 minutes for the first pull of the image (about 1.5 GB). Production (`promote.yml`) does not run it.
 

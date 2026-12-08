@@ -107,6 +107,7 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
   - [ ] Component-down tests: notification down, core consultation still works Built (RNF-03)
   - [ ] Retry and duplicate tests: no double ticket, validation or notification Built (RNF-04, RNF-05, RNF-06)
   - [ ] Dev (run against the development deployment, results recorded)
+  - 2026-12-08 (AI at @rodrigomanao's request; for review by @hramos08 and the feature owners): spec, plan and tasks in `.ai/sdd/specs/012-integration-and-resilience-tests/`; Playwright `e2e/passenger.spec.ts` (consultation, purchase, validation, subscription, notification, error messages) and `tests/resilience/resilience.sh` (notification and ticketing down, event while a consumer is down, duplicate purchase, validation and event, core crash and recovery) pass on `make up`; RNF-09 by `tests/performance/` (PR #107). Not yet run on development.
 - **013 production-and-observability** [@rodrigomanao deployment pipeline, @Paulo71092 infrastructure and monitoring] | Start after: U8, 002 Built
   - [ ] Spec  - [ ] Plan (deployment strategy chosen and justified: rolling, blue-green, canary, shadow or A/B)
   - [ ] Production host provisioned and reproducible: Compose, networks, persistent data, backups (@Paulo71092) Built (RNF-14)
@@ -114,6 +115,7 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
   - [x] Post-deployment validation and rollback exercised (@rodrigomanao) Built (RNF-15) (on development, 2026-11-30: failed deployment returned automatically, manual rollback there and back; 002 T016, T024; on production not exercised)
   - [ ] Prometheus, Grafana and Loki deployed with dashboards for services and events (@Paulo71092) Built (RNF-08)
   - 2026-12-07 (@rodrigomanao, branch `013-https`): HTTPS at the gateway on both VMs, with a self-signed certificate made on each VM by `deploy.sh`; HTTP redirects (RNF-11; `Pipeline.md` §11). Checked locally; not yet on the VMs.
+  - 2026-12-08 (AI at @rodrigomanao's request; for review by @Paulo71092): spec, plan (strategy = 002 D-07, justified) and tasks in `.ai/sdd/specs/013-production-and-observability/`; Prometheus, blackbox probe, Loki with Alloy, and Grafana with *Services* and *Events* dashboards; daily database dumps and one before each deployment, restore checked; all on `make up`. HTTPS and the rate limits checked on the development VM after #107. Not yet on the VMs.
   - [ ] Production running the final version (statement, final delivery)
 
 ### Milestone gates
