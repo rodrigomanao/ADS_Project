@@ -3614,6 +3614,19 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
 
+### PR-2026-12-08-03 — Record the rate-limiting decision (TD-08)
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop app), Claude Opus 5.5
+- **Context:** `Structure.md` §4.1 and §4.2, `Team-Plan.md`, PR #105 and its prompt entry PR-2026-12-07-01 "Security review" (two entries share that identifier; the other is "Team-Plan brought up to date"), PR #107 (013) with `nginx.conf`, `Pipeline.md` §11 and `tests/performance/README.md`
+
+**Prompts:** "Write the entry for Structure.md §4.1." Then: "There were changes on main; check what was done, but commit first, then check, and change anything that needs it." Then: "It has been merged; you can change it again."
+
+**Effect:** §4.1 holds the decisions of 2026-11-24, so the decision went into a new section, §4.3, as TD-08, with the table of §4.1 and the pattern of §4.2. A first version described PR #105 only; checking `main` found branch `013-https` changing the limits, so the entry first listed those changes as pending and, once PR #107 was merged, was rewritten to describe the gateway as it is on `main`: sign-in and registration 5 per minute, prefetches 300, everything else 60, limits on the HTTPS server, core on loopback, the gateway recreated when `nginx.conf` changes, and the RNF-09 load test paced under the limits. The earlier commits were not pushed and were replaced by one commit on top of `main`. `Team-Plan.md` points to §4.3. Documentation only; nothing built or tested; the limits on the development VM were not checked (the deployment of PR #107 had not run when this was written).
+
+**Human review and intervention:** @hramos08 asked for the entry, asked for the check against `main`, and reviews it before the pull request. No co-author line in the commit.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

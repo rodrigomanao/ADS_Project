@@ -6,7 +6,8 @@ the [steering files](../.ai/steering/), the [constitution](Constituicao.md),
 [Pipeline.md](Pipeline.md) and the repository as it is on `main` (commit `4a1c37e`).
 Status on 2026-11-24: the constitution is ratified, ownership is confirmed by the team, and the open
 questions Q-01 to Q-08 were answered in [Structure.md](Structure.md) §4.1. Q-08 was amended by the
-team decision in §4.2 on 2026-11-30. Dates are still estimates.
+team decision in §4.2 on 2026-11-30. Rate limiting at the gateway (TD-08) was recorded in §4.3 on
+2026-12-08. Dates are still estimates.
 
 Deadlines from the statement: **Milestone 2, 2026-11-17** (basic CI/CDE/CD pipeline deploying to
 development, done), **Final delivery, 2026-12-11** (system operational in production, evidence and
