@@ -30,6 +30,18 @@
       <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
 
+    <!-- Observability (013, RNF-08): metrics for Prometheus on the management port (management.server.port),
+         which the gateway does not route; versions from the Spring Boot parent. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-registry-prometheus</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+
     <!-- Feature 009. Schema "notification" in the shared database (TD-02), DisruptionCreated over RabbitMQ, and tokens
          verified offline with the public key of core (005 contracts/access-token.md). Versions are managed by the
          Spring Boot parent. -->

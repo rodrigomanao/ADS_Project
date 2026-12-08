@@ -1,0 +1,36 @@
+# Recording rules and alerts of one environment (013, RNF-08). Alerts are shown in Prometheus and Grafana; nothing
+# sends them anywhere (no e-mail or chat is configured for the project).
+groups:
+  - name: availability
+    rules:
+      # Passenger consultation (TD-05): the home page and the timetables page answer 2xx through the gateway.
+      - record: metro:consultation_up
+        expr: min(probe_success{job="consultation", instance=~"https://gateway/(timetables)?"})
+      - record: metro:consultation_availability:30d
+        expr: avg_over_time(metro:consultation_up[30d])
+
+  - name: alerts
+    rules:
+      - alert: ServiceDown
+        expr: up{job="services"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service }} does not answer its metrics endpoint"
+      - alert: ConsultationUnavailable
+        expr: metro:consultation_up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Passengers cannot consult the site through the gateway"
+      - alert: ServerErrors
+        expr: sum by (service) (rate(http_server_requests_seconds_count{status=~"5.."}[5m])) > 0.1
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.service }} answers more than one 5xx every 10 s"
+      - alert: DeadLetters
+        expr: sum by (queue) (rabbitmq_queue_messages{queue=~".*\\.dlq"}) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "Events in the dead-letter queue {{ $labels.queue }}"

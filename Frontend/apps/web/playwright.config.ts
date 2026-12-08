@@ -5,10 +5,11 @@ import { defineConfig } from "@playwright/test";
 const channel = process.env.E2E_CHANNEL ?? "chrome";
 
 /**
- * End-to-end journeys of feature 003 (T016, T036), run against the local stack (`make up`): the web through the
- * gateway and `core` directly. They use the installed Google Chrome (`channel: "chrome"`), so no browser download
- * is needed. The staff journey reads the local staff account from E2E_STAFF_EMAIL and E2E_STAFF_PASSWORD
- * (`npm run e2e` takes them from `.local/staff-seed`); it is skipped without them.
+ * End-to-end journeys of features 003 (T016, T036) and 012 (`e2e/passenger.spec.ts`), run against the local stack
+ * (`make up`): the web through the gateway and `core` directly. They use the installed Google Chrome
+ * (`channel: "chrome"`), so no browser download is needed. The staff journeys read the local staff account from
+ * E2E_STAFF_EMAIL and E2E_STAFF_PASSWORD (`npm run e2e` takes them from `.local/staff-seed`); they are skipped without
+ * them.
  */
 export default defineConfig({
   testDir: "e2e",
