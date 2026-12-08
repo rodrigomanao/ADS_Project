@@ -63,7 +63,7 @@ concurrency, boundary and access tests.
 - [x] T021 Update research.md (V-05, V-11, V-12 changes), the specs README and the prompt log
 - [x] T023 [US1] "Use a ticket" on each leg of an open trip card of `web/app/timetables/JourneyPlanner.tsx` (`UseTicket.tsx`; passengers, today's trips not yet ended; boarding stop of the leg); attempt handling moved to the shared hook `web/app/account/validate/useValidation.ts`; tests in `web/tests/use-ticket.test.tsx` (V-11, added 2026-12-04)
 - [x] T024 [US1] "Quick use" on the next departure in the map's stop card (`web/app/QuickUse.tsx`, `StationDepartures` prop `quickUse`, server action `loadViewer` shared with `/timetables`); tests in `web/tests/quick-use.test.tsx` (V-11, added 2026-12-04)
-- [ ] T022 Run quickstart scenarios on `make up` and the development deployment (not done by the agent unless recorded in `validation.md`)
+- [ ] T022 Run quickstart scenarios on `make up` and the development deployment (not done by the agent unless recorded in `validation.md`) **Partly 2026-12-08** (by the agent; see `validation.md`): on the development deployment scenarios 1, 2, 3, 5, 6, 9 passed; 4, 7, 8, 10 not run.
 
 ## Dependencies
 

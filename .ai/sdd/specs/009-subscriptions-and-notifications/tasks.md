@@ -82,7 +82,7 @@ with Testcontainers on `127.0.0.1`.
 - [X] T034 Run quickstart scenarios 1 to 11 on a throwaway local stack, the forms through the gateway on port 80, measure 5 first subscriptions after a start (P-03), and record each result and what was not run in `F/validation.md` — every scenario has a recorded result. Depends on T033. [SC-001 to SC-007]
 - [X] T035 Merge `main`, run gitleaks 8.24.3 (Docker) over the commits of the branch and `.github/scripts/check-workflows.sh`, and update `Documentation/Registo-de-Prompts.md` and `.ai/sdd/specs/README.md` — zero findings, results recorded; done before the pull request is proposed. Depends on T034. [RNF-11]
 - [ ] T036 Hand SC-008 and the Playwright test to @hramos08 (012), O-09 to the owner of 011, and the needs of US4 (O-04) to the owner of 003 — recorded in `F/validation.md` with the date and where it was said. [SC-008; O-04]
-- [ ] T037 After the merge, verify scenarios 1, 2 and 5 on the development deployment, with run and commit — recorded in `F/validation.md`; the boxes of `Documentation/Team-Plan.md` are ticked only then. Depends on T035 and the merge. [constitution II, VI]
+- [ ] T037 After the merge, verify scenarios 1, 2 and 5 on the development deployment, with run and commit — recorded in `F/validation.md`; the boxes of `Documentation/Team-Plan.md` are ticked only then. Depends on T035 and the merge. [constitution II, VI] **Partly 2026-12-08** (by the agent; see `validation.md`): scenarios 1 and 3 passed, 2 for line and stop scope, 5 partly, 11 passed; no trip-scope disruption.
 
 ## Phase 7 — US4: Timetable changes (P3)
 

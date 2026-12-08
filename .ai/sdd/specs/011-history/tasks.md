@@ -99,7 +99,7 @@ description: "Tasks of feature 011 history"
 - [x] T027 Web `app/staff/history/page.tsx` tab shell, Validations and Tickets tabs, link from `app/staff/page.tsx`
   (US1 web part).
 - [x] T028 Run `./mvnw verify` in the three services and lint, typecheck, test and build in the web; record results.
-- [ ] T029 Run quickstart scenarios on `make up` in the browser; record in `validation.md`. Partly done 2026-12-05: run through the API (see validation.md); signed-in pages not checked in the browser.
+- [ ] T029 Run quickstart scenarios on `make up` in the browser; record in `validation.md`. Partly done 2026-12-05: run through the API (see validation.md); signed-in pages not checked in the browser. **Partly 2026-12-08** (by the agent; see `validation.md`): run on the development deployment in Chrome: 1 to 5 and 8 passed, 6 adapted, 10 partly; 7 and 9 not run.
 - [x] T030 Update contract, research, specs README, Team-Plan and prompt log.
 
 ## Dependencies

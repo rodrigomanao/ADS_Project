@@ -41,7 +41,7 @@ when its completion condition was actually checked (`AGENTS.md`).
 
 - [X] T014 Write `spec.md`, `plan.md`, `tasks.md`, `validation.md`; record D-1 to D-3 — done when they match the code.
 - [X] T015 Tick 010 Spec, Plan and Built in `Documentation/Team-Plan.md` and add 010 to `.ai/sdd/specs/README.md`.
-- [ ] T016 Check SC-001 and SC-003 on the development deployment after the merge (every route in the layout; `core` stopped gives "temporarily unavailable"), with the Deploy run and SHA in `validation.md`.
+- [ ] T016 Check SC-001 and SC-003 on the development deployment after the merge (every route in the layout; `core` stopped gives "temporarily unavailable"), with the Deploy run and SHA in `validation.md`. **Partly 2026-12-08** (by the agent; see `validation.md`): SC-001 passed; SC-003 (`core` stopped) not run.
 - [X] T017 O-01 → D-4: smoke test `e2e/smoke.spec.ts` and its step in `deploy.yml` — done when it passes against `make up` through the gateway in the same Docker image, fails with `ticketing` stopped, and `check-workflows.sh` passes. [FR-013] — Done 2026-12-04 (4 passed; with `ticketing` stopped 1 failed, 3 passed).
 - [X] T019 First run of the smoke test on the development VM after the merge (SC-005), with the Deploy run in `validation.md`. — Done 2026-12-07: Deploy run 47818821353, commit `a5ef7ce`, 4 passed.
 - [X] T018 O-02: server actions behind the gateway — done when a staff page's server action answers through the gateway on `make up`. — Already fixed by `98f4292` (2026-12-02); checked 2026-12-04 (200 on ports 8000 and 3000).
