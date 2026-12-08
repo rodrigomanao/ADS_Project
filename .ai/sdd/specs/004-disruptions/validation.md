@@ -215,3 +215,21 @@ area" awaits it; its assertion is the same.
 The script first failed because connections from Windows to the published port timed out (`core` answered inside Docker);
 it was run inside the Docker network. Not repeated after this merge: scenarios 7 to 9 (broker and components down), the
 form of scenario 10 (covered by `proxy.test.ts`), ticketing and notification (not changed), `make verify`, CI, the VMs.
+
+## Development deployment, 2026-12-08 (about 02:00–02:20 Lisbon, by the agent)
+
+Deploy run 47963683674 of `306c620` (`main`), `https://10.17.0.203` from the DEI VPN. Pages in Chrome (Claude in Chrome); the
+student registered the two test passengers and signed in each account, the agent drove the pages. 8 December is a public
+holiday: the Sunday-and-holiday timetable was offered. By decision of the student, no service was stopped on the shared VM,
+so every "component down" scenario is still open. The five test disruptions had the notice "Teste de validação no dev
+(2026-12-08). Pode ignorar.", ran 02:15–04:15 and were all closed by 02:16; a line-1 cancellation recorded at 00:14 by someone
+else was left as it was.
+
+- **Scenario 1: passed.** At `/staff/disruptions`: a 10-minute delay on line 1, a cancellation on line 1, a 5-minute delay on
+  line 2, a diversion on line 3 skipping Açude and Portagem not served, all listed "Upcoming" with "Recorded by Operations
+  Staff on …". The line-2 delay closed: "Closed", "Closed by Operations Staff on 8 Dec 2026, 02:12".
+- Scenario 3, visitor part: every `/staff/*` page redirects to `/login`; as a passenger, to `/account`. The API with a token
+  (403 for a passenger) was not run: `core` is not reachable from the network.
+- **Scenario 4: not run in practice.** The period 02:15–04:15 has no trips (the last leaves at 00:40), so no timetable or
+  departure could show an effect. **Scenario 7** (broker down): not run.
+- So T037 stays open: scenario 1 only. The notifications of these disruptions are in 009's `validation.md`.

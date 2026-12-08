@@ -40,3 +40,19 @@ Sunday timetable applies.
 - The eight scenarios on the development VM after the merge (T031). The variable `METRO_JWT_PUBLIC_KEY` must hold
   core's public key in both GitHub environments, or every staff token is refused.
 - 007's real `TicketValidated` (T032).
+
+## Development deployment, 2026-12-08 (about 02:00–02:20 Lisbon, by the agent)
+
+Deploy run 47963683674 of `306c620` (`main`), `https://10.17.0.203` from the DEI VPN. Pages in Chrome (Claude in Chrome); the
+student registered the two test passengers and signed in each account, the agent drove the pages. 8 December is a public
+holiday: the Sunday-and-holiday timetable was offered. By decision of the student, no service was stopped on the shared VM,
+so every "component down" scenario is still open. The five test disruptions had the notice "Teste de validação no dev
+(2026-12-08). Pode ignorar.", ran 02:15–04:15 and were all closed by 02:16; a line-1 cancellation recorded at 00:14 by someone
+else was left as it was.
+
+- **Scenario 1, with 007's real events: passed.** After A's three accepted validations, `/staff/occupancy` showed 2 of 80 on
+  the 10:05 trip and 1 of 80 on the 11:05 trip, "Low"; the 5-second limit was not timed.
+- **Scenario 6, partly:** `/staff/occupancy` redirects a visitor to `/login` and a passenger to `/account`;
+  `GET /api/ticketing/api/v1/occupancy/trips` without a token → 401.
+- Not run: 2 to 5 (need messages published by hand on the VM's broker), 7 (passenger levels), 8 (`ticketing` down). The staff
+  token was accepted by `ticketing` (the page loaded), so `METRO_JWT_PUBLIC_KEY` is right on development. T031 stays open.

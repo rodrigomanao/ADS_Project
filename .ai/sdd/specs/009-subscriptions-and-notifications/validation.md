@@ -288,3 +288,30 @@ afterwards. No check failed.
 
 **Not run**: 12 (feature 012); the end of a trip subscription on its day in the stack (test of T046, with a clock of the test); P-03
 measured again; other browsers; `make verify`; CI; the development deployment.
+
+## Development deployment, 2026-12-08 (about 02:00–02:20 Lisbon, by the agent)
+
+Deploy run 47963683674 of `306c620` (`main`), `https://10.17.0.203` from the DEI VPN. Pages in Chrome (Claude in Chrome); the
+student registered the two test passengers and signed in each account, the agent drove the pages. 8 December is a public
+holiday: the Sunday-and-holiday timetable was offered. By decision of the student, no service was stopped on the shared VM,
+so every "component down" scenario is still open. The five test disruptions had the notice "Teste de validação no dev
+(2026-12-08). Pode ignorar.", ran 02:15–04:15 and were all closed by 02:16; a line-1 cancellation recorded at 00:14 by someone
+else was left as it was.
+
+Set-up: passenger A follows line 1, the weekday 08:50 trip and (then not) Portagem, with Delays off; passenger B follows line 2
+with every preference on.
+
+- **Scenario 1: passed.** A followed a line, a stop and a trip with the forms; the same line again: "You already followed
+  República – Serpins." and still one row; stopped following Portagem; Delays off; all kept after reloading. B saw none of it
+  and their preferences were all on.
+- **Scenario 2, partly: passed for line and stop scope.** Counts from the staff History's Notifications tab: delay on line 1 →
+  0 (A has Delays off); cancellation on line 1 → 1; delay on line 2 → 1; diversion on line 3 → 0; Portagem not served → 2 (A by
+  line 1, B by line 2, which serves Portagem). As FR-010. No trip-scope disruption was recorded; the 10-second limit was not
+  timed (recorded and processed in the same minute).
+- **Scenario 3: passed.** A, with Delays off, got the cancellation and not the delay.
+- **Scenario 5, partly: passed.** A's inbox: "2 unread", the stop and the cancellation, once each; "Mark as read" on one → 1
+  unread; "Mark all on this page as read" → 0. Not run: a notification arriving in between, and a notice with markup.
+- **Scenario 11: passed.** After the disruptions were closed, the notifications still show the planned period, 02:15–04:15,
+  and "See the timetables for the current state".
+- Found: the bell in the header kept "2" after marking all as read, until the page was reloaded.
+- Not run: 4, 7, 8, 9 (components down, broker), 13 (would change a real timetable). T037 stays open.

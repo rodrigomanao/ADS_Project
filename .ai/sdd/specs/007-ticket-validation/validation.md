@@ -73,3 +73,27 @@ active tickets); lint, typecheck and 385 tests pass.
 - `make verify` (whole stack) and the CI workflow.
 - Quickstart scenarios 3 (24 h boundary by hand), 5 as staff in the page, 7 (broker down), 8 (`core` down), 10 (`ticketing` down) on the stack; all scenarios on the development deployment (T022). Scenarios 7 and 8 are covered by automated tests only.
 - SC-005 (validations under 1 s under load): feature 012.
+
+## Development deployment, 2026-12-08 (about 02:00–02:20 Lisbon, by the agent)
+
+Deploy run 47963683674 of `306c620` (`main`), `https://10.17.0.203` from the DEI VPN. Pages in Chrome (Claude in Chrome); the
+student registered the two test passengers and signed in each account, the agent drove the pages. 8 December is a public
+holiday: the Sunday-and-holiday timetable was offered. By decision of the student, no service was stopped on the shared VM,
+so every "component down" scenario is still open. The five test disruptions had the notice "Teste de validação no dev
+(2026-12-08). Pode ignorar.", ran 02:15–04:15 and were all closed by 02:16; a line-1 cancellation recorded at 00:14 by someone
+else was left as it was.
+
+- **Scenario 1: passed.** A's single ticket on line 1, to Serpins, 10:05 trip, Portagem: "Ticket validated."; `/account/tickets`
+  shows it "Used".
+- **Scenario 2: passed.** Same single again: "This ticket was already used."; the pass on 10:05: accepted, again on 10:05: "This
+  ticket was already validated on this trip.", on 11:05: accepted.
+- **Scenario 3: passed** (by hand part): after its first validation the pass is "valid until 9 Dec, 02:01", also in
+  `/account/tickets`.
+- **Scenario 5: passed.** Visitor: `POST /api/ticketing/api/v1/validations` → 401, `/account/validate` → `/login`. Passenger B,
+  with A's pass identifier put into the page's ticket list: "This ticket was not found in your account."; `/staff/validations`
+  as a passenger → `/account`. Staff (403) through the API: not run.
+- **Scenario 6: passed.** `/staff/occupancy`, line 1 to Serpins, 8 Dec: 10:05 "2 of 80 · 3% Low", 11:05 "1 of 80 · 1% Low", one
+  boarding per accepted validation.
+- **Scenario 9: passed.** `/staff/validations` opens the History's Validations tab. Filter by A's single ticket: 1 accepted, 1
+  refused; plus "Refused": only the refusal; line 1 and the 11:05 trip: the pass's one acceptance.
+- Not run: 4 (repetition through the API), 7, 8, 10 (components down). T022 stays open.

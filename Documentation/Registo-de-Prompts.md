@@ -3642,6 +3642,23 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 decided the removal and reviews the commit.
 
+### PR-2026-12-08-05 — The open "on dev" scenarios run on the development deployment
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop), Claude Opus 5.5; `curl`; Claude in Chrome
+- **Context:** the open tasks of PR-2026-12-08-04, the quickstarts of 004 to 011, the development VM `10.17.0.203` (Deploy run 47963683674 of `306c620`)
+
+**Prompt:** "I am connected to the VPN now, so see if you can do those things that are left to do." Then, asked: use the student's Chrome, where the student signs in (passengers A and B, staff); do not stop any service on the dev VM.
+
+**Effect:**
+- **Run on the development deployment, recorded in each `validation.md`** (005's created): visitor checks with `curl`; in Chrome, the student registered two test passengers and signed each account in, the agent drove the pages. Passed: 005 scenarios 1 to 4 and 6 through the web; 006 scenario 1; 007 scenarios 1, 2, 3, 5, 6, 9; 008 scenario 1 with real events; 009 scenarios 1, 3, 11 and 2 for line and stop scope; 010 SC-001; 011 scenarios 1 to 5, 8 and 6 adapted. Two test tickets and a pass bought, five test disruptions recorded and closed (02:15–04:15, no trips then).
+- **Not run**, recorded as such: every "component down" scenario (the student did not want services stopped on the shared VM), scenarios that change real timetables or prices, API calls to `core` (bound to the VM's loopback), and the SC-001 time of 005. So no task box was ticked: 004 T037, 005 T030, 006 T026, 007 T022, 008 T031, 009 T037, 010 T016 and 011 T029 got a "Partly 2026-12-08" note.
+- **Found, not changed:** history tables show identifiers instead of names (011); the header keeps the old name after a profile change until the next sign-in (005); the notification bell keeps its count until the page is reloaded (009).
+- The built-in browser refused the VM's self-signed certificate, so Claude in Chrome was used.
+
+**Human review and intervention:** @hramos08 connected the VPN, chose not to stop services, signed in each account and reviews the commit.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
