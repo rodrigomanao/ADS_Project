@@ -105,6 +105,30 @@ was still `cfeaf2c`.
 - one more test passenger, ticket and validation;
 - one "E2E 012 delay" disruption on República – Serpins, which the test closed at its end.
 
-### Resilience
+### Resilience, about 23:35 UTC
 
-Not run on development yet (T006).
+**Where**: on the development VM (`ubuntu24`), over SSH, against the running `metro-dev` stack (`cfeaf2c`). The script
+was copied to the VM for the run and deleted afterwards.
+
+**How it was run**: `PROJECT=metro-dev BASE=https://localhost CORE=http://localhost:8080 SEED=~/staff-seed
+MQ_PASSWORD_FILE=~/mq-pass bash resilience.sh`.
+- The staff seed was typed on the VM for the run.
+- The RabbitMQ password was read from the running container.
+- Both files were mode 600 and deleted after the run.
+
+```
+PASS  R1 notification stopped: consultation, tickets and sign-in work; inbox says unavailable (back in 16s)
+PASS  R2 ticketing stopped: tickets page says unavailable, consultation works (back in 17s)
+PASS  R3 disruption recorded while notification was stopped reached the follower 15s after it started again
+PASS  R4 the same disruption delivered twice more: both consumed (not dead-lettered), still 1 notification
+PASS  R5 one purchase sent 7 times (1 + 1 + 5 at once): one ticket, the same id every time
+PASS  R6 one validation sent 5 times at once: one decision (ACCEPTED), recorded once; a new request on the used single ticket: REFUSED
+PASS  R7 core's process ended; Docker restarted it and passengers could consult again after 15s (target 15 min)
+passed: 7, failed: 0
+```
+
+**Data written**: `resilience-…@example.test` accounts, tickets, validations and one disruption on line-1
+(`60fe5639-…`), which the script closed.
+
+**What this covers**: RNF-03 (R1, R2), RNF-04 (R2, R3), RNF-05 (R4 to R6), RNF-06 (R3 to R6), and the 15-minute
+recovery of RNF-10 (R7). It does not show the 99.5% monthly availability of RNF-10.

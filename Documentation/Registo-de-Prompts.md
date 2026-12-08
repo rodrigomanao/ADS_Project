@@ -3908,6 +3908,30 @@ things to the people responsible."
 **Human review and intervention:** @rodrigomanao provided the account and commits. The local credentials file should be
 deleted after use.
 
+### PR-2026-12-08-12 — Resilience tests on the development VM
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** `tests/resilience/resilience.sh`, 012 T006, the development VM (`metro-dev`, `cfeaf2c`)
+
+**Prompt:** "Can more issues be closed?", followed by "tell me then, can I do it before the PR?"
+
+**Effect:**
+- The AI gave the commands. @rodrigomanao ran them on the VM over SSH. The staff seed was typed there (the first
+  attempts left it empty, then with the wrong email, and were corrected), and the RabbitMQ password was read from
+  the container. Both were deleted afterwards.
+- Result: **7 passed, 0 failed** (R1 to R7).
+- 012 T006 is ticked, and the result is in `validation.md`.
+- Proposed to close #49, #50, #51 and #52 in PR #114. #56 is left to its owner, because the monthly 99.5% cannot be
+  shown.
+- Not ticked:
+  - 004 T037 (scenario 7), 007 T022 and 009 T037. They name other scenarios than the ones this script runs.
+  - 010 T016 (SC-003: the page text with `core` stopped). R7 checks recovery, not that text.
+
+**Human review and intervention:** @rodrigomanao ran the tests on the VM and commits. The owners confirm the closing of
+their issues.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
