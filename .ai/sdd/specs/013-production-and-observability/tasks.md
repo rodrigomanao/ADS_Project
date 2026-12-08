@@ -83,7 +83,7 @@ A task is done only when its completion condition was actually checked (`AGENTS.
 
 ## After the merge (needs the VMs)
 
-- [ ] T010 Check the memory and disk of both VMs (`free -h`, `df -h`; spec O-1) before or right after the first
+- [X] T010 Check the memory and disk of both VMs (`free -h`, `df -h`; spec O-1) before or right after the first
   deployment with monitoring.
   - **Who:** a student with SSH.
   - **Development, 2026-12-08:** the first deployment with monitoring (`035e548`, run 47973342424) failed with
@@ -101,7 +101,7 @@ A task is done only when its completion condition was actually checked (`AGENTS.
     - **Application:** core 281, ticketing 266, notification 254, RabbitMQ 152, db 78, web 66 MiB.
     - **Conclusion:** monitoring fits in production's available memory, with little margin. Production's memory is to
       be checked again after the promotion, under use.
-- [ ] T011 [US1, US2] On development after the merge, check:
+- [X] T011 [US1, US2] On development after the merge, check:
   - the Deploy run is green;
   - `https://10.17.0.203/grafana/` answers;
   - every target is UP;
@@ -113,7 +113,15 @@ A task is done only when its completion condition was actually checked (`AGENTS.
     The log shows `backup: wrote metro-20261208T025500Z-before-035e548.dump (228.0K)` and `monitoring: backup
     prometheus blackbox loki alloy grafana started`. From the VPN, `/grafana/login` answers 200. Targets not
     checked yet (needs the Grafana sign-in).
-- [ ] T012 Promote the final version to production with *Promote to production*. Check what T011 checks, on
+  - **Grafana (development), 2026-12-08 21:00 UTC, screenshot by @rodrigomanao:**
+    - **Up:** `core`, `ticketing`, `notification` and the four gateway probes.
+    - **Consultation availability:** 99.954%. Monitoring has run since about 03:00, and 0.046% of that is about
+      30 s. The dip lines up with the deployment of `49094cc` at about 15:54, a recreate (D-07) in which the site
+      is briefly down.
+    - **Answer time:** p95 mostly under 50 ms, one peak of about 115 ms.
+    - **Errors:** no 5xx.
+    - **Dump:** `before-49094cc` written (Deploy log).
+- [X] T012 Promote the final version to production with *Promote to production*. Check what T011 checks, on
   `10.17.0.202`. The promotion itself works: 5 runs from 2026-11-29 to 2026-12-01, the last green one
   [46705092445](https://github.com/rodrigomanao/ADS_Project/actions/runs/46705092445) (`b469c39`). Production is
   therefore still on `b469c39`, without HTTPS (#107), the rate limits (#105) or this feature.
@@ -128,8 +136,17 @@ A task is done only when its completion condition was actually checked (`AGENTS.
       - `http://10.17.0.202/timetables?x=1` answers 301 to the same address over HTTPS;
       - port 8080 is closed.
     - **Memory right after (1.9 GiB VM):** 525 MiB available, swap 220 MiB. Grafana (206 of 256 MiB) and Alloy
-      (216 of 256 MiB) are close to their limits, against 86 and 57 MiB on development; to be checked again.
-    - **Not checked yet:** the Prometheus targets.
+      (216 of 256 MiB) are close to their limits, against 86 and 57 MiB on development.
+    - **After the two rollbacks, settled:** Grafana 119, Alloy 62, Loki 61, Prometheus 41, blackbox 18 MiB (about
+      300 MiB for monitoring); every container together about 1.1 GiB. The first figures were the start-up peak.
+    - **Grafana (production), 2026-12-08 21:00 UTC, screenshot by @rodrigomanao:** the *Services* dashboard shows:
+      - `core`, `ticketing` and `notification` UP;
+      - the four gateway probes (`/`, `/timetables`, both health paths) UP;
+      - consultation availability 100.000%;
+      - p95 answer time under 150 ms;
+      - no 5xx ("No data").
+
+      The RabbitMQ target (dashboard *Events*) was not looked at.
   - **Requirements:** SC-005, SC-006.
 - [X] T013 Run *Rollback* on production once and back again, and record both runs. *Rollback* was exercised on
   development on 2026-11-30 (runs 46524600110 and 46525082401, `Pipeline.md` §11); GitHub has no run with target

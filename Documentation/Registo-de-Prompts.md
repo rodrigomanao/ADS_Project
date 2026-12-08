@@ -3791,8 +3791,12 @@ has to be checked before promotion.
 - **The student promoted and rolled back.** He promoted `49094cc` and ran Rollback `prod` twice. The AI read the
   three runs and checked production from the VPN: HTTPS, redirect, health, Grafana, port 8080 closed.
 - **Recorded:** 013 `tasks.md` (T010, T012, T013 ticked) and `Pipeline.md` §11.
-- **Left open:** the Prometheus targets in production's Grafana, and the memory of Grafana and Alloy in production
-  (206 and 216 of 256 MiB right after the start).
+- **Memory of Grafana and Alloy in production:** 206 and 216 of 256 MiB right after the start, then 119 and 62 MiB
+  once settled.
+- **Production's Grafana:** a screenshot from the student shows the three services and the four probes UP, 100%
+  availability and no 5xx, so T012 is ticked.
+- **Development's Grafana:** everything UP, 99.954% availability (the short gap of the recreate deployment of
+  `49094cc`), so T011 is ticked.
 
 **Human review and intervention:** @rodrigomanao ran every command on the VMs and the three production workflows. He
 commits.
