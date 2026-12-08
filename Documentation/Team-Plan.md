@@ -67,7 +67,7 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
 #### Network and history (`core` + web) — @hramos08
 - **003 network-and-timetables** [@hramos08] | Start after: 001 Plan, U7
   - [x] Spec  - [x] Plan  - [x] Built (API)  - [x] Built (passenger pages: network, lines, timetables)  - [x] Built (staff pages: network and timetable maintenance)  - [ ] Dev
-  - 2026-12-07: staff maintenance merged in PR #101 (2026-12-03); T023 `ScheduleChanged` merged in PR #102 (2026-12-04). Open: T024 (comparison with the official PDFs), team confirmation of D-1 to D-11 and O-01 to O-03, and Dev (deployments of #101 and #102 green, Deploy runs on `2c1dbd9` and `506f37d`, but the feature's own check on the development VM is not recorded).
+  - 2026-12-07: staff maintenance merged in PR #101 (2026-12-03); T023 `ScheduleChanged` merged in PR #102 (2026-12-04). T024 (comparison with the official PDFs) removed on 2026-12-08 by team decision, not run. Open: team confirmation of D-1 to D-11 and O-01 to O-03, and Dev (deployments of #101 and #102 green, Deploy runs on `2c1dbd9` and `506f37d`, but the feature's own check on the development VM is not recorded).
   - RF-01, RF-03, RF-04, network part of RF-18. The specification defines weekdays, Saturdays, Sundays/holidays, both directions, and the official sources. A-01 was superseded on 2026-11-30; the feature 003 plan defines the direction-aware extension to feature 001's data and API. Timetable changes follow Q-06.
 - **011 history** [@hramos08] | Start after: 004 Built, 007 Built
   - [x] Spec (scope per TD-06)  - [x] Plan  - [x] Built (API)  - [x] Built (staff history page; passenger "my history") (PR #104, 2026-12-05)  - [ ] Dev

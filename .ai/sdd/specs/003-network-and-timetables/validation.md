@@ -1,6 +1,6 @@
 # Validation — Network and Timetables
 
-**Status:** Partial (2026-12-03). Build, PostgreSQL, end-to-end and full-stack checks for US1–US3 and D-1 to D-5 ran and pass (see the last section). `ScheduleChanged` (T023) is done since 2026-12-04, see the last section. Still open: a human comparison against the official documents (quickstart check 5), and a by-hand staff check in the browser.
+**Status:** Partial (2026-12-03). Build, PostgreSQL, end-to-end and full-stack checks for US1–US3 and D-1 to D-5 ran and pass (see the last section). `ScheduleChanged` (T023) is done since 2026-12-04, see the last section. Still open: a by-hand staff check in the browser. The human comparison against the official documents (quickstart check 5, task T024) was dropped on 2026-12-08 by team decision and was never run.
 
 ## Completed checks
 

@@ -3627,8 +3627,22 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 asked for the entry, asked for the check against `main`, and reviews it before the pull request. No co-author line in the commit.
 
-<<<<<<< Updated upstream
-=======
+### PR-2026-12-08-04 — Status of the last open tasks; T024 of 003 removed
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop), Claude Opus 5.5
+- **Context:** a table of the open tasks with their owners (003 T024; 004 T036, T037; 005 T030; 006 T026, T027; 007 T022; 008 T031; 009 T036, T037; 010 T016; 011 T029)
+
+**Prompt:** "Can you check these things, because that is all that is left to finish the project; and T024 just delete it, because we decided it was not worth it. You can commit but do not add yourself as co-author."
+
+**Effect:**
+- **Checked, no change:** every other listed task is still open in its `tasks.md`, and no `validation.md` records a result that would close it. The development VM (`10.17.0.203`) did not answer from this machine (no DEI VPN), so none of the "on dev" tasks was run. Also still open but not in the table: 004 T002, 006 T002 and 009 T002 (owners' answers to the plans).
+- **003 T024 removed** (team decision): deleted from `tasks.md` (its mentions in T037 and the notes updated); `validation.md`, `Team-Plan.md` and the specs `README.md` say the comparison with the official documents was dropped and never run. 003 still has Dev open.
+
+**Human review and intervention:** @hramos08 decided the removal and reviews the commit.
+
+
 ### PR-2026-12-08-04 — 012 integration and resilience tests; 013 monitoring, backups and specification
 
 - **Date used:** 2026-12-08
@@ -3694,7 +3708,7 @@ student did not say what was tested or the result.
 branches and commits. @hramos08 (012) and @Paulo71092 (013 monitoring) review. Still to do by a person: check the
 memory and disk of the VMs, run the suites on development, promote, and exercise a rollback on production.
 
->>>>>>> Stashed changes
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
