@@ -60,6 +60,11 @@ export GATEWAY_TLS_PORT="${GATEWAY_TLS_PORT:-443}"
 if [[ "$GATEWAY_TLS_PORT" == 443 ]]; then export HTTPS_PORT_SUFFIX=""; else export HTTPS_PORT_SUFFIX=":$GATEWAY_TLS_PORT"; fi
 export TLS_DIR="$STATE_DIR/tls"
 
+# The gateway's configuration is a mounted file: its hash, as a label of the service (compose.yaml), makes
+# `compose up` recreate the gateway when the file changes, instead of keeping the old one running.
+GATEWAY_CONFIG_HASH="$(sha256sum "$(dirname "$COMPOSE_FILE")/gateway/nginx.conf" | cut -c1-16)"
+export GATEWAY_CONFIG_HASH
+
 # Application images built by CI for every commit, and those that only exist
 # for commits from U6 on.
 REQUIRED_APPS=(core web)

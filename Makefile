@@ -36,6 +36,7 @@ COMPOSE := DEV_DB_PASSWORD="$$(cat $(DB_PASS))" \
 	STAFF_SEED_ACCOUNTS="$$(cat $(STAFF))" \
 	RABBITMQ_PASSWORD="$$(cat $(MQ_PASS))" \
 	METRO_JWT_PUBLIC_KEY="$$(openssl pkey -in $(JWT_KEY) -pubout 2>/dev/null)" \
+	GATEWAY_CONFIG_HASH="$$(shasum -a 256 infra/dev/gateway/nginx.conf | cut -c1-16)" \
 	docker compose -p metro-local -f infra/dev/compose.yaml -f infra/local/compose.override.yaml
 
 .DEFAULT_GOAL := help
