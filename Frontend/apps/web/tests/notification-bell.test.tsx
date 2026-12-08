@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NotificationBell } from "../app/ui/NotificationBell";
+import { NotificationBell, UNREAD_CHANGED } from "../app/ui/NotificationBell";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
@@ -58,6 +58,19 @@ describe("notification bell", () => {
       expect(screen.getByRole("link", { name: "Notifications" })).toHaveTextContent("");
       view.unmount();
     }
+  });
+
+  it("asks again at once when the inbox marks some as read (found on dev, 2026-12-08)", async () => {
+    let unread = 2;
+    vi.stubGlobal("fetch", vi.fn(async () => answer(unread)));
+    render(<NotificationBell />);
+    await screen.findByRole("link", { name: "Notifications, 2 unread" });
+
+    unread = 0;
+    await act(async () => {
+      window.dispatchEvent(new Event(UNREAD_CHANGED));
+    });
+    expect(await screen.findByRole("link", { name: "Notifications" })).toHaveTextContent("");
   });
 });
 

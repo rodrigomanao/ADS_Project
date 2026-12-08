@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { callCoreAsUser, isNextRedirect, type ApiError } from "../../lib/session";
 import type { ProfileState } from "./state";
 
@@ -24,6 +25,8 @@ export async function updateName(_previous: ProfileState, formData: FormData): P
   }
 
   if (status === 200 && body && "name" in body) {
+    // The header greets by this name (read from `core` on each render): draw it again with the new one.
+    revalidatePath("/", "layout");
     return { name: body.name, saved: true };
   }
   const error = body as ApiError | undefined;

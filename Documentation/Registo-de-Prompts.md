@@ -3709,6 +3709,70 @@ branches and commits. @hramos08 (012) and @Paulo71092 (013 monitoring) review. S
 memory and disk of the VMs, run the suites on development, promote, and exercise a rollback on production.
 
 
+### PR-2026-12-08-05 — The open "on dev" scenarios run on the development deployment
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop), Claude Opus 5.5; `curl`; Claude in Chrome
+- **Context:** the open tasks of PR-2026-12-08-04, the quickstarts of 004 to 011, the development VM `10.17.0.203` (Deploy run 47963683674 of `306c620`)
+
+**Prompt:** "I am connected to the VPN now, so see if you can do those things that are left to do." Then, asked: use the student's Chrome, where the student signs in (passengers A and B, staff); do not stop any service on the dev VM.
+
+**Effect:**
+- **Run on the development deployment, recorded in each `validation.md`** (005's created): visitor checks with `curl`; in Chrome, the student registered two test passengers and signed each account in, the agent drove the pages. Passed: 005 scenarios 1 to 4 and 6 through the web; 006 scenario 1; 007 scenarios 1, 2, 3, 5, 6, 9; 008 scenario 1 with real events; 009 scenarios 1, 3, 11 and 2 for line and stop scope; 010 SC-001; 011 scenarios 1 to 5, 8 and 6 adapted. Two test tickets and a pass bought, five test disruptions recorded and closed (02:15–04:15, no trips then).
+- **Not run**, recorded as such: every "component down" scenario (the student did not want services stopped on the shared VM), scenarios that change real timetables or prices, API calls to `core` (bound to the VM's loopback), and the SC-001 time of 005. So no task box was ticked: 004 T037, 005 T030, 006 T026, 007 T022, 008 T031, 009 T037, 010 T016 and 011 T029 got a "Partly 2026-12-08" note.
+- **Found, not changed:** history tables show identifiers instead of names (011); the header keeps the old name after a profile change until the next sign-in (005); the notification bell keeps its count until the page is reloaded (009).
+- The built-in browser refused the VM's self-signed certificate, so Claude in Chrome was used.
+
+**Human review and intervention:** @hramos08 connected the VPN, chose not to stop services, signed in each account and reviews the commit.
+
+### PR-2026-12-08-06 — Names in the histories; header name and bell refreshed at once
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (desktop), Claude Opus 5.5
+- **Context:** the three problems found on the development deployment in PR-2026-12-08-05
+
+**Prompt:** "Fix the problems you found."
+
+**Effect:**
+- **Histories show names (011):** new `lib/place-names.ts` reads line, stop and trip names from `core` through the web's cache (`cachedLineStops` added to `lib/timetable-cache.ts`); a trip is "08:10 República → Serpins" (first time, first stop, last stop) from the timetable of its line, direction and kind of day. The attempt tables (passenger and staff, by period and by ticket) and the staff Disruptions tab use them, with the identifier as the title; when `core` does not answer, the identifier is shown as before.
+- **Header name (005):** saving the name in `/account` now redraws the layout (`revalidatePath("/", "layout")`), so the header greets by the new name at once.
+- **Bell (009):** after "Mark as read" the inbox sends `metro:unread-changed` on `window`; the bell asks for the number again at once instead of at the next page or 30 seconds.
+- **Tests:** 6 new or extended cases in `history.test.tsx`, `account.test.tsx`, `inbox.test.tsx`, `notification-bell.test.tsx`, seen failing without the change.
+- **Checks:** web lint, typecheck, 659 tests and build pass.
+- **Local browser check** (`make up`, a local test passenger): after saving a new name the header showed it without a reload; the validations history showed "República – Serpins", "06:20 República → Serpins" and "República", with the identifiers as titles, also at phone width. The bell and the staff Disruptions names were checked by the tests only.
+- `c6c9921`: the records of PR-2026-12-08-05 (commit `549c821`) were pushed after PR #109 was merged, so they were left out of `main`; cherry-picked onto this branch.
+
+**Human review and intervention:** @hramos08 asked for it and reviews the PR.
+
+### PR-2026-12-08-07 — Development VM disk full; old images removed by the deployment
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** the Deploy log of `035e548` (merge of #110) pasted by the student ("No space left on device"), then
+  his SSH output from the development VM (`docker system df`, `docker image prune -af`, `df -h`)
+
+**Prompts:** "It says it failed but it is still running." Then "But shouldn't this delete the old ones?"
+
+**Effect:**
+- **Cause.** The runner had died writing its log, so the run was failed while its steps still showed as running. The
+  disk was 94.7% used by 158 application images that no deployment removed.
+- **Fixed by hand by @rodrigomanao.** He ran `docker image prune -af` on the VM (4.99 GB freed, 35% used). The AI
+  re-ran the Deploy run: green, the dump `before-035e548` was written, monitoring started, the smoke test passed
+  (4 tests), and `/grafana/login` answered 200.
+- **`deploy.sh`.** It now keeps only the live and previous application images (`remove_old_images`), after a
+  deployment or a rollback.
+- **Checks:** ShellCheck; the test double (deploy, rollback, failed dump); a fake `docker` (keeps the two tags, leaves
+  other images, skips an image in use).
+- **Docs:** `Pipeline.md` §11 and 013 `tasks.md` (T010, T011 partly) record it.
+- **Duplicate identifier.** Two entries above share the identifier PR-2026-12-08-04 (two branches merged on the same
+  day). They are left as they are.
+
+**Human review and intervention:** @rodrigomanao ran the commands on the VM and commits the change. Production still
+has to be checked before promotion.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

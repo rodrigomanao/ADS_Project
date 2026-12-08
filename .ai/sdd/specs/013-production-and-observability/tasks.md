@@ -86,6 +86,11 @@ A task is done only when its completion condition was actually checked (`AGENTS.
 - [ ] T010 Check the memory and disk of both VMs (`free -h`, `df -h`; spec O-1) before or right after the first
   deployment with monitoring.
   - **Who:** a student with SSH.
+  - **Development, 2026-12-08:** the first deployment with monitoring (`035e548`, run 47973342424) failed with
+    "No space left on device": the 23 GB disk was 94.7% used, by 158 application images (16 GB) that no deployment
+    removed (`docker image prune -f` removes only untagged images). After `docker image prune -af` by hand (4.99 GB
+    freed), 35% used, 15 GB free; memory 22% used. `deploy.sh` now keeps only the live and the previous
+    application images. Production not checked yet; it has the same build-up, from fewer deployments.
 - [ ] T011 [US1, US2] On development after the merge, check:
   - the Deploy run is green;
   - `https://10.17.0.203/grafana/` answers;
@@ -94,6 +99,10 @@ A task is done only when its completion condition was actually checked (`AGENTS.
 
   Record the run and SHA in `Pipeline.md` §11.
   - **Requirements:** SC-005.
+  - **2026-12-08, partly checked:** the re-run of Deploy 47973342424 (`035e548`) was green, smoke test 4 passed.
+    The log shows `backup: wrote metro-20261208T025500Z-before-035e548.dump (228.0K)` and `monitoring: backup
+    prometheus blackbox loki alloy grafana started`. From the VPN, `/grafana/login` answers 200. Targets not
+    checked yet (needs the Grafana sign-in).
 - [ ] T012 Promote the final version to production with *Promote to production*. Check what T011 checks, on
   `10.17.0.202`. The promotion itself works: 5 runs from 2026-11-29 to 2026-12-01, the last green one
   [46705092445](https://github.com/rodrigomanao/ADS_Project/actions/runs/46705092445) (`b469c39`). Production is

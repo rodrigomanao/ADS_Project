@@ -42,3 +42,20 @@ In `Frontend/apps/web`:
 - SC-001 route by route and SC-003 (`core` stopped) were not run as one check; T016 does them on the development deployment.
 - The error page (`app/error.tsx`) was checked by its component test only; no page was made to fail on the stack.
 - `npm run e2e` (the 003 journeys) was not run.
+
+## Development deployment, 2026-12-08 (about 02:00–02:20 Lisbon, by the agent)
+
+Deploy run 47963683674 of `306c620` (`main`), `https://10.17.0.203` from the DEI VPN. Pages in Chrome (Claude in Chrome); the
+student registered the two test passengers and signed in each account, the agent drove the pages. 8 December is a public
+holiday: the Sunday-and-holiday timetable was offered. By decision of the student, no service was stopped on the shared VM,
+so every "component down" scenario is still open. The five test disruptions had the notice "Teste de validação no dev
+(2026-12-08). Pode ignorar.", ran 02:15–04:15 and were all closed by 02:16; a line-1 cancellation recorded at 00:14 by someone
+else was left as it was.
+
+- **SC-001: passed.** Every page renders inside the shared layout (header and footer): `/`, `/timetables`,
+  `/lines/line-1/stops`, `/lines/line-1/timetables`, `/lines/line-2/timetables`, `/lines/line-3/stops`, `/tickets`, `/login`,
+  `/register`; signed in, the `/account` pages (account, tickets, validate, history, notifications, subscriptions) and the
+  staff pages (area, occupancy, history, disruptions); an unknown address → 404 page in the layout. Signed out, every
+  `/account/*` and `/staff/*` page → `/login`; a passenger on a staff page → `/account`; staff land on `/staff`.
+- `http://` → 301 to `https://`; `/gateway/health` `{"status":"UP"}`.
+- **SC-003: not run**: stopping `core` on the shared VM was not wanted. T016 stays open for that part only.

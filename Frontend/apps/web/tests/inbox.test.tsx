@@ -345,6 +345,17 @@ describe("marking", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/account");
   });
 
+  it("tells the header's bell that the number changed", async () => {
+    const heard = vi.fn();
+    window.addEventListener("metro:unread-changed", heard);
+    answers(() => json(200, { unread: 1 }));
+    await show();
+    await act(async () => fireEvent.click(within(items()[2]).getByRole("button", { name: /^Mark as read/ })));
+    window.removeEventListener("metro:unread-changed", heard);
+
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
   it("marks all the unread ones shown, and no others", async () => {
     answers(() => json(200, { unread: 0 }));
     await show();

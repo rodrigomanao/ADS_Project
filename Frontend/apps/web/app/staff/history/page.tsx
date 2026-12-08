@@ -13,6 +13,7 @@ import {
   listValidationHistory,
 } from "../../../lib/history-api";
 import type { TargetKind } from "../../../lib/notifications-api";
+import { NO_NAMES, placeNames } from "../../../lib/place-names";
 import { lisbonNow } from "../../../lib/service-day";
 import { EXPIRED_SESSION_PATH, SESSION_COOKIE, readSession } from "../../../lib/session";
 import { formatPrice } from "../../../lib/tickets-api";
@@ -114,6 +115,7 @@ async function Validations({ token, params, from, to }: { token: string; params:
     cachedLines(),
   ]);
   if (answer.kind === "unauthenticated") redirect(EXPIRED_SESSION_PATH);
+  const names = answer.kind === "success" ? await placeNames(answer.data.records) : NO_NAMES;
   return (
     <>
       <form className="validations__filters" action={BASE} method="get">
@@ -173,7 +175,7 @@ async function Validations({ token, params, from, to }: { token: string; params:
             attempts={answer.data.records}
             caption={`Validation attempts from ${from} to ${to}, newest first`}
             ticketLink={(id) => link({ tab: "tickets", ticket: id })}
-            lines={lines.kind === "success" ? lines.data : undefined}
+            names={names}
           />
           {answer.data.before && (
             <p className="history-more">
@@ -201,6 +203,7 @@ async function Tickets({ token, params }: { token: string; params: Params }) {
   const ticket = text(params.ticket);
   const answer = ticket && UUID.test(ticket) ? await getStaffTicket(token, ticket) : null;
   if (answer?.kind === "unauthenticated") redirect(EXPIRED_SESSION_PATH);
+  const names = answer?.kind === "success" ? await placeNames(answer.data.attempts) : NO_NAMES;
   return (
     <>
       <form className="validations__filters" action={BASE} method="get">
@@ -246,7 +249,11 @@ async function Tickets({ token, params }: { token: string; params: Params }) {
           <h3 className="validations__title">Changes of state</h3>
           <StateChanges changes={answer.data.stateChanges} />
           <h3 className="validations__title">Validation attempts</h3>
-          <AttemptTable attempts={answer.data.attempts} caption="Validation attempts of the ticket, oldest first" />
+          <AttemptTable
+            attempts={answer.data.attempts}
+            caption="Validation attempts of the ticket, oldest first"
+            names={names}
+          />
         </div>
       ) : null}
     </>
@@ -255,6 +262,18 @@ async function Tickets({ token, params }: { token: string; params: Params }) {
 
 async function Disruptions({ from, to }: { from: string; to: string }) {
   const answer = await listDisruptionHistory(from, to);
+  const names =
+    answer.kind === "success"
+      ? await placeNames(
+          answer.data.flatMap((item) =>
+            item.lineId && item.tripId && item.serviceDate
+              ? [{ lineId: item.lineId, tripId: item.tripId, serviceDate: item.serviceDate }]
+              : [],
+          ),
+        )
+      : NO_NAMES;
+  const lineName = (id: string | null) => names.lines.find((line) => line.lineId === id)?.designation ?? id;
+  const stopName = (id: string | null) => (id && names.stops.get(id)) || id;
   return (
     <>
       <form className="validations__filters" action={BASE} method="get">
@@ -277,15 +296,17 @@ async function Disruptions({ from, to }: { from: string; to: string }) {
               <p className="history-item__head">
                 <strong>{DISRUPTION_TYPE[item.type]}</strong>
                 <span>
-                  {item.scope === "STOP" ? `Stop ${item.stopId}` : `Line ${item.lineId}`}
-                  {item.tripId ? ` · trip ${item.tripId} on ${item.serviceDate}` : ""}
+                  {item.scope === "STOP" ? `Stop ${stopName(item.stopId)}` : `Line ${lineName(item.lineId)}`}
+                  {item.tripId
+                    ? ` · trip ${names.trips.get(item.tripId) ?? item.tripId} on ${item.serviceDate ? day(item.serviceDate) : ""}`
+                    : ""}
                 </span>
                 <span className="owned__status">{STATE[item.state]}</span>
               </p>
               <p className="validations__muted">
                 Planned for {when(item.periodStart)} – {when(item.periodEnd)}
                 {item.delayMinutes !== null ? ` · ${item.delayMinutes} min late` : ""}
-                {item.affectedStopIds.length > 0 ? ` · not served: ${item.affectedStopIds.join(", ")}` : ""}
+                {item.affectedStopIds.length > 0 ? ` · not served: ${item.affectedStopIds.map(stopName).join(", ")}` : ""}
               </p>
               {item.notice && <p className="inbox-item__notice">{item.notice}</p>}
               <p className="validations__muted">

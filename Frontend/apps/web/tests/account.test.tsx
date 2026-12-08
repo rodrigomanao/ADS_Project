@@ -9,6 +9,9 @@ vi.mock("next/navigation", () => ({
   redirect: (url: string) => redirect(url),
 }));
 
+const revalidatePath = vi.fn();
+vi.mock("next/cache", () => ({ revalidatePath: (...args: unknown[]) => revalidatePath(...args) }));
+
 let cookieToken: string | undefined;
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -101,6 +104,8 @@ describe("Profile page", () => {
     expect(init.method).toBe("PATCH");
     expect(JSON.parse(init.body as string)).toEqual({ name: "Ana Maria Silva" });
     expect(new Headers(init.headers).get("Authorization")).toBe(`Bearer ${cookieToken}`);
+    // The header greets by name: it is drawn again with the new one (found on dev, 2026-12-08).
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 
   it("shows the field error for an empty name", async () => {

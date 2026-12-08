@@ -64,3 +64,19 @@ only `ERROR` lines are 5 of `ticketing`, from the RabbitMQ listener of 008 while
   `$host`); with `$http_host` in a temporary gateway the request was accepted. The virtual machines use port 80, where
   it should not happen; not checked.
 - Known limit (P-09): closing the tab, or opening another one, after a lost answer loses the stored request.
+
+## Development deployment, 2026-12-08 (about 02:00–02:20 Lisbon, by the agent)
+
+Deploy run 47963683674 of `306c620` (`main`), `https://10.17.0.203` from the DEI VPN. Pages in Chrome (Claude in Chrome); the
+student registered the two test passengers and signed in each account, the agent drove the pages. 8 December is a public
+holiday: the Sunday-and-holiday timetable was offered. By decision of the student, no service was stopped on the shared VM,
+so every "component down" scenario is still open. The five test disruptions had the notice "Teste de validação no dev
+(2026-12-08). Pode ignorar.", ran 02:15–04:15 and were all closed by 02:16; a line-1 cancellation recorded at 00:14 by someone
+else was left as it was.
+
+- **Scenario 1: passed.** Passenger A bought a single ticket (1.50 €) and a 24-hour pass (4.50 €) at `/tickets`: "Purchase
+  confirmed."; both in `/account/tickets`, newest first, with the price paid.
+- **Scenario 3, partly:** as a visitor, `GET /api/ticketing/api/v1/tickets` and `POST` → 401, `ticket-types` → 200; passenger B
+  saw none of A's tickets ("You have no tickets yet."). As staff: not run.
+- Not run: 2 (repetition through the API: no token outside the browser), 4 (would change a price on the shared VM), 6, 7, 8
+  (components down). T026 stays open.
