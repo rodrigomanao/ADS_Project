@@ -56,5 +56,35 @@ Notes:
 
 ### Not run
 
-- **Development VM.** Neither suite has run on the development VM yet (tasks T005, T006).
 - **Production.** Not to be run there (test data).
+
+## Development VM, 2026-12-08
+
+### End to end, 22:46 UTC
+
+**Target**: `https://10.17.0.203`, from a laptop on the DEI VPN. The deployed commit was `cfeaf2c` (Deploy green).
+
+**How it was run**: in `Frontend/apps/web`, `E2E_CHANNEL= E2E_BASE_URL=https://10.17.0.203 E2E_IGNORE_HTTPS_ERRORS=1
+npx playwright test e2e/passenger.spec.ts`. It was run directly, not through `e2e/run.sh`, which would read the
+**local** staff account. No development staff account was given, so the notification journey was skipped:
+
+```
+✓ 1 consultation: the network, a line's stops and the timetables answer without an account (1.7s)
+✓ 2 account: register as a passenger and land on the account (1.3s)
+✓ 3 errors are said plainly: a wrong password, an email already used (797ms)
+✓ 4 purchase and validation: buy a single ticket, validate it once; then it is no longer offered (1.7s)
+✓ 5 subscription: follow a line, turn a kind of change off and on, stop following (2.6s)
+- 6 notification of a disruption (needs a staff account) › a passenger who follows a line is told when staff record a delay on it
+1 skipped
+5 passed (8.7s)
+```
+
+**Data written**: one test passenger (`e2e-<time>@example.test`), one single ticket and one validation. No disruption
+was created, because the staff journey was skipped.
+
+The notification journey (a staff delay reaching a follower's inbox) was checked on development by hand in Chrome on
+2026-12-08 (009 `validation.md`, PR-2026-12-08-05), not by this suite.
+
+### Resilience
+
+Not run on development yet (T006).

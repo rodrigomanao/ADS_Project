@@ -33,6 +33,8 @@ A task is done only when its completion condition was actually checked (`AGENTS.
   `validation.md`. Use `E2E_BASE_URL=https://10.17.0.203`, `E2E_IGNORE_HTTPS_ERRORS=1`, and the development staff
   account in `E2E_STAFF_*` (never written to a file in the repository).
   - **Requirements:** SC-004.
+  - **Partly 2026-12-08, 22:46 UTC** (`cfeaf2c`): 5 passed and 1 skipped. The notification journey needs a development
+    staff account, which was not given. See `validation.md`. The box stays open until it runs with one.
 - [ ] T006 Run `resilience.sh` on the development VM over SSH and record the result. On the VM, set:
   - `PROJECT=metro-dev`;
   - `BASE=https://localhost`;

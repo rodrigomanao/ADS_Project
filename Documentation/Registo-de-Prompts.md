@@ -3837,6 +3837,10 @@ each owner closes their own.
 - **Branch fixed.** The first commit had been made on the already merged `docs/013-production-rollout` branch, with
   only the README, so the `Pipeline.md` and log changes were applied again.
 
+- **E2E on development** ("run the E2E on dev, I will put the result in this open PR"). `passenger.spec.ts` was run
+  against `https://10.17.0.203` (`cfeaf2c`): 5 passed. The notification journey was skipped, as there was no
+  development staff account. Recorded in 012 `validation.md`, with T005 left partly done.
+
 **Human review and intervention:** @rodrigomanao asked for each step and commits. Each owner confirms the closing of
 their issue.
 >>>>>>> Stashed changes
