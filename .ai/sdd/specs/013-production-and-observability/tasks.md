@@ -164,8 +164,13 @@ A task is done only when its completion condition was actually checked (`AGENTS.
 - [ ] T014 Review by another member (planned: @Paulo71092, owner of monitoring in the Team-Plan, who left the course on
   2026-12-08; the reviewer is to be named by the team) and tick 013 in `Documentation/Team-Plan.md`
   as the evidence allows.
-- [ ] T015 Before the delivery (by 2026-12-11), read the production *Consultation availability* panel in Grafana
+- [x] T015 Before the delivery (by 2026-12-11), read the production *Consultation availability* panel in Grafana
   (`metro:consultation_availability:30d`) and record the value and the time here.
   - This is RNF-10 as amended by TD-09 (`Structure.md` §4.4): at least 99.5% over the production period.
   - Then close #56 with a link to the value.
   - **Requirements:** RNF-10, TD-09.
+  - **Done 2026-12-08, 23:46 UTC:** `metro:consultation_availability:30d` = **1 (100%)**. It was read from the
+    production Prometheus over SSH (`docker exec metro-prod-prometheus-1 wget … /api/v1/query`) and covers every
+    probe since production monitoring started on 2026-12-08. No failed probe was recorded in that period, the rollbacks of
+    T013 included. A gap shorter than the probe interval can go unseen. The target is 99.5%, so it passes, and #56 closes
+    with PR #114.

@@ -117,13 +117,12 @@ the amended Q-08 decision in §4.2.
 |---|---|---|
 | TD-08 | **Rate limiting (RNF-11):** the API gateway (Nginx, `infra/dev/gateway/nginx.conf`) limits requests per client IP address, on its HTTPS server (port 443; port 80 only answers `/gateway/health` and redirects to HTTPS). **Sign-in** (`POST /api/session`) and **registration** (`POST /register`): 5 per minute. **Prefetches** (pages Next.js fetches ahead for the links on screen, header `Next-Router-Prefetch: 1`): 300 per minute, apart from the general limit (2026-12-08: one person browsing got 429 on 115 of 228 requests under the general limit alone). **Every other request:** 60 per minute. Next.js build files (`/_next/static/`) are not counted. Above a limit the gateway answers `429` with a JSON `message` and `Retry-After: 60`. `core` is published only on the host's loopback (`127.0.0.1:8080`), so browsers cannot reach it without passing through the gateway. The services themselves have no per-account limit. A change to `nginx.conf` recreates the gateway on deployment (`GATEWAY_CONFIG_HASH`; before PR #107 the limits of #105 had not reached the VMs). | Every feature: browser traffic is limited at the gateway, not in each service; a new public entry point must go through the gateway. The RNF-09 load test (`tests/performance/`, TD-05) runs from one IP through the gateway and keeps the run at about 50 requests a minute, under the general limit; a 429 fails it. Its passing run of 2026-12-08 was made before the limits were active on the development VM (`tests/performance/README.md`). |
 
-### 4.4 Decision of 2026-12-08 (to be confirmed by the team)
+### 4.4 Decision of 2026-12-08
 
 **Source:**
 - Proposed by @rodrigomanao on 2026-12-08, in PR #114, after the 012 tests on the development VM. It is recorded in
   `Registo-de-Prompts.md`, PR-2026-12-08-13.
-- Issue #56 (RNF-10) belongs to @hramos08. The decision holds once the team approves PR #114. Until then it is a
-  proposal.
+- **Confirmed** by @hramos08, owner of issue #56 (RNF-10), who approved PR #114 on 2026-12-08.
 - It is a team decision, not a change to the project statement.
 
 **Why:**

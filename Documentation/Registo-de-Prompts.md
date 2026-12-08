@@ -3948,7 +3948,11 @@ the team amend the criterion. The answer was: "do option 2".
   delivery, with the existing recording rule.
 - The RNF-10 and TD-05 rows point to TD-09.
 - TD-09 is marked **to be confirmed by the team** in PR #114.
-- No value is claimed yet. 013 T015 (new) records it before the delivery and then closes #56.
+- **Confirmed:** @hramos08 approved PR #114 ("Helder approved, so give the other description, closing it").
+  `Structure.md` §4.4 now says confirmed.
+- **Value:** production availability was read on the production VM at 23:46 UTC. `metro:consultation_availability:30d`
+  was 1 (100%) against the 99.5% target. 013 T015 is ticked.
+- **Issue:** PR #114 now closes #56.
 
 **Human review and intervention:** @rodrigomanao chose the option. @hramos08 (owner of #56) and the team confirm it by
 approving PR #114.
