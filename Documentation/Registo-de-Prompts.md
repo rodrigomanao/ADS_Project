@@ -3809,7 +3809,12 @@ commits.
 - **Context:** the issues to close (the AI found `Pipeline.md` line 30 out of date); the CI of `main` after #113
 
 **Prompts:** "Give me the description and say whether any issue can be closed." Then "the merge to main did not work".
+<<<<<<< Updated upstream
 Then "yes, fix line 30 of Pipeline.md and run the 15-minute test".
+=======
+Then "yes, fix line 30 of Pipeline.md and run the 15-minute test". Then "give me the PR description including closing
+the issues" and "fix the branch, it is 1 behind and 1 ahead".
+>>>>>>> Stashed changes
 
 **Effect:**
 - **The failed merge of #113.** The CI of `main` failed in 007's `ValidationFlowTest`
@@ -3823,9 +3828,18 @@ Then "yes, fix line 30 of Pipeline.md and run the 15-minute test".
 - **RNF-09 again on development**, under the final conditions (HTTPS, limits active, monitoring): 755 consultations
   p95 157 ms, 164 validations p95 125 ms, no 429, no failure, so it passes. Recorded in `tests/performance/README.md`,
   whose run command now uses HTTPS.
+<<<<<<< Updated upstream
 
 **Human review and intervention:** @rodrigomanao asked for both and commits. The issue descriptions were proposals;
 each owner closes their own.
+=======
+- **PR description.** It closes #55 (RNF-09, subject to its owner @hramos08), #58 (RNF-12) and #62 (RNF-16).
+- **Branch fixed.** The first commit had been made on the already merged `docs/013-production-rollout` branch, with
+  only the README, so the `Pipeline.md` and log changes were applied again.
+
+**Human review and intervention:** @rodrigomanao asked for each step and commits. Each owner confirms the closing of
+their issue.
+>>>>>>> Stashed changes
 
 ## Adding a new entry
 
