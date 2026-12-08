@@ -221,8 +221,8 @@ feature owner, to be confirmed in the team review.
 
 ## Open Points
 
-- **O-01 (ownership)**: Team-Plan.md lists @Paulo71092 as owner of 007; @hramos08 is now doing it. The team should
-  record the change (and @Paulo71092's agreement on `TicketValidated`, 008 T032).
+- **O-01 (ownership)**: Team-Plan.md listed @Paulo71092 as owner of 007; @hramos08 built it. **Resolved 2026-12-08:**
+  @Paulo71092 left the course, and Team-Plan.md now names @hramos08 as owner of 007 and producer of `TicketValidated`.
 
 ## Assumptions
 

@@ -9,6 +9,8 @@ questions Q-01 to Q-08 were answered in [Structure.md](Structure.md) §4.1. Q-08
 team decision in §4.2 on 2026-11-30. Rate limiting at the gateway (TD-08) was recorded in §4.3 on
 2026-12-08. Dates are still estimates.
 
+**@Paulo71092 left the course on 2026-12-08.** What was his went to who had done it, by the commit and pull-request history (he authored 3 commits, all to `product.md`, and no pull request): 007 ticket validation to @hramos08 (every 007 commit, PR #103); the platform skeleton U6 (PR #81) and 013's infrastructure, production host, monitoring and backups (PRs #107, #110, #113) to @rodrigomanao. Older rows below keep his name where they record what was planned.
+
 Deadlines from the statement: **Milestone 2, 2026-11-17** (basic CI/CDE/CD pipeline deploying to
 development, done), **Final delivery, 2026-12-11** (system operational in production, evidence and
 metrics, final report, 10-minute video, self- and peer-evaluation). The defense slot must be booked in
@@ -89,8 +91,8 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
   - [x] Spec  - [ ] Plan (approval of the plan by every affected owner not recorded; T002 open)  - [x] Built (API and `TicketPurchased`) (PR #97, 2026-12-02)  - [x] Built (purchase and "my tickets" pages; staff ticket-type page) (PRs #97, #98)  - [ ] Dev (T026)
   - No payment simulation: a purchase is confirmed immediately, with an idempotency key (TD-03). Ticket types per Q-01.
 
-#### Validation (`ticketing` + web) — @Paulo71092
-- **007 ticket-validation** [@Paulo71092] | Start after: 006 Plan (contract), 006 Built (code)
+#### Validation (`ticketing` + web) — @hramos08 (was @Paulo71092 until 2026-12-08)
+- **007 ticket-validation** [@hramos08] | Start after: 006 Plan (contract), 006 Built (code)
   - [x] Spec  - [ ] Plan (approval of the plan by every affected owner not recorded)  - [x] Built (API and `TicketValidated`) (PR #103, 2026-12-04)  - [x] Built (validator page; staff validation-activity page) (`/account/validate`, `/staff/validations`, PR #103)  - [ ] Dev (T022)
   - Validation data and idempotency per Q-02.
 
@@ -108,15 +110,15 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
   - [ ] Retry and duplicate tests: no double ticket, validation or notification Built (RNF-04, RNF-05, RNF-06)
   - [ ] Dev (run against the development deployment, results recorded)
   - 2026-12-08 (AI at @rodrigomanao's request; for review by @hramos08 and the feature owners): spec, plan and tasks in `.ai/sdd/specs/012-integration-and-resilience-tests/`; Playwright `e2e/passenger.spec.ts` (consultation, purchase, validation, subscription, notification, error messages) and `tests/resilience/resilience.sh` (notification and ticketing down, event while a consumer is down, duplicate purchase, validation and event, core crash and recovery) pass on `make up`; RNF-09 by `tests/performance/` (PR #107). Not yet run on development.
-- **013 production-and-observability** [@rodrigomanao deployment pipeline, @Paulo71092 infrastructure and monitoring] | Start after: U8, 002 Built
-  - [ ] Spec  - [ ] Plan (deployment strategy chosen and justified: rolling, blue-green, canary, shadow or A/B)
-  - [ ] Production host provisioned and reproducible: Compose, networks, persistent data, backups (@Paulo71092) Built (RNF-14)
+- **013 production-and-observability** [@rodrigomanao: deployment pipeline, infrastructure and monitoring (the last two were @Paulo71092's until 2026-12-08)] | Start after: U8, 002 Built
+  - [x] Spec  - [x] Plan (deployment strategy chosen and justified: rolling, blue-green, canary, shadow or A/B) (recreate with promotion, 002 D-07, justified in 013 `plan.md` D-1; PR #110)
+  - [x] Production host provisioned and reproducible: Compose, networks, persistent data, backups (@rodrigomanao) Built (RNF-14) (`infra/dev/compose.yaml` and `deploy.sh` on both VMs; daily dumps and one before each deployment, restore checked; PRs #110, #113)
   - [x] Production environment with approval gate and promotion of the tested SHA-tagged images (@rodrigomanao) Built (RNF-13, RNF-17) (D-08: manual *Promote to production* of a commit that passed development; a failed one is refused, run 46529123215; 002 T025)
-  - [x] Post-deployment validation and rollback exercised (@rodrigomanao) Built (RNF-15) (on development, 2026-11-30: failed deployment returned automatically, manual rollback there and back; 002 T016, T024; on production not exercised)
-  - [ ] Prometheus, Grafana and Loki deployed with dashboards for services and events (@Paulo71092) Built (RNF-08)
+  - [x] Post-deployment validation and rollback exercised (@rodrigomanao) Built (RNF-15) (on development, 2026-11-30: failed deployment returned automatically, manual rollback there and back; 002 T016, T024; on production 2026-12-08, runs 48159785043 and 48160774815, 013 T013)
+  - [x] Prometheus, Grafana and Loki deployed with dashboards for services and events (@rodrigomanao) Built (RNF-08) (on development and production since 2026-12-08; 013 T011, T012)
   - 2026-12-07 (@rodrigomanao, branch `013-https`): HTTPS at the gateway on both VMs, with a self-signed certificate made on each VM by `deploy.sh`; HTTP redirects (RNF-11; `Pipeline.md` §11). Checked locally; not yet on the VMs.
-  - 2026-12-08 (AI at @rodrigomanao's request; for review by @Paulo71092): spec, plan (strategy = 002 D-07, justified) and tasks in `.ai/sdd/specs/013-production-and-observability/`; Prometheus, blackbox probe, Loki with Alloy, and Grafana with *Services* and *Events* dashboards; daily database dumps and one before each deployment, restore checked; all on `make up`. HTTPS and the rate limits checked on the development VM after #107. Not yet on the VMs.
-  - [ ] Production running the final version (statement, final delivery)
+  - 2026-12-08 (AI at @rodrigomanao's request; review by @Paulo71092 planned, who has since left; reviewer to be named): spec, plan (strategy = 002 D-07, justified) and tasks in `.ai/sdd/specs/013-production-and-observability/`; Prometheus, blackbox probe, Loki with Alloy, and Grafana with *Services* and *Events* dashboards; daily database dumps and one before each deployment, restore checked; all on `make up`. HTTPS and the rate limits checked on the development VM after #107. Not yet on the VMs.
+  - [x] Production running the final version (statement, final delivery) (`49094cc`, promoted 2026-12-08, run 48158766781; to be promoted again if code changes before the delivery)
 
 ### Milestone gates
 
@@ -143,11 +145,11 @@ both sides (decision of 2026-11-24). 010 only provides the shared web foundation
 
 | Member | Features (backend and web pages) | RF | Also |
 | --- | --- | --- | --- |
-| @hramos08 | 001 ordered stops, 003 network and timetables, 011 history | RF-01, RF-02, RF-03, RF-04, RF-18 (network), RF-21 | Coordinates 012; reviews every `core` migration |
+| @hramos08 | 001 ordered stops, 003 network and timetables, 011 history, 007 ticket validation (built by him; owner since 2026-12-08) | RF-01, RF-02, RF-03, RF-04, RF-18 (network), RF-21, RF-10, RF-11, RF-12 | Coordinates 012; reviews every `core` migration |
 | @MikeCelos | 004 disruptions, 009 subscriptions and notifications | RF-05, RF-06, RF-07, RF-16, RF-17, RF-19, RF-20 | |
 | @Gmoreira346 | 005 accounts and access, 006 ticket types and purchase | RF-08, RF-09, RF-15, RF-18 (ticket information) | Requirements; evidence and metrics compilation; final report coordination |
-| @Paulo71092 | 007 ticket validation | RF-10, RF-11, RF-12 | Infrastructure: platform skeleton U6, production host, monitoring (013) |
-| @rodrigomanao | 008 occupancy, 010 web foundation | RF-13, RF-14 | CI/CD (002) and the deployment pipeline of 013 |
+| @Paulo71092 | left the course on 2026-12-08 | | His 007 went to @hramos08; U6 and 013's infrastructure and monitoring to @rodrigomanao |
+| @rodrigomanao | 008 occupancy, 010 web foundation | RF-13, RF-14 | CI/CD (002) and all of 013 (deployment, infrastructure, monitoring, backups); platform skeleton U6 |
 
 Why this split: the team asked that every member does backend **and** the frontend of the same
 feature, so that everyone understands a whole slice of the system for the individual defense. The
@@ -205,13 +207,13 @@ Rules that apply to all tasks below:
 | 004 | `disruptions` | @MikeCelos | RF-05, RF-06, RF-07, RF-19, RF-20 (publication) | 003, Q-04, Q-06, event contracts | 009, 011 |
 | 005 | `accounts-and-access` | @Gmoreira346 | RF-15, RNF-11 (access by profile) | Q-05, TD-01, 010 | 006, 009, every staff page |
 | 006 | `ticket-types-and-purchase` | @Gmoreira346 | RF-08, RF-09, RF-18 (ticket information), RNF-05, RNF-06 | 005, Q-01, TD-03, platform skeleton | 007 |
-| 007 | `ticket-validation` | @Paulo71092 | RF-10, RF-11, RF-12, RNF-05 | 006, Q-01, Q-02 | 008, 011 |
+| 007 | `ticket-validation` | @hramos08 (was @Paulo71092) | RF-10, RF-11, RF-12, RNF-05 | 006, Q-01, Q-02 | 008, 011 |
 | 008 | `occupancy` | @rodrigomanao | RF-13, RF-14 | 007 events, 003 trips, TD-04 | |
 | 009 | `subscriptions-and-notifications` | @MikeCelos | RF-16, RF-17, RF-20 (notification), RNF-03, RNF-05 | 004, 005, Q-03, event contracts | |
 | 010 | `web-foundation` | @rodrigomanao | RNF-18; route guard per Q-05 | 002 | every page of 001, 003 to 009, 011 |
 | 011 | `history` | @hramos08 | RF-21, RNF-07 (scope per TD-06) | 004, 007, 009 | final report |
 | 012 | `integration-and-resilience-tests` | @hramos08 (coordination), all | RNF-03 to RNF-06, RNF-09, RNF-10, RNF-12 | features landing | final delivery |
-| 013 | `production-and-observability` | @rodrigomanao (deployment), @Paulo71092 (infrastructure, monitoring) | RNF-08, RNF-13 to RNF-15, RNF-17 | 002, production infrastructure | final delivery |
+| 013 | `production-and-observability` | @rodrigomanao (deployment, infrastructure, monitoring; the last two were @Paulo71092's) | RNF-08, RNF-13 to RNF-15, RNF-17 | 002, production infrastructure | final delivery |
 
 ### Critical path and unblockers
 
@@ -222,8 +224,8 @@ marked done); these interim artifacts let people start in parallel and must be d
 | Unblocker | From | To | By |
 | --- | --- | --- | --- |
 | Q-01, Q-02, Q-05 and account ownership decided (done, 2026-11-24) | @Gmoreira346 | everyone | Nov 24 |
-| Event contracts for the five events in `tech-stack.md` | producers: @MikeCelos (`DisruptionCreated`), @hramos08 (`ScheduleChanged`), @Gmoreira346 (`TicketPurchased`), @Paulo71092 (`TicketValidated`), @rodrigomanao (`OccupancyChanged`) | consumers | Nov 26 |
-| RabbitMQ and gateway in Compose; `ticketing` and `notification` skeletons building in CI | @Paulo71092 with service owners; CI matrix and deploy by @rodrigomanao | @Gmoreira346, @Paulo71092, @rodrigomanao, @MikeCelos | Nov 26 |
+| Event contracts for the five events in `tech-stack.md` | producers: @MikeCelos (`DisruptionCreated`), @hramos08 (`ScheduleChanged`), @Gmoreira346 (`TicketPurchased`), @Paulo71092 (`TicketValidated`; @hramos08 since 2026-12-08), @rodrigomanao (`OccupancyChanged`) | consumers | Nov 26 |
+| RabbitMQ and gateway in Compose; `ticketing` and `notification` skeletons building in CI | @Paulo71092 with service owners (done by @rodrigomanao, U6, PR #81); CI matrix and deploy by @rodrigomanao | @Gmoreira346, @Paulo71092, @rodrigomanao, @MikeCelos | Nov 26 |
 | Web foundation: layout, generated clients, route guard (010) | @rodrigomanao | every feature owner | Nov 27 |
 | Seed network and timetable data (real Metro Mondego lines and official schedules, per amended Q-08) | @hramos08 | everyone | Nov 27 |
 | Q-03 notification channel and production infrastructure (U8) decided (done, 2026-11-24) | @Gmoreira346 | 009, 013 | Nov 24 |
@@ -288,6 +290,8 @@ Playwright test of the main flow.
 
 ### @Paulo71092 (validation, platform, production infrastructure, monitoring)
 
+Left the course on 2026-12-08. The rows below are the plan as written; 007 was done by @hramos08, and U6 and the 013 rows by @rodrigomanao.
+
 | Window | Task | Requirements | Validation to include |
 | --- | --- | --- | --- |
 | Nov 25 - 26 | **U6 platform skeleton:** RabbitMQ and gateway in `infra/dev/compose.yaml`; Spring Boot skeletons for `ticketing` and `notification` with `/health` and Dockerfile | RNF-01, 02 | All services healthy locally and on `manao-vm01` |
@@ -331,7 +335,7 @@ Playwright test of the main flow.
 - **@MikeCelos has the longest chain:** 004 must reach Plan by Nov 26 so that 009 can match on
   disruptions; if 009 slips, schedule-change notifications are dropped first.
 - **@Gmoreira346 also carries the evidence compilation:** if 006 slips, move the metrics compilation to
-  @Paulo71092 after the monitoring work.
+  @Paulo71092 after the monitoring work (he has left; the team to decide who, if needed).
 - **Decisions are taken, contracts are next:** with Q-01 to Q-08 answered, the event contracts (U4) and
   the platform skeleton (U6) are what now gate the build. They must land by Nov 26.
 - **Single points of knowledge:** every feature is reviewed at least once by someone outside its
@@ -346,7 +350,7 @@ Playwright test of the main flow.
   - @rodrigomanao: the web keeps the token in an `HttpOnly` cookie handled by server code; 005 adds
     `lib/session.ts`, `app/api/session/` and `proxy.ts`, which 010 absorbs. Please review the change to
     `deploy-dev.yml` that passes the new secrets (005 T028).
-  - @Paulo71092 and @MikeCelos: `ticketing` and `notification` verify tokens as in
+  - the owners of `ticketing` and `notification` (@Paulo71092 then; now @Gmoreira346, @hramos08 and @MikeCelos): they verify tokens as in
     `contracts/access-token.md` (version 1), with the public key from the `METRO_JWT_PUBLIC_KEY`
     configuration; production gets the same three names in 013.
   A change to any of these goes through a pull request that also updates that plan.

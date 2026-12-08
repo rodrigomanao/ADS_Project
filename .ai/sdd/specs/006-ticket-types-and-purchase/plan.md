@@ -74,7 +74,7 @@ web timeout, no automatic retry (P-09); no password or token in logs
 |---|---|---|---|---|
 | O-01 | Initial prices of the two types? (fictitious data) | **Answered 2026-12-02 by the feature owner (@Gmoreira346)**: single ticket 1.50 €, 24-hour pass 4.50 €. The texts in `data-model.md` are the agent's, from Q-01; staff can change them | — | — |
 | O-02 | U4: does `TicketPurchased` use 008's envelope and exchange, with these fields? | Yes | team (U4) | freezing the event contract |
-| O-03 | Which state does a pass have after its 24 hours, and does 007 accept P-06? Q-01 allows `USED` or `EXPIRED` | **Assumed `EXPIRED`** (A-06), until answered; 007 writes `USED` for a single ticket and `expires_at` for a pass | @Paulo71092 | 007 |
+| O-03 | Which state does a pass have after its 24 hours, and does 007 accept P-06? Q-01 allows `USED` or `EXPIRED` | **Assumed `EXPIRED`** (A-06), until answered; 007 writes `USED` for a single ticket and `expires_at` for a pass | @hramos08 (owner of 007; was @Paulo71092) | 007 |
 | O-04 | When is PR #92 merged? | **Answered**: merged on 2026-12-02 (`e1ac9eb`) | — | — |
 | O-05 | Will 012 measure SC-006 (ticket consultations) under TD-05, and does 011 accept that `EXPIRED` is read from `expires_at`, without its own history row (P-06, FR-018)? | Yes to both | @hramos08 | SC-006; 011 |
 

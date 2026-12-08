@@ -3845,6 +3845,48 @@ each owner closes their own.
 their issue.
 >>>>>>> Stashed changes
 
+### PR-2026-12-08-10 — @Paulo71092 left the course; his work reassigned by the commit history
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; `git log`, `gh`
+- **Context:** every mention of @Paulo71092 in the repository, `git shortlog` and `git log` by path, his pull requests
+  and issues
+
+**Prompt:** "Paulo dropped the course. Change everything that was his: look at the commits people made and give his
+things to the people responsible."
+
+**Effect:**
+- **Found.** @Paulo71092 authored 3 commits (all to `product.md`) and no pull request. The work assigned to him was
+  done by:
+  - 007 (every commit, PR #103): @hramos08;
+  - U6 (PR #81): @rodrigomanao;
+  - 013's infrastructure, monitoring and backups (PRs #107, #110, #113): @rodrigomanao.
+- **`Team-Plan.md`:**
+  - a dated note under the header;
+  - 007 is now @hramos08's, and 013 is @rodrigomanao's alone, in the tracker, §1.1 and the feature table;
+  - the unblockers and §6 updated, and his timeline section marked as the plan as written;
+  - 013 boxes ticked with their evidence: Spec, Plan, production host and backups, monitoring, rollback on
+    production, final version in production.
+- **Ownership files.**
+  - `CODEOWNERS`: @Paulo71092 removed. Backend is led by @Gmoreira346 and @hramos08, and Frontend by @rodrigomanao
+    and @hramos08, the members with most commits there.
+  - `Pipeline.md` roles table: the same change.
+- **Specs.**
+  - 007 O-01 resolved.
+  - 006 O-03 / A-06 and 008's `ticket-validated.md` name @hramos08.
+  - 005 O-03 names the new owners.
+  - 013 spec, `tasks.md` T014 and the specs README: the 013 reviewer is to be named by the team.
+- **GitHub issues:** #25, #26, #27 assigned to @hramos08 instead; #47, #48, #54 to @rodrigomanao; @Paulo71092 removed
+  from #51 and #60.
+- **Checks:** the workflow guard passes.
+
+**Not decided (left to the team):**
+- who reviews 013 (T014);
+- who takes the metrics compilation if @Gmoreira346 needs help (§5).
+
+**Human review and intervention:** @rodrigomanao asked for it and commits. @hramos08 should confirm that he takes 007.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

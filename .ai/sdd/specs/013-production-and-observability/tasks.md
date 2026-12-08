@@ -161,5 +161,6 @@ A task is done only when its completion condition was actually checked (`AGENTS.
     - **Afterwards, from the VPN:** `/`, `/api/ticketing/health`, `/api/notification/health` and `/grafana/login`
       answer 200 over HTTPS on `10.17.0.202`.
     - **Run by:** @rodrigomanao; the AI read the logs.
-- [ ] T014 Review by @Paulo71092 (owner of monitoring in the Team-Plan) and tick 013 in `Documentation/Team-Plan.md`
+- [ ] T014 Review by another member (planned: @Paulo71092, owner of monitoring in the Team-Plan, who left the course on
+  2026-12-08; the reviewer is to be named by the team) and tick 013 in `Documentation/Team-Plan.md`
   as the evidence allows.

@@ -83,7 +83,7 @@ Post-design re-check: no new component, no new dependency, no cross-schema write
 
 | Id | Question | Proposal | Who answers | Blocks |
 |---|---|---|---|---|
-| O-01 | Team-Plan.md names @Paulo71092 as owner of 007; @hramos08 is building it | Update Team-Plan.md in the PR of this plan | team | nothing |
+| O-01 | Team-Plan.md named @Paulo71092 as owner of 007; @hramos08 built it | **Resolved 2026-12-08:** @Paulo71092 left the course; Team-Plan.md names @hramos08 | team | nothing |
 | O-02 | U4 / 008 T032: does the team accept `TicketValidated` as 008 proposed it? | Yes (A-03) | team (U4), @rodrigomanao | freezing the event |
 | O-03 | V-05 extends 008's `TripCatalogue` and `CoreTripCatalogue` (not moved) | Accept; `exists` and 008's tests unchanged | @rodrigomanao | nothing |
 | O-04 | 011 Q3: may staff see which account a ticket belongs to? | No here (A-04); 011 decides for its own pages | team | nothing in 007 |

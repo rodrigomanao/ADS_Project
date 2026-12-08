@@ -73,10 +73,12 @@ Limitation: the guard is a text check, not a full parser. It is a safety net for
 
 The assignment of people to roles below is inferred from the commit history and is **not** a team decision yet. Change [`CODEOWNERS`](../.github/CODEOWNERS) if the roles differ.
 
+Updated 2026-12-08: @Paulo71092 left the course; the Backend and Frontend rows now name the two members with most commits there.
+
 | Role | Members | Owns |
 |---|---|---|
-| Backend | @hramos08, @Paulo71092 | `/Backend/` |
-| Frontend | @Paulo71092, @hramos08 | `/Frontend/` |
+| Backend | @Gmoreira346, @hramos08 | `/Backend/` |
+| Frontend | @rodrigomanao, @hramos08 | `/Frontend/` |
 | Requirements and documentation | @Gmoreira346, @rodrigomanao | `/Documentation/`, `/.ai/` (steering files and feature specs), `/.specify/`, default `*` |
 | DevOps and security | @rodrigomanao, @Gmoreira346, @hramos08 | `/.github/` (workflows, scripts, CODEOWNERS), `/.gitignore` |
 
