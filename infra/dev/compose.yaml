@@ -156,6 +156,11 @@ services:
     restart: unless-stopped
     # HTTPS (013, 2026-12-07): nginx.conf is a template (filled when the gateway starts); TLS_DIR holds the
     # environment's cert.pem and key.pem (made by deploy.sh on each VM, by `make up` locally), never in git.
+    # nginx.conf is mounted, so a change to it alone does not change this service, and `compose up` would keep the
+    # gateway running the old file (found 2026-12-08: the rate limits of #105 never reached the VMs). This label
+    # carries the file's hash, set by deploy.sh and the Makefile, so a new nginx.conf recreates the gateway.
+    labels:
+      metro.gateway-config: ${GATEWAY_CONFIG_HASH:-unset}
     environment:
       HTTPS_PORT_SUFFIX: ${HTTPS_PORT_SUFFIX:-}
     volumes:
