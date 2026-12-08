@@ -14,7 +14,9 @@ JWT_KEY   := $(LOCAL_DIR)/jwt-dev.pem
 STAFF     := $(LOCAL_DIR)/staff-seed
 MQ_PASS   := $(LOCAL_DIR)/rabbitmq-password
 TLS_CERT  := $(LOCAL_DIR)/tls/cert.pem
-LOCAL_FILES := $(DB_PASS) $(JWT_KEY) $(STAFF) $(MQ_PASS) $(TLS_CERT)
+GRAFANA_PASS := $(LOCAL_DIR)/grafana-admin-password
+BACKUPS   := $(LOCAL_DIR)/backups
+LOCAL_FILES := $(DB_PASS) $(JWT_KEY) $(STAFF) $(MQ_PASS) $(TLS_CERT) $(GRAFANA_PASS) $(BACKUPS)
 
 CORE_PORT ?= 8080
 WEB_PORT  ?= 3000
@@ -26,6 +28,11 @@ export GATEWAY_TLS_PORT ?= 8443
 export HTTPS_PORT_SUFFIX := :$(GATEWAY_TLS_PORT)
 export TLS_DIR := $(CURDIR)/$(LOCAL_DIR)/tls
 export LOCAL_DB_PORT
+# Monitoring and backups (013): Alloy sends only this project's logs; dumps go to .local/backups as your user.
+export METRO_PROJECT := metro-local
+export BACKUP_DIR := $(CURDIR)/$(BACKUPS)
+export BACKUP_UID := $(shell id -u)
+export BACKUP_GID := $(shell id -g)
 
 export IMAGE_TAG      := local
 export LOCAL_PLATFORM := $(if $(filter arm64 aarch64,$(shell uname -m)),linux/arm64,linux/amd64)
@@ -35,12 +42,13 @@ COMPOSE := DEV_DB_PASSWORD="$$(cat $(DB_PASS))" \
 	CORE_JWT_PRIVATE_KEY="$$(cat $(JWT_KEY))" \
 	STAFF_SEED_ACCOUNTS="$$(cat $(STAFF))" \
 	RABBITMQ_PASSWORD="$$(cat $(MQ_PASS))" \
+	GRAFANA_ADMIN_PASSWORD="$$(cat $(GRAFANA_PASS))" \
 	METRO_JWT_PUBLIC_KEY="$$(openssl pkey -in $(JWT_KEY) -pubout 2>/dev/null)" \
 	GATEWAY_CONFIG_HASH="$$(shasum -a 256 infra/dev/gateway/nginx.conf | cut -c1-16)" \
 	docker compose -p metro-local -f infra/dev/compose.yaml -f infra/local/compose.override.yaml
 
 .DEFAULT_GOAL := help
-.PHONY: help verify build up down reset restart status logs health psql staff open clean repair-local
+.PHONY: help verify build up down reset restart status logs health psql staff grafana backup open clean repair-local
 
 help: ## Show this list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-10s %s\n", $$1, $$2}'
@@ -69,6 +77,12 @@ $(TLS_CERT): | $(LOCAL_DIR)
 		-keyout $(LOCAL_DIR)/tls/key.pem -out $@ 2>/dev/null && chmod 600 $(LOCAL_DIR)/tls/key.pem
 	@echo "created $@ (local HTTPS certificate, self-signed)"
 
+$(GRAFANA_PASS): | $(LOCAL_DIR)
+	@openssl rand -hex 16 > $@ && chmod 600 $@
+
+$(BACKUPS): | $(LOCAL_DIR)
+	@mkdir -p $@ && chmod 700 $@
+
 $(STAFF): | $(LOCAL_DIR)
 	@printf 'staff@metro.local:Local Staff:%s' "$$(openssl rand -hex 12)" > $@ && chmod 600 $@
 	@echo "created $@ (local staff account; see: make staff)"
@@ -81,6 +95,7 @@ up: $(LOCAL_FILES) ## Build and start the whole stack; waits until it is healthy
 	@echo "gateway: https://localhost:$(GATEWAY_TLS_PORT)  (web; /api/ticketing/health, /api/notification/health; self-signed)"
 	@echo "web:     http://localhost:$(WEB_PORT)"
 	@echo "core:    http://localhost:$(CORE_PORT)/health"
+	@echo "grafana: https://localhost:$(GATEWAY_TLS_PORT)/grafana/  (make grafana for the sign-in)"
 	@echo "staff sign-in: make staff"
 
 down: $(LOCAL_FILES) ## Stop the stack (the database is kept)
@@ -119,6 +134,14 @@ psql: $(LOCAL_FILES) ## Open psql on the local database (\q to leave)
 
 staff: $(STAFF) ## Show the local staff sign-in (email and password)
 	@awk -F: '{print "email:    " $$1 "\npassword: " $$3}' $(STAFF)
+
+grafana: $(GRAFANA_PASS) ## Show the local Grafana sign-in (monitoring, 013)
+	@echo "url:      https://localhost:$(GATEWAY_TLS_PORT)/grafana/"
+	@echo "user:     admin"
+	@echo "password: $$(cat $(GRAFANA_PASS))"
+
+backup: $(LOCAL_FILES) ## Dump the local database now into .local/backups (013)
+	@$(COMPOSE) run --rm --no-deps -T backup once manual
 
 open: ## Open the web app in the browser (macOS)
 	@open http://localhost:$(WEB_PORT)

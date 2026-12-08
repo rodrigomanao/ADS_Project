@@ -1,0 +1,13 @@
+# Blackbox exporter (013): probes the site through the gateway as a passenger would. The environments' certificates
+# are self-signed (Pipeline.md §11), so the probe does not verify them; it checks that the page answers 2xx.
+modules:
+  https_2xx:
+    prober: http
+    timeout: 5s
+    http:
+      method: GET
+      valid_status_codes: [200]
+      follow_redirects: false
+      preferred_ip_protocol: ip4
+      tls_config:
+        insecure_skip_verify: true

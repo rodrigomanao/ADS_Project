@@ -31,6 +31,18 @@
       <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
 
+    <!-- Observability (013, RNF-08): metrics for Prometheus on the management port (management.server.port),
+         which the gateway does not route; versions from the Spring Boot parent. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-registry-prometheus</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+
     <!-- Feature 008: occupancy. Schema "ticketing" in the shared database (TD-02), the TicketValidated and
          OccupancyChanged events over RabbitMQ (contracts/events.md), and tokens verified offline with core's
          public key (005 contracts/access-token.md). Versions are managed by the Spring Boot parent. -->

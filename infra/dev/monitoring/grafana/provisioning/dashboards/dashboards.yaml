@@ -1,0 +1,9 @@
+# Grafana dashboards (013), loaded from infra/dev/monitoring/grafana/dashboards/ (versioned JSON).
+apiVersion: 1
+providers:
+  - name: MetroIsJustABus
+    folder: MetroIsJustABus
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

@@ -1,0 +1,57 @@
+# Prometheus of one environment (013, RNF-08). Mounted by infra/dev/compose.yaml; every target is a service of the
+# same Compose project, reached by its name on the project's network. Nothing here is published to the network.
+#
+#   services      core, ticketing and notification: Micrometer metrics on their management port 9090
+#                 (HTTP requests, JVM, database pool, RabbitMQ listeners and publishers)
+#   rabbitmq      the broker's own metrics, one series per queue (messages ready, unacked, published, delivered)
+#   consultation  the blackbox exporter asks the gateway for what a passenger consults, over HTTPS, as a passenger
+#                 would; probe_success is the availability of TD-05 (99.5% a month in production)
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/rules.yml
+
+scrape_configs:
+  - job_name: services
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["core:9090"]
+        labels: { service: core }
+      - targets: ["ticketing:9090"]
+        labels: { service: ticketing }
+      - targets: ["notification:9090"]
+        labels: { service: notification }
+
+  - job_name: rabbitmq
+    metrics_path: /metrics/per-object
+    static_configs:
+      - targets: ["rabbitmq:15692"]
+        labels: { service: rabbitmq }
+
+  # One probe every 30 s per page: four requests a minute from the blackbox container, well under the gateway's
+  # limit of 60 a minute per address.
+  - job_name: consultation
+    scrape_interval: 30s
+    metrics_path: /probe
+    params:
+      module: [https_2xx]
+    static_configs:
+      - targets:
+          - https://gateway/
+          - https://gateway/timetables
+          - https://gateway/api/ticketing/health
+          - https://gateway/api/notification/health
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

@@ -23,6 +23,11 @@
 #   TLS_DIR               - directory with the environment's cert.pem and key.pem (013; deploy.sh makes it
 #                           on each VM, `make up` locally); never in git
 #   HTTPS_PORT_SUFFIX     - optional: ":<port>" when GATEWAY_TLS_PORT is not 443, for the HTTP redirect
+#   METRO_PROJECT         - the Compose project name (metro-dev, metro-prod, metro-local): Alloy sends only its logs
+#   GRAFANA_ADMIN_PASSWORD - password of Grafana's `admin` (013; deploy.sh makes one per VM in its state directory,
+#                           `make up` in .local/); never in git
+#   BACKUP_DIR            - directory of the database dumps (013; ~/metro-state/<env>/backups on the VMs, .local/backups
+#                           locally); BACKUP_UID and BACKUP_GID: the user that writes them (deploy.sh: the runner's)
 #
 # Local use without the pipeline (generate your own key; never commit it):
 #   IMAGE_TAG=<sha> DEV_DB_PASSWORD=<pwd> RABBITMQ_PASSWORD=<pwd> CORE_JWT_PRIVATE_KEY="$(cat key.pem)" \
@@ -33,6 +38,8 @@
 # to it). core keeps
 # port 8080 for the deployment check and for /health from the DEI network; web keeps 3000 for the
 # deployment check. ticketing, notification, RabbitMQ and PostgreSQL publish no port on the VM.
+# Monitoring (013): Prometheus, Loki, Alloy, a blackbox probe and Grafana, at https://<vm>/grafana/ through the
+# gateway; a backup service dumps the database every day. None of them publishes a port.
 
 name: metro-dev
 
@@ -180,6 +187,102 @@ services:
       web:
         condition: service_healthy
 
+  # --- Backups (013, RNF-14) -------------------------------------------------------------------------------------
+  # A dump of the whole database every day, kept 14 days, in BACKUP_DIR on the VM (deploy.sh: ~/metro-state/<env>/
+  # backups); deploy.sh also takes one before each deployment. Runs as the runner's user so it can read and clean
+  # the dumps. Restore: Pipeline.md §11.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
+    entrypoint: ["sh", "/backup.sh"]
+    environment:
+      PGPASSWORD: ${DEV_DB_PASSWORD:?set DEV_DB_PASSWORD}
+      BACKUP_KEEP_DAYS: "14"
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:?set BACKUP_DIR}:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # --- Observability (013, RNF-08) --------------------------------------------------------------------------------
+  # Prometheus (metrics), Loki (logs, sent by Alloy), a blackbox probe of the site through the gateway, and Grafana
+  # with provisioned data sources and dashboards (monitoring/). Only Grafana is reachable from outside, through the
+  # gateway at /grafana/ with its own sign-in (GRAFANA_ADMIN_PASSWORD; deploy.sh makes one per VM). Nothing else
+  # publishes a port. Each one has a memory limit so monitoring cannot starve the application.
+  prometheus:
+    image: prom/prometheus:v3.7.3
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=35d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/rules.yml:/etc/prometheus/rules.yml:ro
+      - metro-prometheus-data:/prometheus
+    mem_limit: 512m
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0
+    restart: unless-stopped
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes:
+      - ./monitoring/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    mem_limit: 64m
+
+  loki:
+    image: grafana/loki:3.5.8
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./monitoring/loki.yaml:/etc/loki/loki.yaml:ro
+      - metro-loki-data:/loki
+    mem_limit: 512m
+
+  # Reads the containers' logs through the Docker socket (read-only mount; the socket still gives Docker API access,
+  # so this image is pinned and receives no input from the network). Only this project's containers are sent.
+  alloy:
+    image: grafana/alloy:v1.11.3
+    restart: unless-stopped
+    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    environment:
+      COMPOSE_PROJECT: ${METRO_PROJECT:?set METRO_PROJECT}
+    volumes:
+      - ./monitoring/alloy.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 256m
+    depends_on:
+      - loki
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
+      GF_SERVER_ROOT_URL: "%(protocol)s://%(domain)s/grafana/"
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/services.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - metro-grafana-data:/var/lib/grafana
+    mem_limit: 256m
+    depends_on:
+      - prometheus
+      - loki
+
 volumes:
   metro-db-data:
   metro-rabbitmq-data:
+  metro-prometheus-data:
+  metro-loki-data:
+  metro-grafana-data:

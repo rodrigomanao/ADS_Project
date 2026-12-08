@@ -5,9 +5,10 @@
 #                        version is not healthy, start the previous one again
 #   deploy.sh rollback   run the previous version again (manual rollback)
 #
-# Strategy: recreate. `docker compose up` replaces core and web with the new
+# Strategy: recreate (002 D-07). `docker compose up` replaces core and web with the new
 # images, so the environment is unavailable for the seconds it takes them to
-# start. The database container and its volume are kept.
+# start. The database container and its volume are kept; a dump of the database
+# is taken first (013).
 #
 # Called by .github/workflows/deploy.yml and rollback.yml on the self-hosted
 # runner of the environment. Environment variables:
@@ -24,7 +25,8 @@
 # on: a version whose images do not include them (a rollback to an older commit)
 # runs without them, and the gateway answers 502 on their paths.
 #
-# State (plain files in METRO_STATE_DIR): current_tag, previous_tag.
+# State (plain files in METRO_STATE_DIR): current_tag, previous_tag; tls/ (HTTPS certificate), backups/ (database
+# dumps, 013) and grafana-admin-password (013), made on the VM the first time and kept.
 set -euo pipefail
 
 ACTION="${1:-}"
@@ -60,10 +62,32 @@ export GATEWAY_TLS_PORT="${GATEWAY_TLS_PORT:-443}"
 if [[ "$GATEWAY_TLS_PORT" == 443 ]]; then export HTTPS_PORT_SUFFIX=""; else export HTTPS_PORT_SUFFIX=":$GATEWAY_TLS_PORT"; fi
 export TLS_DIR="$STATE_DIR/tls"
 
+# Monitoring and backups (013). Alloy sends only this project's logs; the dumps are written as the runner's user.
+export METRO_PROJECT="$PROJECT"
+export BACKUP_DIR="$STATE_DIR/backups"
+BACKUP_UID="$(id -u)"
+BACKUP_GID="$(id -g)"
+export BACKUP_UID BACKUP_GID
+mkdir -p "$BACKUP_DIR"
+chmod 700 "$BACKUP_DIR"
+
 # The gateway's configuration is a mounted file: its hash, as a label of the service (compose.yaml), makes
 # `compose up` recreate the gateway when the file changes, instead of keeping the old one running.
 GATEWAY_CONFIG_HASH="$(sha256sum "$(dirname "$COMPOSE_FILE")/gateway/nginx.conf" | cut -c1-16)"
 export GATEWAY_CONFIG_HASH
+
+# Grafana's admin password (013): made once on the VM, readable by the runner's user only, never a GitHub secret.
+# Grafana reads it when it creates its database (the first start); later changes are made in Grafana.
+GRAFANA_PASSWORD_FILE="$STATE_DIR/grafana-admin-password"
+if [[ ! -s "$GRAFANA_PASSWORD_FILE" ]]; then
+  (umask 077 && openssl rand -hex 16 >"$GRAFANA_PASSWORD_FILE")
+fi
+GRAFANA_ADMIN_PASSWORD="$(cat "$GRAFANA_PASSWORD_FILE")"
+export GRAFANA_ADMIN_PASSWORD
+
+# Monitoring and backup services (013). They are started after the application is verified, and their failure is
+# reported but does not fail the deployment: the passengers' service does not depend on them.
+MONITORING=(backup prometheus blackbox loki alloy grafana)
 
 # Application images built by CI for every commit, and those that only exist
 # for commits from U6 on.
@@ -139,6 +163,26 @@ verify() {
   return 1
 }
 
+# A dump of the database before a deployment changes it (013, RNF-14): Flyway migrations run when the new images
+# start, and a rollback does not undo them. Skipped when the database is not running (first deployment).
+backup_before() {
+  local tag="$1"
+  if [[ -z "$(compose ps -q --status running db 2>/dev/null || true)" ]]; then
+    log "no running database; no backup before $tag"
+    return 0
+  fi
+  IMAGE_TAG="$tag" compose run --rm --no-deps -T backup once "before-${tag:0:7}"
+}
+
+start_monitoring() {
+  if IMAGE_TAG="$1" compose up -d "${MONITORING[@]}"; then
+    log "monitoring: ${MONITORING[*]} started"
+  else
+    log "monitoring did not start (the application is not affected)"
+    summary "Monitoring did not start on **$METRO_ENV**; see the job log."
+  fi
+}
+
 # Run the images of one commit. Returns non-zero if they do not become healthy.
 run_tag() {
   local tag="$1" app
@@ -159,6 +203,7 @@ run_tag() {
   IMAGE_TAG="$tag" compose up -d --remove-orphans --wait --wait-timeout 180 \
     db rabbitmq "${REQUIRED_APPS[@]}" ${present[@]+"${present[@]}"} gateway || return 1
   verify ${present[@]+"${present[@]}"} || return 1
+  start_monitoring "$tag"
 }
 
 ensure_certificate || { log "no HTTPS certificate; nothing was changed"; exit 1; }
@@ -167,6 +212,7 @@ CURRENT="$(current_tag)"
 PREVIOUS="$(read_state previous_tag)"
 
 if [[ "$ACTION" == deploy ]]; then
+  backup_before "$IMAGE_TAG" || { log "the backup before $IMAGE_TAG failed; nothing was changed"; exit 1; }
   if run_tag "$IMAGE_TAG"; then
     if [[ -n "$CURRENT" && "$CURRENT" != "$IMAGE_TAG" ]]; then
       write_state previous_tag "$CURRENT"

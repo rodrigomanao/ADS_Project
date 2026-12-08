@@ -3642,6 +3642,73 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @hramos08 decided the removal and reviews the commit.
 
+
+### PR-2026-12-08-04 — 012 integration and resilience tests; 013 monitoring, backups and specification
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept. Earlier prompts of the same session asked only for
+  explanations (how the rate limit works and when the load test runs, whether the site moves to `https://`, a PR
+  description for #107, what is left to do) and changed no artifact.
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Docker, Playwright, k6 not used
+- **Context:** `Documentation/Team-Plan.md` (012, 013), `Documentation/Structure.md` (RNF-03 to RNF-10, TD-05), 002
+  decisions D-07 and D-08, the AI's list of what was left (012 and 013 had no specification, no end-to-end, failure
+  or duplicate tests, and no Prometheus, Grafana, Loki or backups)
+
+**Prompt:** the list for 012 and 013, pasted, then "Do this, then." Then the answers to three questions:
+- "Yes, do everything": the AI builds 012 and the monitoring and backups of 013, which belong to @hramos08 and
+  @Paulo71092 in the Team-Plan, and they review them;
+- "New branches from main";
+- for the deployment strategy, first "blue-green". The AI then found that recreate had already been decided (002 D-07,
+  2026-11-28), and that it had described recreate wrongly in its question. It asked again, and the answer was "Keep
+  recreate (D-07)".
+
+**Effect:**
+- **013 monitoring** (`infra/dev/compose.yaml`, `infra/dev/monitoring/`):
+  - Prometheus reads the three services' Micrometer metrics on management port 9090 (actuator and Prometheus registry
+    added to the three `pom.xml`, `application.properties`, and `GET /actuator/prometheus` permitted in each
+    `SecurityConfig`), RabbitMQ per queue, and a blackbox probe of the site through the gateway;
+  - recording rules (30-day consultation availability) and four alerts;
+  - Loki, fed by Grafana Alloy (only the project's containers);
+  - Grafana at `/grafana/` behind its sign-in, with the dashboards *Services* and *Events* provisioned;
+  - `nginx.conf`: `/grafana/`, and a rate-limit zone for it.
+- **013 backups:** `infra/dev/backup/backup.sh` and the `backup` service (a daily `pg_dump`, kept 14 days).
+  `deploy.sh` makes the Grafana password and the backup directory on the VM, takes a dump before each deployment
+  (stops if it fails), and starts monitoring after the checks (a monitoring failure does not fail the deployment).
+  `Makefile`: `make grafana`, `make backup`.
+- **013 specification:** `.ai/sdd/specs/013-production-and-observability/` (`spec.md`, `plan.md` with the strategy D-1
+  = D-07 justified, `tasks.md`). `Pipeline.md` §11 has new paragraphs on monitoring, backups and restore, and the
+  checks on the development VM after #107: HTTPS, redirect, and the rate limit active (66 × 200, then 429).
+- **012:** `.ai/sdd/specs/012-integration-and-resilience-tests/` (`spec.md`, `plan.md`, `tasks.md`, `validation.md`),
+  plus:
+  - `Frontend/apps/web/e2e/passenger.spec.ts`: consultation, registration, error messages, purchase and validation,
+    subscription, and a notification from a staff delay;
+  - `tests/resilience/resilience.sh`: R1 notification down; R2 ticketing down; R3 an event while notification is down;
+    R4 a duplicate event; R5 a purchase sent again; R6 a validation sent again at once; R7 core crashes and recovers.
+- **Checks run (local stack):**
+  - `mvnw verify` in the Java 21 container: core 546 tests and ticketing 210 tests pass. Notification had 54 errors,
+    the same 54 on an unchanged copy of `main` in the same container (its links to the test containers use
+    `127.0.0.1`), so they are not from this change; CI is to confirm;
+  - on `make up`: all 9 Prometheus targets UP, both dashboards render with data, and a stopped `ticketing` shows DOWN
+    and makes `ServiceDown` pending;
+  - logs of another container do not reach Loki (a first version let them through; fixed);
+  - a dump restored into a scratch database has the same tables and rows;
+  - `deploy.sh` with a Docker test double (normal, failed dump, failed monitoring) and ShellCheck;
+  - `promtool check rules`; `docker compose config`; the workflow guard; web lint and typecheck;
+  - `passenger.spec.ts` 6 passed, `resilience.sh` 7 passed.
+- **Found:** the gateway's 5-a-minute limit on registrations (RNF-11) refused the sixth registration of the first E2E
+  version, so the suite now uses one passenger per run.
+
+**Not done:**
+- Nothing committed, pushed or run on the VMs by the AI, apart from read-only requests to the development VM.
+- The suites were not run on development.
+- Production was not promoted, and no rollback was exercised there.
+- `tech-stack.md` does not yet name Alloy or the blackbox exporter, which are for the team to confirm.
+
+**Human review and intervention:** @rodrigomanao chose who builds it, the branches, and to keep recreate. He creates the
+branches and commits. @hramos08 (012) and @Paulo71092 (013 monitoring) review. Still to do by a person: check the
+memory and disk of the VMs, run the suites on development, promote, and exercise a rollback on production.
+
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

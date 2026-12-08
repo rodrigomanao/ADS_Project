@@ -60,6 +60,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/health", "/api/v1/occupancy/levels",
                                 "/api/v1/ticket-types").permitAll()
+                        // Metrics (013): served only on the management port, which the gateway never routes.
+                        .requestMatchers(HttpMethod.GET, "/actuator/prometheus").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer

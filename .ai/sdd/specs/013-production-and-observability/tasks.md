@@ -1,0 +1,107 @@
+---
+description: "Tasks for production and observability"
+---
+
+# Tasks: Production and Observability
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md)
+
+A task is done only when its completion condition was actually checked (`AGENTS.md`).
+
+## Format
+
+`[ID] [Story] Description — done when … [requirements]`
+
+## Already built (recorded)
+
+- [X] T001 [US4] Deployment strategy, promotion and rollback.
+  - **Done when:** recorded with evidence in 002 (T020 to T025) and `Pipeline.md` §11.
+  - **Requirements:** FR-010.
+  - **Built by:** 002 (D-07, D-08).
+- [X] T002 HTTPS at the gateway on both VMs.
+  - **Done when:** merged.
+  - **Requirements:** RNF-11.
+  - **Built by:** PR #107, merged 2026-12-08.
+
+## Monitoring and backups (2026-12-08)
+
+- [X] T003 [US1] Metrics in core, ticketing and notification: actuator and Prometheus registry on management port
+  9090, only `prometheus` exposed, permitted in `SecurityConfig`.
+  - **Done when:** `./mvnw verify` passes and the endpoint answers inside the stack but not through the gateway.
+  - **Requirements:** FR-001, FR-006.
+  - **Checked 2026-12-08:**
+    - core: 546 tests, BUILD SUCCESS;
+    - ticketing: 210 tests, BUILD SUCCESS;
+    - notification: 54 errors, the same 54 as an unchanged copy of `main` in the same Docker build container. They
+      come from `ConsumerTest` and `ScheduleConsumerTest`, whose links reach the test containers at `127.0.0.1`,
+      which is not the host inside that container. So they are not caused by this change. CI is still to confirm
+      that notification passes;
+    - `https://localhost:8443/api/ticketing/actuator/prometheus` answers 404.
+- [X] T004 [US1] Prometheus, rules, the blackbox probe, Loki, Alloy and Grafana in `infra/dev/compose.yaml` and
+  `infra/dev/monitoring/`.
+  - **Done when:** on `make up` every target is UP and both dashboards show data.
+  - **Requirements:** FR-001 to FR-005, FR-011; SC-001.
+  - **Checked 2026-12-08 on `make up`:**
+    - 9 targets UP: 3 services, RabbitMQ, 4 probes, Prometheus itself;
+    - both dashboards are provisioned and render with data (screenshots);
+    - with `ticketing` stopped, after 20 s `up{service="ticketing"}` was 0, its probe was 0, and `ServiceDown` was
+      pending.
+- [X] T005 [US1] Only this project's logs reach Loki.
+  - **Done when:** a throw-away container's lines are absent from Loki and the stack's are labelled.
+  - **Requirements:** FR-002; SC-002.
+  - **Checked 2026-12-08:**
+    - a first version sent other containers' logs (`targets` taken before the filter); fixed so that the filter
+      selects the targets;
+    - then 0 streams from an `alpine` container, and `{service="gateway"}` labelled with its container.
+- [X] T006 [US1] Grafana at `/grafana/` through the gateway: sign-in required, password generated per environment,
+  own rate-limit zone.
+  - **Done when:** the sign-in page answers, an API call without credentials is refused, and a dashboard loads
+    without 429.
+  - **Requirements:** FR-006.
+  - **Checked 2026-12-08:** `/grafana/login` answers 200, and a signed-in browser loaded both dashboards.
+- [X] T007 [US3] Daily backups (`backup` service, `backup.sh`) and the dump before a deployment in `deploy.sh`.
+  - **Done when:**
+    - on `make up` a dump is written at start;
+    - `make backup` writes one;
+    - the test double shows: dump before pull; a failed dump changes nothing; failed monitoring still deploys.
+  - **Requirements:** FR-007, FR-008; SC-004.
+  - **Checked 2026-12-08:**
+    - dumps written: `metro-…Z.dump` at start, `…-manual.dump`;
+    - ShellCheck clean;
+    - test double, three cases: normal; failed dump (exit 1, no `up`); failed monitoring (exit 0, summary).
+- [X] T008 [US3] Restore a dump.
+  - **Done when:** restored into a scratch database with the same tables and rows per schema.
+  - **Requirements:** FR-009; SC-003.
+  - **Checked 2026-12-08:**
+    - core: 14 tables, 21 348 rows;
+    - ticketing: 8 tables, 147 rows;
+    - notification: 7 tables, 22 rows;
+    - identical in both databases.
+- [X] T009 [US4] Record the strategy and its justification.
+  - **Done when:** `plan.md` D-1 is written.
+  - **Requirements:** FR-010.
+
+## After the merge (needs the VMs)
+
+- [ ] T010 Check the memory and disk of both VMs (`free -h`, `df -h`; spec O-1) before or right after the first
+  deployment with monitoring.
+  - **Who:** a student with SSH.
+- [ ] T011 [US1, US2] On development after the merge, check:
+  - the Deploy run is green;
+  - `https://10.17.0.203/grafana/` answers;
+  - every target is UP;
+  - a dump `before-<sha>` is in `~/metro-state/dev/backups`.
+
+  Record the run and SHA in `Pipeline.md` §11.
+  - **Requirements:** SC-005.
+- [ ] T012 Promote the final version to production with *Promote to production*. Check what T011 checks, on
+  `10.17.0.202`. The promotion itself works: 5 runs from 2026-11-29 to 2026-12-01, the last green one
+  [46705092445](https://github.com/rodrigomanao/ADS_Project/actions/runs/46705092445) (`b469c39`). Production is
+  therefore still on `b469c39`, without HTTPS (#107), the rate limits (#105) or this feature.
+  - **Requirements:** SC-005, SC-006.
+- [ ] T013 Run *Rollback* on production once and back again, and record both runs. *Rollback* was exercised on
+  development on 2026-11-30 (runs 46524600110 and 46525082401, `Pipeline.md` §11); GitHub has no run with target
+  `prod`. If it was done another way, record when and how here.
+  - **Requirements:** RNF-15; SC-006.
+- [ ] T014 Review by @Paulo71092 (owner of monitoring in the Team-Plan) and tick 013 in `Documentation/Team-Plan.md`
+  as the evidence allows.
