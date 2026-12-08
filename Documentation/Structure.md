@@ -48,7 +48,7 @@ The system supports an urban bus network. **Passengers** consult the network and
 | RNF-07 | **Integrity and history**: relevant changes must be preserved for later consultation. | Histories of validations, changes, disruptions, subscriptions, and notifications are kept. |
 | RNF-08 | **Observability**: the system must allow its operation to be monitored and failures diagnosed. | Appropriate logs, metrics, and monitoring mechanisms exist. |
 | RNF-09 | **Performance**: the main operations must respond within acceptable times. | Under normal load of 10 concurrent users for 15 minutes, at least 95% of consultations respond in under 2 seconds and at least 95% of ticket validations respond in under 1 second. |
-| RNF-10 | **Availability**: critical features must remain available during temporary failures. | Passenger consultation availability is at least 99.5% in each calendar month of production, measured by monitoring; after a simulated failure is introduced, the affected service recovers within 15 minutes. |
+| RNF-10 | **Availability**: critical features must remain available during temporary failures. | Passenger consultation availability is at least 99.5% in each calendar month of production, measured by monitoring; after a simulated failure is introduced, the affected service recovers within 15 minutes. For this project the monthly measure is replaced by the production period up to the final delivery (TD-09, §4.4). |
 | RNF-11 | **Security**: data, credentials, and sensitive configuration must be protected. | Secrets are not stored in source code, access is controlled by profile, and security tests are performed. |
 | RNF-12 | **Testability and quality**: the system must be validated automatically. | Unit, integration, system/end-to-end, and failure tests exist, together with static analysis. |
 | RNF-13 | **Deployability**: components must be packaged and deployed automatically. | Components are containerized, artifacts are versioned, and deployment is performed by the CI/CDE/CD pipeline (continuous integration, delivery, and deployment). |
@@ -97,7 +97,7 @@ the amended Q-08 decision in §4.2.
 | TD-02 | **Shared database:** one PostgreSQL database with one schema per service (`core`, `ticketing`, `notification`). Flyway runs per service on its own schema. All services use the same database credentials (`DEV_DB_PASSWORD` in development), as in the 2026-11-10 rationale; the table-ownership rule is enforced by review, not by database rights. | Closes the item pending in `tech-stack.md`. |
 | TD-03 | **Purchase:** no payment simulation. A purchase is confirmed immediately and records the price paid; the request carries an idempotency key so a retry never creates a second ticket. | RF-09, RNF-05; no payment component. |
 | TD-04 | **Occupancy:** the occupancy of a trip is the number of successful validations on it (boardings only; the system has no alighting data, which is recorded as a limitation). Each trip has a capacity (fictitious default: 80). Staff see the numbers; passengers see a level: Low (under 50%), Medium (50 to 85%), High (over 85%). | RF-13, RF-14: rule for passengers defined. |
-| TD-05 | **Targets:** under normal load (10 concurrent users for 15 minutes), 95% of consultations answer in under 2 s and 95% of validations in under 1 s (RNF-09). Passenger consultation availability is at least 99.5% in each calendar month of production, measured by monitoring; after a simulated failure is introduced, the affected service recovers within 15 minutes (RNF-10). | Measurable targets for 012 and 013. |
+| TD-05 | **Targets:** under normal load (10 concurrent users for 15 minutes), 95% of consultations answer in under 2 s and 95% of validations in under 1 s (RNF-09). Passenger consultation availability is at least 99.5% in each calendar month of production, measured by monitoring; after a simulated failure is introduced, the affected service recovers within 15 minutes (RNF-10). The availability period was amended by TD-09 (§4.4). | Measurable targets for 012 and 013. |
 | TD-06 | **History (RF-21, RNF-07):** keep, without deletion during the project, validations, ticket state changes, disruptions and their changes, timetable versions, subscriptions and notifications. Staff can consult them; passengers see their own tickets, validations and notifications. | Scope of 011. |
 | TD-07 | RF-05 and RF-19 describe the same requirement and are treated as one; both identifiers stay valid and are cited together. | Avoids duplicate work in 004. |
 
@@ -116,6 +116,24 @@ the amended Q-08 decision in §4.2.
 | ID | Decision | Impact |
 |---|---|---|
 | TD-08 | **Rate limiting (RNF-11):** the API gateway (Nginx, `infra/dev/gateway/nginx.conf`) limits requests per client IP address, on its HTTPS server (port 443; port 80 only answers `/gateway/health` and redirects to HTTPS). **Sign-in** (`POST /api/session`) and **registration** (`POST /register`): 5 per minute. **Prefetches** (pages Next.js fetches ahead for the links on screen, header `Next-Router-Prefetch: 1`): 300 per minute, apart from the general limit (2026-12-08: one person browsing got 429 on 115 of 228 requests under the general limit alone). **Every other request:** 60 per minute. Next.js build files (`/_next/static/`) are not counted. Above a limit the gateway answers `429` with a JSON `message` and `Retry-After: 60`. `core` is published only on the host's loopback (`127.0.0.1:8080`), so browsers cannot reach it without passing through the gateway. The services themselves have no per-account limit. A change to `nginx.conf` recreates the gateway on deployment (`GATEWAY_CONFIG_HASH`; before PR #107 the limits of #105 had not reached the VMs). | Every feature: browser traffic is limited at the gateway, not in each service; a new public entry point must go through the gateway. The RNF-09 load test (`tests/performance/`, TD-05) runs from one IP through the gateway and keeps the run at about 50 requests a minute, under the general limit; a 429 fails it. Its passing run of 2026-12-08 was made before the limits were active on the development VM (`tests/performance/README.md`). |
+
+### 4.4 Decision of 2026-12-08 (to be confirmed by the team)
+
+**Source:**
+- Proposed by @rodrigomanao on 2026-12-08, in PR #114, after the 012 tests on the development VM. It is recorded in
+  `Registo-de-Prompts.md`, PR-2026-12-08-13.
+- Issue #56 (RNF-10) belongs to @hramos08. The decision holds once the team approves PR #114. Until then it is a
+  proposal.
+- It is a team decision, not a change to the project statement.
+
+**Why:**
+- TD-05 asks for 99.5% availability "in each calendar month of production".
+- Production has run with monitoring since 2026-12-08, and the final delivery is 2026-12-11.
+- So no full calendar month of production exists within the project, and the criterion could never be checked.
+
+| ID | Decision | Impact |
+|---|---|---|
+| TD-09 | **Availability period (RNF-10, amends TD-05).** Passenger consultation availability is at least **99.5% over the production period, from the start of production monitoring (2026-12-08) to the final delivery**. It is measured by the monitoring of 013: the recording rule `metro:consultation_availability:30d` (`infra/dev/monitoring/rules.yml`), on the production Prometheus, read in the Grafana *Services* dashboard. That rule averages over 30 days, so while production is younger than 30 days it covers the whole period. The 15-minute recovery after a simulated failure is unchanged. The monthly target stays the operating target after the delivery. | 013 records the value before the delivery. #56 (RNF-10) can close once it is recorded. The report states that the period was shortened and why. |
 
 ## 5. Initial Component Breakdown
 

@@ -3932,6 +3932,27 @@ deleted after use.
 **Human review and intervention:** @rodrigomanao ran the tests on the VM and commits. The owners confirm the closing of
 their issues.
 
+### PR-2026-12-08-13 — RNF-10: availability over the production period (TD-09, proposed)
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** issue #56, `Structure.md` RNF-10 and TD-05, `infra/dev/monitoring/rules.yml`, 013 `tasks.md`
+
+**Prompt:** "and issue 56". The AI explained that the recovery criterion is met but "99.5% in each calendar month of
+production" cannot be shown before the delivery. It offered two options: comment and leave the issue open, or have
+the team amend the criterion. The answer was: "do option 2".
+
+**Effect:**
+- `Structure.md` §4.4 and TD-09 (new): availability is measured over the production period, from 2026-12-08 to the
+  delivery, with the existing recording rule.
+- The RNF-10 and TD-05 rows point to TD-09.
+- TD-09 is marked **to be confirmed by the team** in PR #114.
+- No value is claimed yet. 013 T015 (new) records it before the delivery and then closes #56.
+
+**Human review and intervention:** @rodrigomanao chose the option. @hramos08 (owner of #56) and the team confirm it by
+approving PR #114.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
