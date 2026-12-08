@@ -54,6 +54,17 @@ export STAFF_SEED_ACCOUNTS="${STAFF_SEED_ACCOUNTS:-}"
 export RABBITMQ_PASSWORD
 export METRO_JWT_PUBLIC_KEY="${METRO_JWT_PUBLIC_KEY:-}"
 
+# HTTPS (013, 2026-12-07). The gateway serves the site on GATEWAY_TLS_PORT (443 unless the environment says
+# otherwise, for a network that drops 443) with this VM's certificate in $STATE_DIR/tls, and port 80 redirects.
+export GATEWAY_TLS_PORT="${GATEWAY_TLS_PORT:-443}"
+if [[ "$GATEWAY_TLS_PORT" == 443 ]]; then export HTTPS_PORT_SUFFIX=""; else export HTTPS_PORT_SUFFIX=":$GATEWAY_TLS_PORT"; fi
+export TLS_DIR="$STATE_DIR/tls"
+
+# The gateway's configuration is a mounted file: its hash, as a label of the service (compose.yaml), makes
+# `compose up` recreate the gateway when the file changes, instead of keeping the old one running.
+GATEWAY_CONFIG_HASH="$(sha256sum "$(dirname "$COMPOSE_FILE")/gateway/nginx.conf" | cut -c1-16)"
+export GATEWAY_CONFIG_HASH
+
 # Application images built by CI for every commit, and those that only exist
 # for commits from U6 on.
 REQUIRED_APPS=(core web)
@@ -84,19 +95,43 @@ current_tag() {
   echo "$tag"
 }
 
+# The VM's self-signed certificate, made once and kept across deployments and rollbacks (the key never leaves
+# the VM). Named for localhost, the VM's host name and its addresses, so browsers on the DEI network can accept it.
+ensure_certificate() {
+  if [[ -s "$TLS_DIR/cert.pem" && -s "$TLS_DIR/key.pem" ]]; then return 0; fi
+  if ! command -v openssl >/dev/null; then
+    log "openssl is needed to make the HTTPS certificate"
+    return 1
+  fi
+  local san address
+  san="DNS:localhost,DNS:$(hostname),IP:127.0.0.1"
+  for address in $(hostname -I 2>/dev/null); do
+    if [[ "$address" != *:* ]]; then san+=",IP:$address"; fi
+  done
+  mkdir -p "$TLS_DIR"
+  chmod 700 "$TLS_DIR"
+  openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 825 \
+    -subj "/CN=MetroIsJustABus $METRO_ENV" -addext "subjectAltName=$san" \
+    -keyout "$TLS_DIR/key.pem" -out "$TLS_DIR/cert.pem" 2>/dev/null || return 1
+  chmod 600 "$TLS_DIR/key.pem"
+  chmod 644 "$TLS_DIR/cert.pem"
+  log "made a self-signed HTTPS certificate for $san"
+}
+
 # Wait until core and web answer on the host ports, the gateway answers on port
-# 80 (its own health, the web through it) and every optional service that runs
-# answers /health through the gateway.
+# 80 (its own health) and over HTTPS (the web through it), and every optional
+# service that runs answers /health through it. -k: the certificate is self-signed.
 verify() {
   local ok app
+  local site="https://localhost:$GATEWAY_TLS_PORT"
   for _ in $(seq 1 30); do
     ok=1
     curl -fsS -o /dev/null http://localhost:8080/health || ok=0
     curl -fsS -o /dev/null http://localhost:3000/ || ok=0
     curl -fsS -o /dev/null http://localhost/gateway/health || ok=0
-    curl -fsS -o /dev/null http://localhost/ || ok=0
+    curl -fsSk -o /dev/null "$site/" || ok=0
     for app in "$@"; do
-      curl -fsS -o /dev/null "http://localhost/api/$app/health" || ok=0
+      curl -fsSk -o /dev/null "$site/api/$app/health" || ok=0
     done
     if [[ $ok == 1 ]]; then return 0; fi
     sleep 2
@@ -125,6 +160,8 @@ run_tag() {
     db rabbitmq "${REQUIRED_APPS[@]}" ${present[@]+"${present[@]}"} gateway || return 1
   verify ${present[@]+"${present[@]}"} || return 1
 }
+
+ensure_certificate || { log "no HTTPS certificate; nothing was changed"; exit 1; }
 
 CURRENT="$(current_tag)"
 PREVIOUS="$(read_state previous_tag)"

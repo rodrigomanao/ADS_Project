@@ -3539,6 +3539,81 @@ student did not say what was tested or the result.
 
 **Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
 
+### PR-2026-12-07-02 — HTTPS on the development and production VMs
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright, Docker (Ubuntu 24.04, ShellCheck 0.10.0)
+- **Context:** the earlier analysis of HTTPS (option B: self-signed certificate at the gateway), `infra/dev/gateway/nginx.conf` after PR #105, `infra/dev/compose.yaml`, `.github/scripts/deploy.sh`, the deploy, promote and rollback workflows, `Makefile`
+
+**Prompt:** "I have just merged a colleague's changes. I still want to move from HTTP to HTTPS on the VMs, both development and production."
+
+**Effect:**
+- Branch `013-https` from `003-staff-ui` (the smoke test of the deployment exists only there).
+- `nginx.conf` (now a template of the nginx image): HTTPS on 443 with TLS 1.2 and 1.3 and the environment's certificate; port 80 answers `/gateway/health` and redirects the rest to HTTPS; the rate limits and headers of PR #105 unchanged; no HSTS (self-signed).
+- `compose.yaml`: port 443 (`GATEWAY_TLS_PORT`), the certificate directory `TLS_DIR` mounted read-only, `HTTPS_PORT_SUFFIX` for the redirect.
+- `deploy.sh`: makes the VM's self-signed certificate once in `~/metro-state/<env>/tls/` (named for localhost, the host name and the VM's addresses; key 600) and keeps it; checks the site and services over `https://localhost` (`curl -k`). `deploy.yml`, `promote.yml`, `rollback.yml`: pass the optional environment variable `GATEWAY_TLS_PORT`; the smoke test runs over HTTPS (`playwright.config.ts`: `E2E_IGNORE_HTTPS_ERRORS`).
+- Web: `isHttps` in `lib/session.ts` (reads `X-Forwarded-Proto`) for the `Secure` flag of the session cookie at sign-in and after registering.
+- `Makefile`: a local self-signed certificate in `.local/tls/`, HTTPS on `https://localhost:8443`, `http://localhost:8000` redirects, `make health` over HTTPS.
+- Docs: `Pipeline.md` §11, `tech-stack.md`, the 013 line of `Team-Plan.md`.
+- **Tests:** the session cookie is `Secure` with `X-Forwarded-Proto: https` and not over HTTP (sign-in and registration).
+- **Checks:** web lint, typecheck, 652 tests; `check-workflows.sh`; ShellCheck 0.10.0 on `deploy.sh` (one warning found and fixed). On `make up`: redirect keeping path and query, TLS 1.2 and 1.3, `Secure; HttpOnly` cookie after signing in and after registering through the browser over HTTPS, smoke test 4/4 over HTTPS in the Playwright image. The certificate step run on Ubuntu 24.04 (made once, kept on the next run). **Not run on the VMs**; port 443 from the VPN checked afterwards (PR-2026-12-07-03).
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews the change before merging.
+
+### PR-2026-12-07-03 — Port 443 reachable from the DEI VPN
+
+- **Date used:** 2026-12-07
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; `nc`, `curl`
+- **Context:** the HTTPS change of PR-2026-12-07-02, which needed port 443 checked from the VPN
+
+**Prompt:** "I have just connected to the DEI VPN. See if you can reach them."
+
+**Effect:**
+- `nc -vz` from the VPN: development `10.17.0.203` (port 80 open; 443, 8443 and 8080 refused) and production `10.17.0.202` (80 and 8080 open; 443 and 8443 refused); `10.17.0.151`, the development address before 2026-11-26, does not answer. Refused means the network lets the port through and nothing listens yet, so HTTPS stays on 443 and `GATEWAY_TLS_PORT` is not needed.
+- Both sites answer over HTTP (`/gateway/health`, the home page and `/api/ticketing/health`); production's core `/health` answers on 8080, which development refuses since PR #105 bound it to the VM's loopback.
+- `Documentation/Pipeline.md` §11: the check recorded; the note that core's 8080 stays reachable over HTTP corrected (PR #105).
+
+**Human review and intervention:** @rodrigomanao connected the VPN and asked for the check.
+
+### PR-2026-12-08-01 — Post-merge check of #106 on dev, RNF-09 load test, gateway configuration fix
+
+- **Date used:** 2026-12-07 and 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; GitHub CLI; k6 0.57.0 in Docker; Playwright on the development VM and the local stack
+- **Context:** #106 merged and deployed to development; branch `013-https` updated from `main`
+
+**Prompt:** "OK, now check that everything was done well. I already merged and the smoke test already passed on dev; see that all is well and tell me if there are issues to close. I already updated the branch. Can't that .claude folder go, since it was only a skill I ended up installing on the system? And the .playwright folder too. Also do the thing of users using the app for 15 minutes, as you said. Finally tell me what is left to do and explain everything you changed." Later: "So is the 10 users in 15 minutes established?", "I didn't understand, do I have to merge and then see it run?", "OK, tell me when it ends", "How does that work, with the users? Explain how it works and what they try to do." And, asked how to keep the site usable under the gateway limit: chose "a separate quota for prefetches".
+
+**Effect:**
+- **Checked, no change:** Deploy run 47818821353 of `a5ef7ce` (merge of #106): containers healthy, smoke test 4 passed, status "can be promoted". From the DEI VPN the public pages answer 200 and the staff pages redirect to sign-in. An earlier CI run of the #106 branch failed once in `ValidationFlowTest.aRequestSentSeveralTimesAtOnceIsDecidedOnce` (007): the request was decided once but no `TicketValidated` event was written (0 instead of 1); passed on the next run. Reported to the owner of 007, not changed.
+- **Local folders removed** (never in git: git-ignored or empty): `.claude/`, `.agents/`, `skills-lock.json` (the `impeccable` and `playwright-cli` skills, also installed for the user in `~/.claude/skills`) and the empty `.playwright/`.
+- **010 T019 done:** first smoke run on the development VM recorded in `validation.md` and ticked in `tasks.md`.
+- **RNF-09 (012):** new `tests/performance/rnf-09.k6.js` and `README.md`. k6 runs in Docker, no dependency added; the choice of k6 is a proposal for the team to confirm in `tech-stack.md`. 10 simulated passengers for 15 minutes against the development VM: 748 consultations p95 136 ms (target < 2 s), 178 validations p95 108 ms (target < 1 s), no failure, no 429: **pass**. A test passenger (`load-test-…@example.test`) was registered on the development VM through the site; its password is kept outside the repository. A first run was lost when the laptop dropped the VPN and is not counted.
+- **Found and fixed (013, `deploy.sh`):** the rate limits of #105 were not active on the development VM (90 quick requests all 200; 9 wrong sign-ins, no 429). `nginx.conf` is mounted, so `compose up` kept the old gateway running. `infra/dev/compose.yaml` gives the gateway a label with the file's hash, set by `.github/scripts/deploy.sh` and the `Makefile`, so a new `nginx.conf` recreates it.
+- **Found and fixed (gateway, decision of @rodrigomanao, to be confirmed by @hramos08 who made #105):** with the limits active, one person browsing for 2 minutes got 429 on 115 of 228 requests, 174 of them Next.js prefetches of the links on screen. `nginx.conf`: prefetches (`Next-Router-Prefetch: 1`) now have their own limit, 300 a minute per address (burst 150), apart from the general 60. `Pipeline.md` §11 records both.
+- **Checks:** ShellCheck on `deploy.sh` and `check-workflows.sh` pass; `nginx -t` passes. On `make up`, the gateway is recreated after a one-line change to `nginx.conf`; with the new limits, 2 minutes of browsing give no 429, 75 quick API requests give 61 answered and 14 refused (429), and sign-in is still limited. Not run on the VMs: they get it on the deploy after `013-https` is merged.
+
+**Human review and intervention:** @rodrigomanao connected the VPN, chose the separate limit for prefetches, and reviews it before committing. @hramos08 should confirm the prefetch limit in the PR.
+
+### PR-2026-12-08-02 — History filter "Show" button and "Older …" buttons
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright on the local stack
+- **Context:** screenshots of the staff History filter row ("Show" lower than the fields) and of "Older attempts" (a link with the site's underline drawn inside a pill)
+
+**Prompt:** "Finally fix these buttons."
+
+**Effect:**
+- `app/ui/StaffMotion.tsx`: the entrance tweens are `fromTo` with explicit ends and clear their styles when done. A `from()` takes its end from where the element is when it starts; the "Show" button, whose CSS transition was still moving it, kept `translate(0, 10px)` and sat 10 px below the fields.
+- `globals.css`: the filter row's "Show" is 52 px, as tall as the fields beside it.
+- `app/staff/history/page.tsx` ("Older attempts", "Older changes") and `app/account/history/page.tsx` ("Older attempts", "Older notifications"): the links are the site's outline button (`btn btn--outline`), so the underline every link has no longer shows inside them.
+- **Checks:** typecheck, web lint, 655 tests pass. On `make up`: "Show", the result pills and the ticket field all end at the same line and are 52 px; no inline transform is left on "Show"; an "Older attempts" with the page's markup shows as an outline button with no underline (48 px). No real "Older" link was shown, as the local data has fewer records than a page.
+
+**Human review and intervention:** @rodrigomanao asked for it and reviews it before committing.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

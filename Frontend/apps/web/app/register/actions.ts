@@ -2,7 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { callCore, readSession, SESSION_COOKIE, sessionCookieOptions, type ApiError, type Profile } from "../../lib/session";
+import { callCore, isHttps, readSession, SESSION_COOKIE, sessionCookieOptions, type ApiError, type Profile } from "../../lib/session";
 import type { RegistrationField, RegistrationState } from "./state";
 
 const FIELDS: readonly RegistrationField[] = ["name", "email", "password"];
@@ -22,7 +22,7 @@ async function signIn(email: string, password: string): Promise<boolean> {
   try {
     const { status, body } = await callCore<LoginResponse>("/api/v1/auth/login", { method: "POST", body: { email, password } });
     if (status !== 200 || !body || !("accessToken" in body) || !readSession(body.accessToken)) return false;
-    const secure = (await headers()).get("x-forwarded-proto") === "https";
+    const secure = isHttps(await headers());
     (await cookies()).set(SESSION_COOKIE, body.accessToken, sessionCookieOptions(body.expiresIn, secure));
     return true;
   } catch {

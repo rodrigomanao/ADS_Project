@@ -89,6 +89,8 @@ jobs:
           STAFF_SEED_ACCOUNTS: ${{ secrets.STAFF_SEED_ACCOUNTS }}
           RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
           METRO_JWT_PUBLIC_KEY: ${{ vars.METRO_JWT_PUBLIC_KEY }}
+          # HTTPS port of the gateway (013); empty means 443. Set it on the environment if the network drops 443.
+          GATEWAY_TLS_PORT: ${{ vars.GATEWAY_TLS_PORT }}
         run: bash .github/scripts/deploy.sh deploy
 
       # 010 O-01: the deployed site, as a visitor sees it through the gateway (home with core's lines, tickets
@@ -99,9 +101,12 @@ jobs:
       # "Rollback" returns to the previous one).
       - name: Smoke test the deployed site (Playwright)
         working-directory: Frontend/apps/web
+        env:
+          GATEWAY_TLS_PORT: ${{ vars.GATEWAY_TLS_PORT }}
+        # Over HTTPS since 013; the certificate is self-signed, so the browser is told to accept it.
         run: |
           docker run --rm --network host --user "$(id -u):$(id -g)" \
-            -e HOME=/tmp -e E2E_BASE_URL=http://localhost -e E2E_CHANNEL= \
+            -e HOME=/tmp -e E2E_BASE_URL="https://localhost:${GATEWAY_TLS_PORT:-443}" -e E2E_IGNORE_HTTPS_ERRORS=1 -e E2E_CHANNEL= \
             -v "$PWD":/work -w /work \
             mcr.microsoft.com/playwright:v1.65.2-noble \
             sh -c 'npm ci --ignore-scripts --no-audit --no-fund && npx playwright test e2e/smoke.spec.ts'

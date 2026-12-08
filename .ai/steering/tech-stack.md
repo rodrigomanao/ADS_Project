@@ -107,7 +107,8 @@ type-safe frontend integration.
 ### Why an API Gateway?
 Nginx (Traefik was the alternative) provides a single entry point for the web application, routing
 requests to internal services while centralizing concerns such as TLS termination
-and traffic management.
+and traffic management. Since 2026-12-07 it terminates HTTPS on each VM with a self-signed certificate made
+on the VM (the VMs have no public domain); see `Documentation/Pipeline.md` §11.
 
 ### Why Flyway?
 Flyway versions database schema changes alongside the service code, making

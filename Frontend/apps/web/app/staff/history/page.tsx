@@ -178,6 +178,7 @@ async function Validations({ token, params, from, to }: { token: string; params:
           {answer.data.before && (
             <p className="history-more">
               <Link
+                className="btn btn--outline"
                 href={link({
                   ...params,
                   tab: "validations",
@@ -520,6 +521,7 @@ async function Notifications({ token, params, from, to }: { token: string; param
           {changes.data.before && (
             <p className="history-more">
               <Link
+                className="btn btn--outline"
                 href={link({
                   ...params,
                   tab: "notifications",

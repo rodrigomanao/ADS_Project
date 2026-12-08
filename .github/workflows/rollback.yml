@@ -54,4 +54,6 @@ jobs:
           STAFF_SEED_ACCOUNTS: ${{ secrets.STAFF_SEED_ACCOUNTS }}
           RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
           METRO_JWT_PUBLIC_KEY: ${{ vars.METRO_JWT_PUBLIC_KEY }}
+          # HTTPS port of the gateway (013); empty means 443. Set it on the environment if the network drops 443.
+          GATEWAY_TLS_PORT: ${{ vars.GATEWAY_TLS_PORT }}
         run: bash .github/scripts/deploy.sh rollback
