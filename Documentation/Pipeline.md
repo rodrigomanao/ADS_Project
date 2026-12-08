@@ -239,6 +239,12 @@ the job summary says so. Details and decisions: `.ai/sdd/specs/013-production-an
 
 **Old images (2026-12-08).** Each deployment pulls the four application images of a new commit, tagged with its SHA. `deploy.sh` ran `docker image prune -f`, which removes only untagged images, so every version stayed on the VM. On the development VM, 158 images (16 GB) filled the 23 GB disk, and the first deployment with monitoring (run 47973342424) failed with "No space left on device". The site kept running. After `docker image prune -af` by hand (4.99 GB freed; 35% used), the re-run was green. `deploy.sh` now removes, after a successful deployment or rollback, the application images (`ghcr.io/rodrigomanao/ads_project/*`) other than the live and the previous version. An older one is pulled again from GHCR if it is ever needed; images in use are never removed. Checked with the Docker test double (deploy, rollback, failed dump) and ShellCheck.
 
+**Production, 2026-12-08 (013 T012, T013).**
+- **Promotion:** `49094cc` was promoted by run [48158766781](https://github.com/rodrigomanao/ADS_Project/actions/runs/48158766781) (green). The VM made its certificate (`CN=MetroIsJustABus prod`), the dump `before-49094cc` was written, and monitoring started.
+- **Checked from the VPN:** HTTPS 200 on the site and on both services' health; `/grafana/login` 200; HTTP 301 to HTTPS with path and query kept; port 8080 closed.
+- **Rollback, first time on production:** run [48159785043](https://github.com/rodrigomanao/ADS_Project/actions/runs/48159785043) went to `b48156b`, and run [48160774815](https://github.com/rodrigomanao/ADS_Project/actions/runs/48160774815) back to `49094cc`. Both green, in 46 s and 79 s; the site answered afterwards.
+- **Memory:** production has 1.9 GiB of memory (development 7.7 GiB). With monitoring, 525 MiB stayed available right after the promotion. Monitoring used about 275 MiB on development.
+
 **Backups (013, RNF-14, 2026-12-08).** The `backup` service dumps the whole database
 (`pg_dump --format=custom`, every schema) once a day into `~/metro-state/<env>/backups/` and deletes dumps older than
 14 days. `deploy.sh deploy` takes one more, `metro-<time>-before-<sha>.dump`, before it starts new images, because a

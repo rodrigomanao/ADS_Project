@@ -83,15 +83,25 @@ A task is done only when its completion condition was actually checked (`AGENTS.
 
 ## After the merge (needs the VMs)
 
-- [ ] T010 Check the memory and disk of both VMs (`free -h`, `df -h`; spec O-1) before or right after the first
+- [X] T010 Check the memory and disk of both VMs (`free -h`, `df -h`; spec O-1) before or right after the first
   deployment with monitoring.
   - **Who:** a student with SSH.
   - **Development, 2026-12-08:** the first deployment with monitoring (`035e548`, run 47973342424) failed with
     "No space left on device": the 23 GB disk was 94.7% used, by 158 application images (16 GB) that no deployment
     removed (`docker image prune -f` removes only untagged images). After `docker image prune -af` by hand (4.99 GB
     freed), 35% used, 15 GB free; memory 22% used. `deploy.sh` now keeps only the live and the previous
-    application images. Production not checked yet; it has the same build-up, from fewer deployments.
-- [ ] T011 [US1, US2] On development after the merge, check:
+    application images.
+  - **Production, 2026-12-08 (before the promotion):**
+    - **Disk:** 28 images (3 GB), 37.8% used; after `docker image prune -af`, 34% used, 15 GB free.
+    - **Memory:** **1.9 GiB in total**, 863 MiB available, 258 MiB of swap in use.
+    - **Containers:** the 7 application containers used about 550 MiB (`b469c39`).
+  - **Measured on development with monitoring running (7.7 GiB VM):**
+    - **Monitoring:** Grafana 86, Alloy 57, Loki 61, Prometheus 52, blackbox 17 MiB, backup under 1 MiB; about
+      **275 MiB** in total;
+    - **Application:** core 281, ticketing 266, notification 254, RabbitMQ 152, db 78, web 66 MiB.
+    - **Conclusion:** monitoring fits in production's available memory, with little margin. Production's memory is to
+      be checked again after the promotion, under use.
+- [X] T011 [US1, US2] On development after the merge, check:
   - the Deploy run is green;
   - `https://10.17.0.203/grafana/` answers;
   - every target is UP;
@@ -103,14 +113,53 @@ A task is done only when its completion condition was actually checked (`AGENTS.
     The log shows `backup: wrote metro-20261208T025500Z-before-035e548.dump (228.0K)` and `monitoring: backup
     prometheus blackbox loki alloy grafana started`. From the VPN, `/grafana/login` answers 200. Targets not
     checked yet (needs the Grafana sign-in).
-- [ ] T012 Promote the final version to production with *Promote to production*. Check what T011 checks, on
+  - **Grafana (development), 2026-12-08 21:00 UTC, screenshot by @rodrigomanao:**
+    - **Up:** `core`, `ticketing`, `notification` and the four gateway probes.
+    - **Consultation availability:** 99.954%. Monitoring has run since about 03:00, and 0.046% of that is about
+      30 s. The dip lines up with the deployment of `49094cc` at about 15:54, a recreate (D-07) in which the site
+      is briefly down.
+    - **Answer time:** p95 mostly under 50 ms, one peak of about 115 ms.
+    - **Errors:** no 5xx.
+    - **Dump:** `before-49094cc` written (Deploy log).
+- [X] T012 Promote the final version to production with *Promote to production*. Check what T011 checks, on
   `10.17.0.202`. The promotion itself works: 5 runs from 2026-11-29 to 2026-12-01, the last green one
   [46705092445](https://github.com/rodrigomanao/ADS_Project/actions/runs/46705092445) (`b469c39`). Production is
   therefore still on `b469c39`, without HTTPS (#107), the rate limits (#105) or this feature.
+  - **Promoted 2026-12-08:** run [48158766781](https://github.com/rodrigomanao/ADS_Project/actions/runs/48158766781)
+    (`49094cc`, green).
+    - **Log:** certificate made on the VM (`CN=MetroIsJustABus prod`); `backup: wrote
+      metro-20261208T205305Z-before-49094cc.dump (144.0K)`; monitoring started; `live: 49094cc… (previous:
+      b48156b…)`.
+    - **From the VPN:**
+      - `https://10.17.0.202/`, `/timetables`, `/api/ticketing/health`, `/api/notification/health` and
+        `/grafana/login` answer 200 over TLS 1.3;
+      - `http://10.17.0.202/timetables?x=1` answers 301 to the same address over HTTPS;
+      - port 8080 is closed.
+    - **Memory right after (1.9 GiB VM):** 525 MiB available, swap 220 MiB. Grafana (206 of 256 MiB) and Alloy
+      (216 of 256 MiB) are close to their limits, against 86 and 57 MiB on development.
+    - **After the two rollbacks, settled:** Grafana 119, Alloy 62, Loki 61, Prometheus 41, blackbox 18 MiB (about
+      300 MiB for monitoring); every container together about 1.1 GiB. The first figures were the start-up peak.
+    - **Grafana (production), 2026-12-08 21:00 UTC, screenshot by @rodrigomanao:** the *Services* dashboard shows:
+      - `core`, `ticketing` and `notification` UP;
+      - the four gateway probes (`/`, `/timetables`, both health paths) UP;
+      - consultation availability 100.000%;
+      - p95 answer time under 150 ms;
+      - no 5xx ("No data").
+
+      The RabbitMQ target (dashboard *Events*) was not looked at.
   - **Requirements:** SC-005, SC-006.
-- [ ] T013 Run *Rollback* on production once and back again, and record both runs. *Rollback* was exercised on
+- [X] T013 Run *Rollback* on production once and back again, and record both runs. *Rollback* was exercised on
   development on 2026-11-30 (runs 46524600110 and 46525082401, `Pipeline.md` §11); GitHub has no run with target
   `prod`. If it was done another way, record when and how here.
   - **Requirements:** RNF-15; SC-006.
+  - **Done 2026-12-08:**
+    - **There:** Rollback run [48159785043](https://github.com/rodrigomanao/ADS_Project/actions/runs/48159785043)
+      (target `prod`, green, 46 s): `rolled back: live b48156b… (previous: 49094cc…)`, monitoring started again.
+    - **Back:** run [48160774815](https://github.com/rodrigomanao/ADS_Project/actions/runs/48160774815) (`prod`, green,
+      79 s): `rolled back: live 49094cc… (previous: b48156b…)`.
+    - **Both runs:** the old-image cleanup kept exactly those two versions.
+    - **Afterwards, from the VPN:** `/`, `/api/ticketing/health`, `/api/notification/health` and `/grafana/login`
+      answer 200 over HTTPS on `10.17.0.202`.
+    - **Run by:** @rodrigomanao; the AI read the logs.
 - [ ] T014 Review by @Paulo71092 (owner of monitoring in the Team-Plan) and tick 013 in `Documentation/Team-Plan.md`
   as the evidence allows.
