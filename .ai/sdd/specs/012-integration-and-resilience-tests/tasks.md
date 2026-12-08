@@ -29,12 +29,12 @@ A task is done only when its completion condition was actually checked (`AGENTS.
 - [X] T004 Record the local results.
   - **Done when:** `validation.md` has the date, target, commit and the output.
   - **Requirements:** FR-008.
-- [ ] T005 Run `passenger.spec.ts` against development after the merge, and record the run and SHA in
+- [x] T005 Run `passenger.spec.ts` against development after the merge, and record the run and SHA in
   `validation.md`. Use `E2E_BASE_URL=https://10.17.0.203`, `E2E_IGNORE_HTTPS_ERRORS=1`, and the development staff
   account in `E2E_STAFF_*` (never written to a file in the repository).
   - **Requirements:** SC-004.
-  - **Partly 2026-12-08, 22:46 UTC** (`cfeaf2c`): 5 passed and 1 skipped. The notification journey needs a development
-    staff account, which was not given. See `validation.md`. The box stays open until it runs with one.
+  - **Done 2026-12-08** (`cfeaf2c`). At 22:46 UTC, without a staff account: 5 passed, 1 skipped. At 23:19 UTC, with
+    the development staff account: 6 passed. See `validation.md`.
 - [ ] T006 Run `resilience.sh` on the development VM over SSH and record the result. On the VM, set:
   - `PROJECT=metro-dev`;
   - `BASE=https://localhost`;

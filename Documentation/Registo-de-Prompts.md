@@ -3887,6 +3887,27 @@ things to the people responsible."
 
 **Human review and intervention:** @rodrigomanao asked for it and commits. @hramos08 should confirm that he takes 007.
 
+### PR-2026-12-08-11 — E2E on development with the staff account
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright
+- **Context:** 012 `passenger.spec.ts`, the development VM `https://10.17.0.203` (`cfeaf2c`)
+
+**Prompt:** "We have a staff account on dev too." That was followed by how to store the credentials safely, a fix of the
+`read` command for zsh, and "I wanted to confirm the password was right".
+
+**Effect:**
+- The credentials were kept out of the chat. The student typed them into a local file outside the repository
+  (`~/.metro-dev-staff`, mode 600).
+- A sign-in check reached `/staff` and `/staff/disruptions`. Only the email and the password length were shown.
+- The full suite ran on development: **6 passed**, including the notification journey. The test closed the disruption
+  it created.
+- 012 T005 is now ticked, and `validation.md` records both runs.
+
+**Human review and intervention:** @rodrigomanao provided the account and commits. The local credentials file should be
+deleted after use.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

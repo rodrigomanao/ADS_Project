@@ -85,6 +85,26 @@ was created, because the staff journey was skipped.
 The notification journey (a staff delay reaching a follower's inbox) was checked on development by hand in Chrome on
 2026-12-08 (009 `validation.md`, PR-2026-12-08-05), not by this suite.
 
+### End to end with the staff account, 23:19 UTC
+
+The same command, run again with the development staff account in `E2E_STAFF_EMAIL` and `E2E_STAFF_PASSWORD`. They
+were read from a file outside the repository (`~/.metro-dev-staff`, mode 600) and never printed. The deployed commit
+was still `cfeaf2c`.
+
+```
+✓ 1 consultation: the network, a line's stops and the timetables answer without an account (1.7s)
+✓ 2 account: register as a passenger and land on the account (1.3s)
+✓ 3 errors are said plainly: a wrong password, an email already used (846ms)
+✓ 4 purchase and validation: buy a single ticket, validate it once; then it is no longer offered (1.7s)
+✓ 5 subscription: follow a line, turn a kind of change off and on, stop following (3.0s)
+✓ 6 notification of a disruption (needs a staff account) › a passenger who follows a line is told when staff record a delay on it (7.9s)
+6 passed (17.1s)
+```
+
+**Data written**:
+- one more test passenger, ticket and validation;
+- one "E2E 012 delay" disruption on República – Serpins, which the test closed at its end.
+
 ### Resilience
 
 Not run on development yet (T006).
