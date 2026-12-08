@@ -3801,6 +3801,32 @@ has to be checked before promotion.
 **Human review and intervention:** @rodrigomanao ran every command on the VMs and the three production workflows. He
 commits.
 
+### PR-2026-12-08-09 — Pipeline.md static-analysis line; RNF-09 load test again; flaky test on main
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; k6 0.57.0 in Docker
+- **Context:** the issues to close (the AI found `Pipeline.md` line 30 out of date); the CI of `main` after #113
+
+**Prompts:** "Give me the description and say whether any issue can be closed." Then "the merge to main did not work".
+Then "yes, fix line 30 of Pipeline.md and run the 15-minute test".
+
+**Effect:**
+- **The failed merge of #113.** The CI of `main` failed in 007's `ValidationFlowTest`
+  (`anAcceptedValidationIsAnnouncedWithTheFieldsOfTheContract`: no `TicketValidated` event, 0 instead of 1). The same
+  file failed the same way once before. The AI re-ran the failed jobs: green, and Deploy `cfeaf2c` went on. The test
+  was not changed; to be reported to the owner of 007.
+- **`Pipeline.md`, the "Not included yet" line (Milestone 2).** It now lists:
+  - what exists: Checkstyle failing the build in the three Java services, ESLint, gitleaks, automatic and manual
+    rollback, the smoke test, and 012's end-to-end and failure tests (by hand);
+  - what does not: SpotBugs, Sonar, CodeQL, coverage, mutation.
+- **RNF-09 again on development**, under the final conditions (HTTPS, limits active, monitoring): 755 consultations
+  p95 157 ms, 164 validations p95 125 ms, no 429, no failure, so it passes. Recorded in `tests/performance/README.md`,
+  whose run command now uses HTTPS.
+
+**Human review and intervention:** @rodrigomanao asked for both and commits. The issue descriptions were proposals;
+each owner closes their own.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.

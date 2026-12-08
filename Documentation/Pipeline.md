@@ -27,7 +27,16 @@ Since 2026-11-10 two components have minimal code (PR-2026-11-10-04):
 
 Both have a multi-stage `Dockerfile` with a non-root user and a health check, so the `Image` and `Publish` jobs now build real images. `ticketing` and `notification` still contain only a README and are skipped.
 
-Not included yet: automatic rollback of a failed deployment (RNF-15; recovery is by redeployment, see section 8), static analysis for the Java services (Checkstyle, SpotBugs, Sonar), coverage and mutation tests, CodeQL, and end-to-end tests. They should be added as extra jobs listed in `needs` of the CI gate.
+Static analysis and further tests:
+- **Static analysis (state on 2026-12-08):**
+  - Checkstyle in all three Java services (`core`, `ticketing`, `notification`), bound to the `validate` phase with `failOnViolation`, so a style violation fails `./mvnw verify` and the CI job;
+  - ESLint for the web (`--max-warnings=0`);
+  - gitleaks (job *Secret scan*) for secrets.
+- **Since added:**
+  - automatic rollback of a failed deployment (`deploy.sh` returns to the previous version when the new one is not healthy) and a manual *Rollback* workflow (section 11);
+  - the deployment smoke test (010);
+  - the end-to-end and failure tests of 012, run by hand against the local stack and development, not in CI (012 plan D-5).
+- **Still not included:** SpotBugs, Sonar, CodeQL, coverage and mutation tests.
 
 `.github/dependabot.yml` opens weekly pull requests to update the pinned action versions; they go through the same review.
 
