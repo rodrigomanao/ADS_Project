@@ -201,7 +201,7 @@ Proposed by the agent, not team decisions; to be confirmed in review.
   (`Structure.md` §4.1), in the plan (O-01).
 - **A-04**: A conflicting staff edit is refused instead of overwriting the other one.
 - **A-05**: One ticket per purchase; buying several means several purchases.
-- **A-06**: A pass ends as `EXPIRED`, not `USED`. Q-01 allows both; to be confirmed by @Paulo71092 (O-03).
+- **A-06**: A pass ends as `EXPIRED`, not `USED`. Q-01 allows both; to be confirmed by the owner of 007, @hramos08 (O-03; was @Paulo71092, who left on 2026-12-08).
 - **A-07**: The maximum lengths and the maximum price of FR-014 are technical bounds, not team decisions.
 - **Dependencies**: 005 for the signed-in session; U4 for the event contract (008 proposed a common envelope,
   not yet a team decision); 007 uses these tickets and records their use, and needs this contract.

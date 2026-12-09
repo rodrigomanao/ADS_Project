@@ -29,11 +29,13 @@ A task is done only when its completion condition was actually checked (`AGENTS.
 - [X] T004 Record the local results.
   - **Done when:** `validation.md` has the date, target, commit and the output.
   - **Requirements:** FR-008.
-- [ ] T005 Run `passenger.spec.ts` against development after the merge, and record the run and SHA in
+- [x] T005 Run `passenger.spec.ts` against development after the merge, and record the run and SHA in
   `validation.md`. Use `E2E_BASE_URL=https://10.17.0.203`, `E2E_IGNORE_HTTPS_ERRORS=1`, and the development staff
   account in `E2E_STAFF_*` (never written to a file in the repository).
   - **Requirements:** SC-004.
-- [ ] T006 Run `resilience.sh` on the development VM over SSH and record the result. On the VM, set:
+  - **Done 2026-12-08** (`cfeaf2c`). At 22:46 UTC, without a staff account: 5 passed, 1 skipped. At 23:19 UTC, with
+    the development staff account: 6 passed. See `validation.md`.
+- [x] T006 Run `resilience.sh` on the development VM over SSH and record the result. On the VM, set:
   - `PROJECT=metro-dev`;
   - `BASE=https://localhost`;
   - `SEED` to a file with the development staff account, made only for the run;
@@ -42,5 +44,7 @@ A task is done only when its completion condition was actually checked (`AGENTS.
   `jq` must be installed on the VM.
   - **Who:** a student with SSH.
   - **Requirements:** SC-004.
+  - **Done 2026-12-08, about 23:35 UTC** (`cfeaf2c`) by @rodrigomanao over SSH: 7 passed, 0 failed. See
+    `validation.md`.
 - [ ] T007 Review by @hramos08 (012 coordinator) and by the owners of the features the tests touch (004, 006, 007,
   009). Then tick 012 in `Documentation/Team-Plan.md` as the evidence allows.

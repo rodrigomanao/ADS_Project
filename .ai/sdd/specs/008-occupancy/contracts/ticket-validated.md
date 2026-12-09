@@ -1,7 +1,7 @@
 # Contract — `TicketValidated` (proposal to the owner of 007)
 
 **Version**: 1 | **Status**: Proposal of 2026-12-01 by the owner of 008 (consumer), to be agreed with
-@Paulo71092, owner of 007 and producer of this event (U4)
+@hramos08, owner of 007 and producer of this event (U4; was @Paulo71092 until 2026-12-08)
 **Producer**: `ticketing` (feature 007) | **Consumers**: `ticketing` occupancy (feature 008); candidate:
 history (011)
 **Routing key**: `ticket.validated.v1` on `metro.events` | **Envelope**: [events.md](events.md)

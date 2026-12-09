@@ -196,7 +196,8 @@ The report can state which deployment strategy is used, why, and what it costs.
 - **Monitoring tools.** Prometheus, Grafana and Loki come from `tech-stack.md`. Grafana Alloy collects the logs,
   because Promtail is deprecated in favour of Alloy. A blackbox exporter does the probe.
 - **Who builds it.** Monitoring and backups were assigned to @Paulo71092 in the Team-Plan. The student asked the AI
-  to build them on 2026-12-08 and will ask Paulo to review them.
+  to build them on 2026-12-08. @Paulo71092 left the course the same day, so 013 is now @rodrigomanao's alone, and
+  the reviewer is to be named by the team.
 - **Alerts.** No e-mail or chat channel was specified for alerts, so none is configured. Alerts are visible in
   Grafana and Prometheus.
 - **Memory.** The memory of the VMs is not known in the repository. The monitoring containers have memory limits
@@ -208,7 +209,7 @@ The report can state which deployment strategy is used, why, and what it costs.
 
 - **C-1** The student first chose blue-green, after the AI described recreate wrongly. The AI corrected itself:
   recreate was decided in D-07. The student then kept recreate.
-- **C-2** The AI builds 012 and the 013 monitoring and backups. The owners (@hramos08 and @Paulo71092) review them.
+- **C-2** The AI builds 012 and the 013 monitoring and backups. The owners (@hramos08, and for 013 @Paulo71092, who has since left) review them.
 
 ### Open
 

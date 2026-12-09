@@ -3801,6 +3801,162 @@ has to be checked before promotion.
 **Human review and intervention:** @rodrigomanao ran every command on the VMs and the three production workflows. He
 commits.
 
+### PR-2026-12-08-09 — Pipeline.md static-analysis line; RNF-09 load test again; flaky test on main
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; k6 0.57.0 in Docker
+- **Context:** the issues to close (the AI found `Pipeline.md` line 30 out of date); the CI of `main` after #113
+
+**Prompts:** "Give me the description and say whether any issue can be closed." Then "the merge to main did not work".
+<<<<<<< Updated upstream
+Then "yes, fix line 30 of Pipeline.md and run the 15-minute test".
+=======
+Then "yes, fix line 30 of Pipeline.md and run the 15-minute test". Then "give me the PR description including closing
+the issues" and "fix the branch, it is 1 behind and 1 ahead".
+>>>>>>> Stashed changes
+
+**Effect:**
+- **The failed merge of #113.** The CI of `main` failed in 007's `ValidationFlowTest`
+  (`anAcceptedValidationIsAnnouncedWithTheFieldsOfTheContract`: no `TicketValidated` event, 0 instead of 1). The same
+  file failed the same way once before. The AI re-ran the failed jobs: green, and Deploy `cfeaf2c` went on. The test
+  was not changed; to be reported to the owner of 007.
+- **`Pipeline.md`, the "Not included yet" line (Milestone 2).** It now lists:
+  - what exists: Checkstyle failing the build in the three Java services, ESLint, gitleaks, automatic and manual
+    rollback, the smoke test, and 012's end-to-end and failure tests (by hand);
+  - what does not: SpotBugs, Sonar, CodeQL, coverage, mutation.
+- **RNF-09 again on development**, under the final conditions (HTTPS, limits active, monitoring): 755 consultations
+  p95 157 ms, 164 validations p95 125 ms, no 429, no failure, so it passes. Recorded in `tests/performance/README.md`,
+  whose run command now uses HTTPS.
+<<<<<<< Updated upstream
+
+**Human review and intervention:** @rodrigomanao asked for both and commits. The issue descriptions were proposals;
+each owner closes their own.
+=======
+- **PR description.** It closes #55 (RNF-09, subject to its owner @hramos08), #58 (RNF-12) and #62 (RNF-16).
+- **Branch fixed.** The first commit had been made on the already merged `docs/013-production-rollout` branch, with
+  only the README, so the `Pipeline.md` and log changes were applied again.
+
+- **E2E on development** ("run the E2E on dev, I will put the result in this open PR"). `passenger.spec.ts` was run
+  against `https://10.17.0.203` (`cfeaf2c`): 5 passed. The notification journey was skipped, as there was no
+  development staff account. Recorded in 012 `validation.md`, with T005 left partly done.
+
+**Human review and intervention:** @rodrigomanao asked for each step and commits. Each owner confirms the closing of
+their issue.
+>>>>>>> Stashed changes
+
+### PR-2026-12-08-10 — @Paulo71092 left the course; his work reassigned by the commit history
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; `git log`, `gh`
+- **Context:** every mention of @Paulo71092 in the repository, `git shortlog` and `git log` by path, his pull requests
+  and issues
+
+**Prompt:** "Paulo dropped the course. Change everything that was his: look at the commits people made and give his
+things to the people responsible."
+
+**Effect:**
+- **Found.** @Paulo71092 authored 3 commits (all to `product.md`) and no pull request. The work assigned to him was
+  done by:
+  - 007 (every commit, PR #103): @hramos08;
+  - U6 (PR #81): @rodrigomanao;
+  - 013's infrastructure, monitoring and backups (PRs #107, #110, #113): @rodrigomanao.
+- **`Team-Plan.md`:**
+  - a dated note under the header;
+  - 007 is now @hramos08's, and 013 is @rodrigomanao's alone, in the tracker, §1.1 and the feature table;
+  - the unblockers and §6 updated, and his timeline section marked as the plan as written;
+  - 013 boxes ticked with their evidence: Spec, Plan, production host and backups, monitoring, rollback on
+    production, final version in production.
+- **Ownership files.**
+  - `CODEOWNERS`: @Paulo71092 removed. Backend is led by @Gmoreira346 and @hramos08, and Frontend by @rodrigomanao
+    and @hramos08, the members with most commits there.
+  - `Pipeline.md` roles table: the same change.
+- **Specs.**
+  - 007 O-01 resolved.
+  - 006 O-03 / A-06 and 008's `ticket-validated.md` name @hramos08.
+  - 005 O-03 names the new owners.
+  - 013 spec, `tasks.md` T014 and the specs README: the 013 reviewer is to be named by the team.
+- **GitHub issues:** #25, #26, #27 assigned to @hramos08 instead; #47, #48, #54 to @rodrigomanao; @Paulo71092 removed
+  from #51 and #60.
+- **Checks:** the workflow guard passes.
+
+**Not decided (left to the team):**
+- who reviews 013 (T014);
+- who takes the metrics compilation if @Gmoreira346 needs help (§5).
+
+**Human review and intervention:** @rodrigomanao asked for it and commits. @hramos08 should confirm that he takes 007.
+
+### PR-2026-12-08-11 — E2E on development with the staff account
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5; Playwright
+- **Context:** 012 `passenger.spec.ts`, the development VM `https://10.17.0.203` (`cfeaf2c`)
+
+**Prompt:** "We have a staff account on dev too." That was followed by how to store the credentials safely, a fix of the
+`read` command for zsh, and "I wanted to confirm the password was right".
+
+**Effect:**
+- The credentials were kept out of the chat. The student typed them into a local file outside the repository
+  (`~/.metro-dev-staff`, mode 600).
+- A sign-in check reached `/staff` and `/staff/disruptions`. Only the email and the password length were shown.
+- The full suite ran on development: **6 passed**, including the notification journey. The test closed the disruption
+  it created.
+- 012 T005 is now ticked, and `validation.md` records both runs.
+
+**Human review and intervention:** @rodrigomanao provided the account and commits. The local credentials file should be
+deleted after use.
+
+### PR-2026-12-08-12 — Resilience tests on the development VM
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** `tests/resilience/resilience.sh`, 012 T006, the development VM (`metro-dev`, `cfeaf2c`)
+
+**Prompt:** "Can more issues be closed?", followed by "tell me then, can I do it before the PR?"
+
+**Effect:**
+- The AI gave the commands. @rodrigomanao ran them on the VM over SSH. The staff seed was typed there (the first
+  attempts left it empty, then with the wrong email, and were corrected), and the RabbitMQ password was read from
+  the container. Both were deleted afterwards.
+- Result: **7 passed, 0 failed** (R1 to R7).
+- 012 T006 is ticked, and the result is in `validation.md`.
+- Proposed to close #49, #50, #51 and #52 in PR #114. #56 is left to its owner, because the monthly 99.5% cannot be
+  shown.
+- Not ticked:
+  - 004 T037 (scenario 7), 007 T022 and 009 T037. They name other scenarios than the ones this script runs.
+  - 010 T016 (SC-003: the page text with `core` stopped). R7 checks recovery, not that text.
+
+**Human review and intervention:** @rodrigomanao ran the tests on the VM and commits. The owners confirm the closing of
+their issues.
+
+### PR-2026-12-08-13 — RNF-10: availability over the production period (TD-09, proposed)
+
+- **Date used:** 2026-12-08
+- **Text status:** translated from Portuguese; the meaning is kept
+- **Tool:** Claude Code (CLI), Claude Opus 5.5
+- **Context:** issue #56, `Structure.md` RNF-10 and TD-05, `infra/dev/monitoring/rules.yml`, 013 `tasks.md`
+
+**Prompt:** "and issue 56". The AI explained that the recovery criterion is met but "99.5% in each calendar month of
+production" cannot be shown before the delivery. It offered two options: comment and leave the issue open, or have
+the team amend the criterion. The answer was: "do option 2".
+
+**Effect:**
+- `Structure.md` §4.4 and TD-09 (new): availability is measured over the production period, from 2026-12-08 to the
+  delivery, with the existing recording rule.
+- The RNF-10 and TD-05 rows point to TD-09.
+- TD-09 is marked **to be confirmed by the team** in PR #114.
+- **Confirmed:** @hramos08 approved PR #114 ("Helder approved, so give the other description, closing it").
+  `Structure.md` §4.4 now says confirmed.
+- **Value:** production availability was read on the production VM at 23:46 UTC. `metro:consultation_availability:30d`
+  was 1 (100%) against the 99.5% target. 013 T015 is ticked.
+- **Issue:** PR #114 now closes #56.
+
+**Human review and intervention:** @rodrigomanao chose the option. @hramos08 (owner of #56) and the team confirm it by
+approving PR #114.
+
 ## Adding a new entry
 
 For future work, add a section with a stable identifier (`PR-YYYY-MM-DD-NN`) and include: **date used or recorded**, **text status** (verbatim or normalized), **tool/model when known**, **context provided**, **prompt**, **effect on artifacts**, and **human review/intervention**. If a prompt is reconstructed later, state that explicitly; do not present it as a verbatim transcript.
