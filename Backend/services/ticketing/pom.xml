@@ -8,7 +8,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.2.0</version>
+    <version>4.2.1</version>
     <relativePath/>
   </parent>
 
@@ -19,10 +19,10 @@
   <description>MetroIsJustABus ticketing service: tickets, validation and occupancy (features 006 to 008).</description>
 
   <properties>
-    <resilience4j.version>2.3.0</resilience4j.version>
+    <resilience4j.version>2.4.0</resilience4j.version>
     <java.version>21</java.version>
     <checkstyle.plugin.version>3.6.0</checkstyle.plugin.version>
-    <checkstyle.version>14.4.0</checkstyle.version>
+    <checkstyle.version>14.6.0</checkstyle.version>
   </properties>
 
   <dependencies>
